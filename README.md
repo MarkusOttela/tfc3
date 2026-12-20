@@ -2,9 +2,9 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python 3.13|3.14](https://img.shields.io/badge/Python-3.13%20%7C%203.14-blue)](https://python.org)
-[![Checked with mypy](http://www.mypy-lang.org/static/mypy_badge.svg)](http://mypy-lang.org/)
-[![Unit tests](https://img.shields.io/github/check-runs/MarkusOttela/tfc3/master?nameFilter=Unit%20tests&label=unit%20tests&logo=githubactions)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
-[![Strict mypy](https://img.shields.io/github/check-runs/MarkusOttela/tfc3/master?nameFilter=Strict%20mypy&label=mypy%20%28strict%29&logo=githubactions)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
+[![Unit tests](https://img.shields.io/github/check-runs/MarkusOttela/tfc3/master?nameFilter=Unit%20tests&label=Unit%20tests&color=blue)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
+[![Unit test coverage](https://raw.githubusercontent.com/MarkusOttela/tfc3/coverage-badge/coverage.svg)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
+[![Strict mypy](https://img.shields.io/github/check-runs/MarkusOttela/tfc3/master?nameFilter=Strict%20mypy&label=Mypy%20%28strict%29&color=blue)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
 
 Tinfoil Chat (TFC) is a content and metadata private [FOSS](https://www.gnu.org/philosophy/free-sw.html)+[FHD](https://www.gnu.org/philosophy/free-hardware-designs.en.html) [peer-to-peer](https://en.wikipedia.org/wiki/Peer-to-peer) messaging system that relies on a hardware-isolated architecture to protect users from 
 [passive collection](https://en.wikipedia.org/wiki/Upstream_collection) including [HNDL](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later) attacks, 
