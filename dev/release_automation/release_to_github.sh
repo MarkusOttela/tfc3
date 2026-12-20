@@ -124,7 +124,7 @@ commit_github_release() (
     git add -- dev/install_dev.sh install/install.sh install/install.sh.asc install/pubkey.asc \
         install/pinned_hashes.txt install/requirements_files/ reed_solomon/Cargo.toml reed_solomon/Cargo.lock
     if ! git diff --cached --quiet; then
-        git commit -m 'Prepare TFC GitHub release'
+        git commit --edit -m 'Prepare TFC GitHub release'
     fi
 )
 
