@@ -26,28 +26,28 @@ TCB configuration does not need networking related packets,
 and the dev configuration has its own libraries like mypy.
 """
 
-import hashlib
+import fcntl
 import json
 import os
-import shutil
-import subprocess
 import urllib.request
 
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Optional as O
+from tempfile import TemporaryDirectory
+from typing import Optional as O, TypedDict
 
 
 SCRIPT_DIR    = Path(__file__).resolve().parent
 PROJECT_ROOT  = SCRIPT_DIR.parent.parent
-DOWNLOAD_ROOT = PROJECT_ROOT / '.dependency_downloads'
+CACHE_DIR     = Path(os.environ.get('TFC_PYPI_CACHE_DIR') or PROJECT_ROOT / '.pypi_cache')
+CACHE_MAX_AGE = timedelta(hours=24)
 
 REQ_FILE_DEV  = str(PROJECT_ROOT / 'install' / 'requirements_files' / 'requirements-dev.txt')
 REQ_FILE_NET  = str(PROJECT_ROOT / 'install' / 'requirements_files' / 'requirements-relay.txt')
 REQ_FILE_TCB  = str(PROJECT_ROOT / 'install' / 'requirements_files' / 'requirements.txt')
 REQ_FILE_WIKI = str(PROJECT_ROOT / 'install' / 'requirements_files' / 'requirements-wiki.txt')
-
-persistent = False  # When True, uses cached dependencies.
 
 
 class UID(StrEnum):
@@ -102,21 +102,23 @@ class UID(StrEnum):
     WERKZEUG             = 'Werkzeug'
 
 
-def create_file_digest(file_name: str) -> str:
-    """Create the SHA512 digest of a dependency file."""
-    with open(file_name, 'rb') as f:
-        data = f.read()
-    digest = hashlib.sha512(data).hexdigest()
-    return digest
+class ReleaseMetadata(TypedDict):
+    """Version and SHA-256 digests for a PyPI release."""
+
+    version: str
+    hashes: dict[str, str]
 
 
-def create_and_change_to_download_directory() -> None:
-    """Create download directory for the dependencies."""
-    if DOWNLOAD_ROOT.exists() and not persistent:
-        shutil.rmtree(DOWNLOAD_ROOT)
-
-    DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
-    os.chdir(DOWNLOAD_ROOT)
+def read_pypi_cache(cache_path: Path, timestamp_path: Path) -> dict[str, ReleaseMetadata]:
+    """Read the release metadata if its UTC timestamp is less than 24 hours old."""
+    try:
+        last_update = datetime.fromisoformat(timestamp_path.read_text(encoding='utf-8').strip())
+        if last_update.tzinfo is None or not timedelta(0) <= datetime.now(UTC) - last_update < CACHE_MAX_AGE:
+            return {}
+        releases = json.loads(cache_path.read_text(encoding='utf-8'))
+        return releases if isinstance(releases, dict) else {}
+    except (FileNotFoundError, ValueError):
+        return {}
 
 
 class Dependency(object):
@@ -135,50 +137,32 @@ class Dependency(object):
         self.stylized_name     = name
         self.description_dict  = description_dict
         self.sub_dependencies  = sub_dependencies
-        self.hash_dict         = dict()  # Filename : SHA512 hash
+        self.hash_dict         = dict()  # Filename : SHA-256 hash
         self.pinned_version    = pinned_version  # type: O[str]
-        self.latest_version    = None
-        self.version_to_use    = None
+        self.version_to_use    = ''
         self.is_dev_dependency = is_dev_dependency
 
     @staticmethod
-    def release_is_irrelevant(url: str) -> bool:
+    def release_is_irrelevant(file_name: str) -> bool:
         """Return True if release file candidate is irrelevant."""
-        if any(string in url for string in ['macosx', 'win', 'cp27', 'cpu310']):
-            return True
+        return any(marker in file_name for marker in ('macosx', 'win', 'cp27', 'cpu310'))
 
-        return False
+    def fetch_attributes(self, releases: dict[str, ReleaseMetadata]) -> None:
+        """Read version and hashes from the cache or PyPI's JSON API."""
+        release_path = self.uid.value
+        if self.pinned_version is not None:
+            release_path += f'/{self.pinned_version}'
 
-    def fetch_attributes(self) -> None:
-        """Download packages from PyPI and parse attributes."""
-        self.setup()
+        if release_path not in releases:
+            with urllib.request.urlopen(f'https://pypi.org/pypi/{release_path}/json', timeout=30) as response:
+                data = json.load(response)
+            hashes = {file['filename']: file['digests']['sha256'] for file in data['urls']}
+            releases[release_path] = ReleaseMetadata(version=data['info']['version'], hashes=hashes)
 
-        # Obtain dependency release data from PyPi JSON API
-        req      = urllib.request.urlopen(f"https://pypi.org/pypi/{self.uid.value}/json")
-        dep_data = json.loads(req.read())
-
-        # Determine latest version
-        self.latest_version = dep_data['info']['version']
-        self.version_to_use = self.latest_version if self.pinned_version is None else self.pinned_version
-
-        # Obtain SHA512 hash of every available Linux version for supported Python versions.
-        for release_file in dep_data['releases'][self.version_to_use]:
-            file_url  = release_file['url']
-            file_name = file_url.split('/')[-1]
-
-            if self.release_is_irrelevant(file_url):
-                continue
-
-            while True:
-                subprocess.Popen(f"wget -T 30 {file_url} -q", shell=True).wait()
-                if not os.path.isfile(file_name):
-                    print("Download failed. Trying again.")
-                    continue
-                break
-            self.hash_dict[file_name] = create_file_digest(file_name)
-            print(f"{self.hash_dict[file_name]} - {file_name}")
-
-        self.teardown()
+        release = releases[release_path]
+        self.version_to_use = release['version']
+        self.hash_dict = {name: digest for name, digest in release['hashes'].items()
+                          if not self.release_is_irrelevant(name)}
 
     def generate_dev_string(self, file_name: str) -> str:
         """Return requirements-dev.txt string for the dependency.
@@ -197,7 +181,7 @@ class Dependency(object):
 
         # Check of version needs to be pinned to some specific value
         if self.pinned_version is None:
-            requirements_string += f"{self.uid.value}>={self.latest_version}\n"
+            requirements_string += f"{self.uid.value}>={self.version_to_use}\n"
         else:
             requirements_string += f"{self.uid.value}=={self.pinned_version}\n"
 
@@ -205,6 +189,8 @@ class Dependency(object):
 
     def generate_production_string(self, file_name: str, max_spacing: int) -> str:
         """Generate requirements-file string for dependency."""
+        if not self.hash_dict:
+            raise ValueError(f'No eligible PyPI files for {self.uid.value}=={self.version_to_use}')
         requirements_string = ''
 
         # Add description for the dependency
@@ -221,28 +207,40 @@ class Dependency(object):
             if i == 0:
                 requirements_string += name_and_version
                 requirements_string += spacing
-                requirements_string += f'  --hash=sha512:{self.hash_dict[file_name]}'
+                requirements_string += f'  --hash=sha256:{self.hash_dict[file_name]}'
             else:
                 requirements_string += ' \\\n'
                 requirements_string += max_spacing * ' '
-                requirements_string += f'  --hash=sha512:{self.hash_dict[file_name]}'
+                requirements_string += f'  --hash=sha256:{self.hash_dict[file_name]}'
         requirements_string += '\n'
 
         return requirements_string
 
-    def setup(self):
-        """Create new directory to download the dependency and its sub dependencies."""
-        dependency_dir = DOWNLOAD_ROOT / self.uid.name
-        if dependency_dir.exists() and not persistent:
-            shutil.rmtree(dependency_dir)
-        dependency_dir.mkdir(exist_ok=True)
-        os.chdir(dependency_dir)
 
-    def teardown(self):
-        """Remove the download dir."""
-        os.chdir(DOWNLOAD_ROOT)
-        if not persistent:
-            shutil.rmtree(DOWNLOAD_ROOT / self.uid.name, ignore_errors=True)
+def update_dependency_metadata(dependencies: Iterable[Dependency]) -> None:
+    """Fetch missing or expired metadata and save the cache for the next run."""
+    CACHE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / 'releases.json'
+    timestamp_path = CACHE_DIR / 'cache_last_update.txt'
+
+    with (CACHE_DIR / '.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        refresh_started = datetime.now(UTC)
+        releases = read_pypi_cache(cache_path, timestamp_path)
+        cached_count = len(releases)
+        for dependency in dependencies:
+            dependency.fetch_attributes(releases)
+
+        if len(releases) != cached_count:
+            with TemporaryDirectory(dir=CACHE_DIR) as staging_dir:
+                staged_cache = Path(staging_dir) / cache_path.name
+                staged_cache.write_text(json.dumps(releases), encoding='utf-8')
+                staged_cache.replace(cache_path)
+                if not cached_count:
+                    # Adding entries to a fresh cache keeps its original expiry time.
+                    staged_timestamp = Path(staging_dir) / timestamp_path.name
+                    staged_timestamp.write_text(refresh_started.isoformat(timespec='seconds') + '\n', encoding='utf-8')
+                    staged_timestamp.replace(timestamp_path)
 
 
 class RequirementsFile(object):
@@ -259,27 +257,24 @@ class RequirementsFile(object):
 
     def generate_file(self):
         """Generate the requirements-file."""
-        with open(f'{self.file_name}', 'w+') as f:
+        dependency_uid_list = []
+        for dependency_uid in self.dependencies:
+            dependency_uid_list.append(dependency_uid)
+            dependency = self.dependency_dict[dependency_uid]
+            self.check_sub_dependencies(dependency_uid_list, dependency)
 
-            dependency_uid_list = []
-            for dependency_uid in self.dependencies:
-                dependency_uid_list.append(dependency_uid)
-                dependency = self.dependency_dict[dependency_uid]
-                self.check_sub_dependencies(dependency_uid_list, dependency)
+        lines = []
+        if len(dependency_uid_list) > 1:
+            lines.append('# Sub-dependencies are listed below dependencies\n')
 
-            if len(dependency_uid_list) > 1:
-                f.writelines('# Sub-dependencies are listed below dependencies\n')
-
-            dependency_list = [self.dependency_dict[d] for d in dependency_uid_list]
-            max_spacing     = max([len(f'{d.uid.value}=={d.version_to_use}') for d in dependency_list])
-
-            for dependency_uid in dependency_uid_list:
-                dependency = self.dependency_dict[dependency_uid]
-
-                if self.file_name == REQ_FILE_DEV:
-                    f.writelines(dependency.generate_dev_string(self.file_name))
-                else:
-                    f.writelines(dependency.generate_production_string(self.file_name, max_spacing))
+        dependency_list = [self.dependency_dict[d] for d in dependency_uid_list]
+        max_spacing = max(len(f'{d.uid.value}=={d.version_to_use}') for d in dependency_list)
+        for dependency in dependency_list:
+            if self.file_name == REQ_FILE_DEV:
+                lines.append(dependency.generate_dev_string(self.file_name))
+            else:
+                lines.append(dependency.generate_production_string(self.file_name, max_spacing))
+        Path(self.file_name).write_text(''.join(lines), encoding='utf-8')
 
     def check_sub_dependencies(self,
                                dependency_uid_list : list[UID],
@@ -299,8 +294,6 @@ class RequirementsFile(object):
 
 def main() -> None:
     """Create new requirements-files with pinned hashes."""
-
-    create_and_change_to_download_directory()
 
     argon2_dec              = {REQ_FILE_DEV : 'Argon2 Password Hashing Function (Derives keys that protect persistent user data)',
                                REQ_FILE_TCB : 'Argon2 Password Hashing Function (Derives keys that protect persistent user data)',
@@ -433,13 +426,7 @@ def main() -> None:
         UID.WERKZEUG:             Dependency(UID.WERKZEUG,             'Werkzeug',             sub_dependencies=None                                                                                      ),
     }
 
-    for d in dependency_dict.keys():
-        if os.path.isdir(d.name):
-            shutil.rmtree(f'{d.name}/')
-
-    for dependency_uid in dependency_dict.keys():
-        dependency = dependency_dict[dependency_uid]
-        dependency.fetch_attributes()
+    update_dependency_metadata(dependency_dict.values())
 
     requirements     = RequirementsFile(file_name       = REQ_FILE_TCB,
                                         dependency_dict = dependency_dict,

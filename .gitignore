@@ -18,6 +18,9 @@ htmlcov/
 venv/
 venv_tfc/
 
+# Cached release metadata from PyPI
+/.pypi_cache/
+
 # Local wiki preview
 /wiki/
 /.wiki-preview.*/
