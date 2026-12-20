@@ -23,7 +23,7 @@ INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
 URL_REPOSITORY="https://github.com/MarkusOttela/tfc3.git"
 # Set by the GitHub release script before it signs this installer.
 WIKI_KEY_DIGEST='e9b555966ee984ac766f972d5d1ba398e4f5ad7c6e7044d024b9cac521006cda0793b4ebe46b03b394b00f8b186cd64c340f46323196702ae0d3407b80fee889'
-WIKI_MANIFEST_DIGEST='3f8dd52a28481b61c264efba6d64d4367dbbdc25b87bacb3b1a3af20236ab76db65984f855eefb212f9eaa289021f0d65026c6303dbd59f71da6fdebc1f95e53'
+WIKI_MANIFEST_DIGEST='6dd5f9d83dc40cb0df820a7bb72ed38badc06368cc5c1c58b8017aeeccc1eab0edf0ff6b3afc1100482e3e25dc225ca617d589078260aa1a4cad9016b9f52ede'
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -52,7 +52,7 @@ UV_BIN=''
 # │ TFC source files │
 # └──────────────────┘
 PINNED_HASHES_FILE="${INSTALL_SUBDIR}/pinned_hashes.txt"
-PINNED_HASHES_DIGEST='3a6ff2993ca335550e6516258d7b47bf6dfac79496a210ae46adcbd95ba3a8af573dde55d05e0c2719d393eaa05c5e6de7181d921e36253e1cb5a12435977c24'
+PINNED_HASHES_DIGEST='b5d1aa1037608b3f3de08240c8c4282173dc549de7e6a40e84f84740434afc926699b210c8bc01c0ccf967d3ab70eac42f1bf228dd3a01f39070316d4b3c14fe'
 declare -A tfc_file_hashes
 pinned_hashes_loaded=false
 
