@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU General Public License
 # along with TFC. If not, see <https://www.gnu.org/licenses/>.
 #
-# Check, sign, and publish the TFC installer and source to GitHub.
+# Check and publish the TFC source, signed installer, and signed wiki bundle to GitHub.
 
 set -euo pipefail
 
@@ -25,6 +25,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/run_pre_release_checks.sh"
 
 GITHUB_RELEASE_URL='git@github.com:MarkusOttela/tfc3.git'
 GITHUB_RELEASE_REF='refs/heads/master'
+GITHUB_RELEASE_REPOSITORY='MarkusOttela/tfc3'
 
 build_release_extension() (
     # Build against the test interpreter using the installer's locked, offline build.
@@ -115,11 +116,56 @@ sign_release_installer() {
     install -m 644 -- "${bundle_dir}/install.sh.asc" "${bundle_dir}/pubkey.asc" install/
 }
 
+prepare_github_wiki() {
+    local wiki_source="$1"
+    local wiki_key="$2"
+    local bundle_dir="$3"
+    local key_digest manifest_digest
+
+    print_step 'Building and signing the GitHub wiki bundle'
+    mkdir -- "${bundle_dir}"
+    bash "${PROJECT_ROOT}/dev/dev_server/sign_wiki.sh" --bundle "${wiki_source}" "${bundle_dir}" "${wiki_key}"
+    key_digest="$(b2sum < "${bundle_dir}/wiki-key.gpg")"
+    manifest_digest="$(b2sum < "${bundle_dir}/pinned_hashes_wiki.txt")"
+    sed -i \
+        -e "s/^WIKI_KEY_DIGEST=.*/WIKI_KEY_DIGEST='${key_digest%% *}'/" \
+        -e "s/^WIKI_MANIFEST_DIGEST=.*/WIKI_MANIFEST_DIGEST='${manifest_digest%% *}'/" \
+        install/install.sh
+    printf 'wiki-%s-%s\n' "${manifest_digest:0:24}" "${key_digest:0:24}" > "${bundle_dir}/release-tag"
+}
+
+publish_github_wiki() {
+    local bundle_dir="$1"
+    local target_commit="$2"
+    local tag status draft asset_state
+    local -a repository=(--repo "${GITHUB_RELEASE_REPOSITORY}")
+
+    tag="$(<"${bundle_dir}/release-tag")"
+    if status="$(gh release view "${tag}" "${repository[@]}" --json isDraft,assets \
+                    --jq '[.isDraft, ([.assets[] | select(.name == "wiki-bundle.tar") | .state][0] // "missing")] | @tsv')"; then
+        IFS=$'\t' read -r draft asset_state <<< "${status}"
+        case "${asset_state}" in
+            uploaded ) ;;
+            missing  ) gh release upload "${tag}" "${bundle_dir}/wiki-bundle.tar" "${repository[@]}" ;;
+            starter  ) gh release upload "${tag}" "${bundle_dir}/wiki-bundle.tar" "${repository[@]}" --clobber ;;
+            *        ) echo "Unexpected GitHub wiki asset state: ${asset_state}" >&2; return 1 ;;
+        esac
+        if [[ "${draft}" == true ]]; then
+            gh release edit "${tag}" "${repository[@]}" --draft=false --latest=false
+        fi
+    else
+        gh release create "${tag}" "${bundle_dir}/wiki-bundle.tar" "${repository[@]}" \
+            --target "${target_commit}" --prerelease --latest=false --title "Signed wiki ${tag#wiki-}" \
+            --notes 'Signed offline Help bundle for the TFC installer.'
+    fi
+}
+
 commit_github_release() (
     PROJECT_ROOT="$1"
     SCRIPT_DIR="${PROJECT_ROOT}/dev/release_automation"
 
     prepare_github_release
+    prepare_github_wiki "$3" "$4" "$5"
     sign_release_installer "$2"
     git add -- dev/install_dev.sh install/install.sh install/install.sh.asc install/pubkey.asc \
         install/pinned_hashes.txt install/requirements_files/ reed_solomon/Cargo.toml reed_solomon/Cargo.lock
@@ -141,6 +187,9 @@ check_release_checkout() {
 
 publish_github_release() (
     local signing_key="${TFC_GITHUB_SIGNING_KEY:-}"
+    local wiki_key="${TFC_GITHUB_WIKI_SIGNING_KEY:-}"
+    local wiki_source="${TFC_GITHUB_WIKI_SOURCE:-${PROJECT_ROOT}_wiki}"
+    local installer_fingerprint wiki_fingerprint
     local source_commit remote_ref remote_commit release_commit
     local worktree_parent worktree
 
@@ -152,6 +201,26 @@ publish_github_release() (
     if [[ ! "${signing_key}" =~ ^[[:xdigit:]]{40}$ ]] \
         || ! gpg --batch --list-secret-keys "${signing_key}" >/dev/null; then
         echo 'Set tfc.githubSigningKey or TFC_GITHUB_SIGNING_KEY to an available OpenPGP signing key fingerprint.' >&2
+        return 1
+    fi
+    if [[ -z "${wiki_key}" ]]; then
+        wiki_key="$(git config --local --get tfc.githubWikiSigningKey || true)"
+    fi
+    if [[ ! "${wiki_key}" =~ ^[[:xdigit:]]{40}$ ]] \
+        || ! wiki_fingerprint="$(gpg --batch --with-colons --list-secret-keys "${wiki_key}" \
+            | awk -F: '$1 == "fpr" && !seen { print $10; seen = 1 }')"; then
+        echo 'Set tfc.githubWikiSigningKey or TFC_GITHUB_WIKI_SIGNING_KEY to a separate OpenPGP signing key fingerprint.' >&2
+        return 1
+    fi
+    installer_fingerprint="$(gpg --batch --with-colons --list-secret-keys "${signing_key}" \
+        | awk -F: '$1 == "fpr" && !seen { print $10; seen = 1 }')"
+    if [[ -z "${wiki_fingerprint}" || "${wiki_fingerprint}" == "${installer_fingerprint}" ]]; then
+        echo 'The wiki signing key must be separate from the installer signing key.' >&2
+        return 1
+    fi
+    wiki_source="$(cd -- "${wiki_source}" && pwd -P)"
+    if ! command -v gh >/dev/null || ! gh auth status --hostname github.com; then
+        echo 'Authenticate the GitHub CLI to publish the signed wiki bundle.' >&2
         return 1
     fi
     if [[ -t 0 ]]; then
@@ -175,10 +244,13 @@ publish_github_release() (
     fi
     worktree_parent="$(mktemp -d -t tfc-github.XXXXXXXX)"
     worktree="${worktree_parent}/checkout"
-    trap 'git worktree remove --force -- "${worktree}"; rmdir -- "${worktree_parent}"' EXIT
+    trap 'git worktree remove --force -- "${worktree}"; rm -rf -- "${worktree_parent}"' EXIT
     git worktree add --detach -- "${worktree}" "${source_commit}"
-    commit_github_release "${worktree}" "${signing_key}"
+    commit_github_release "${worktree}" "${signing_key}" "${wiki_source}" "${wiki_key}" "${worktree_parent}/wiki-bundle"
     release_commit="$(git -C "${worktree}" rev-parse HEAD)"
+
+    print_step 'Publishing the signed wiki bundle to GitHub'
+    publish_github_wiki "${worktree_parent}/wiki-bundle" "${remote_commit}"
 
     check_release_checkout
     if [[ "$(git rev-parse HEAD)" != "${source_commit}" ]]; then

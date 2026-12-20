@@ -13,7 +13,7 @@
 # copy of the GNU General Public License along with TFC. If not, see
 # <https://www.gnu.org/licenses/>.
 #
-# This script
+# In LAN deployment mode this script
 #   1. Hashes the wiki-articles and images/files of the TFC wiki into `pinned_hashes_wiki.txt`.
 #   2. Creates a detached signature for the pinned hashes.
 #   3. Pushes the wiki commit with the manifest and its signature, then publishes `wiki-bundle.tar`
@@ -23,6 +23,7 @@
 #        * `pinned_hashes_wiki.txt.asc` (detached signature)
 #        * `wiki-key.gpg` (public key)
 #      The default URL is `http://192.168.1.8:5002/maqp/tfc.wiki.git/wiki-bundle.tar`.
+# With --bundle, it builds the archive for GitHub using a key from the local GPG keyring.
 
 
 # Stop on unhandled command failures, unset variables, or failures anywhere in a pipeline.
@@ -106,11 +107,11 @@ write_wiki_manifest() {
     local wiki_tree="${bundle_dir}/wiki"
 
     git -C "${wiki_source}" archive --format=tar.gz "${wiki_commit}" -- "${WIKI_CONTENT_PATHS[@]}" \
-        > "${bundle_dir}/wiki.tar.gz"
-    mkdir "${wiki_tree}"
+        > "${bundle_dir}/wiki.tar.gz" || return
+    mkdir "${wiki_tree}" || return
 
     # Extract the gzip archive into the temporary tree and stop at the first unsupported file type.
-    tar -xzf "${bundle_dir}/wiki.tar.gz" -C "${wiki_tree}"
+    tar -xzf "${bundle_dir}/wiki.tar.gz" -C "${wiki_tree}" || return
     if [[ -n "$(find "${wiki_tree}" ! -type d ! -type f -print -quit)" ]]; then
         echo 'Wiki snapshots must contain regular files and directories.' >&2
         return 1
@@ -127,7 +128,7 @@ write_wiki_manifest() {
 
     {
         printf '%s\n' "${wiki_commit}"
-        (cd "${bundle_dir}" && b2sum wiki.tar.gz)
+        (cd "${bundle_dir}" && b2sum wiki.tar.gz) || return
 
         # Use a fixed sort order and NUL-separated paths to preserve spaces and newlines in filenames.
         (cd "${wiki_tree}" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r b2sum --)
@@ -222,10 +223,34 @@ sign_and_pack_wiki_bundle() {
     gpg --no-options --homedir "${key_home}" --batch --export > "${bundle_dir}/wiki-key.gpg" || return
     release_commit="$(commit_wiki_manifest "${wiki_source}" "${wiki_head}" "${bundle_dir}")" || return
 
-    # `-C` switches to the bundle directory. Keep stdout reserved for the commit ID.
-    tar -cf "${bundle_dir}/wiki-bundle.tar" -C "${bundle_dir}" \
-        wiki-key.gpg "${WIKI_MANIFEST}" "${WIKI_SIGNATURE}" wiki.tar.gz >&2 || return
+    pack_wiki_bundle "${bundle_dir}" || return
     printf '%s\n' "${release_commit}"
+}
+
+pack_wiki_bundle() {
+    local bundle_dir="$1"
+
+    tar -cf "${bundle_dir}/wiki-bundle.tar" -C "${bundle_dir}" \
+        wiki-key.gpg "${WIKI_MANIFEST}" "${WIKI_SIGNATURE}" wiki.tar.gz
+}
+
+build_github_wiki_bundle() {
+    local wiki_source="$1"
+    local bundle_dir="$2"
+    local signing_key="$3"
+    local wiki_head wiki_commit
+
+    wiki_head="$(read_clean_wiki_head "${wiki_source}")" || return
+    wiki_commit="$(wiki_content_commit "${wiki_source}" "${wiki_head}")" || return
+    write_wiki_manifest "${wiki_source}" "${wiki_commit}" "${bundle_dir}" || return
+    gpg --batch --export "${signing_key}" > "${bundle_dir}/wiki-key.gpg" || return
+    [[ -s "${bundle_dir}/wiki-key.gpg" ]] || return
+    gpg --local-user "${signing_key}" --armor --detach-sign \
+        --output "${bundle_dir}/${WIKI_SIGNATURE}" "${bundle_dir}/${WIKI_MANIFEST}" || return
+    mkdir -m 700 "${bundle_dir}/verify" || return
+    gpgv --homedir "${bundle_dir}/verify" --keyring "${bundle_dir}/wiki-key.gpg" \
+        "${bundle_dir}/${WIKI_SIGNATURE}" "${bundle_dir}/${WIKI_MANIFEST}" || return
+    pack_wiki_bundle "${bundle_dir}"
 }
 
 publish_wiki_bundle() (
@@ -295,9 +320,15 @@ sign_wiki() (
 # └──────┘
 
 main() {
+    if [[ $# == 4 && "$1" == --bundle ]]; then
+        build_github_wiki_bundle "$2" "$3" "$4"
+        return
+    fi
+
     # Validate the command-line settings and publish to the requested LAN server.
     if (( $# > 1 )); then
         echo 'Usage: bash dev/dev_server/sign_wiki.sh [user@host]' >&2
+        echo '       bash dev/dev_server/sign_wiki.sh --bundle WIKI_CHECKOUT OUTPUT_DIR KEY_FINGERPRINT' >&2
         return 1
     fi
     check_repository_settings "${OWNER}" "${REPOSITORY}" "${SERVER_PORT}" || return

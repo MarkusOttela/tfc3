@@ -21,6 +21,9 @@ INSTALL_DIR="/opt/tfc"
 INSTALL_SUBDIR="install"
 INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
 URL_REPOSITORY="https://github.com/MarkusOttela/tfc3.git"
+# Set by the GitHub release script before it signs this installer.
+WIKI_KEY_DIGEST=''
+WIKI_MANIFEST_DIGEST=''
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -835,13 +838,90 @@ function install_to_venv() {
 }
 
 
-function install_legal_help() (
-    # Render the license notices before making the Legal section visible.
+function download_wiki {
+    local install_root="$1"
+    shift
+    local tag url bundle
+
+    if [[ -z "${WIKI_KEY_DIGEST}${WIKI_MANIFEST_DIGEST}" ]]; then
+        return 0
+    fi
+    if [[ ! "${WIKI_KEY_DIGEST}" =~ ^[0-9a-f]{128}$ || ! "${WIKI_MANIFEST_DIGEST}" =~ ^[0-9a-f]{128}$ ]]; then
+        exit_with_message 'Invalid wiki pins in the signed installer.'
+    fi
+    if ! command -v gpgv >/dev/null 2>&1; then
+        case "$(get_system_package_manager)" in
+            apt    ) sudo torsocks apt install -y gpgv ;;
+            pacman ) sudo torsocks pacman -S --needed --noconfirm gnupg ;;
+            dnf    ) sudo torsocks dnf -y install gnupg2 ;;
+            *      ) unsupported_system_error ;;
+        esac
+        command -v gpgv >/dev/null 2>&1 || exit_with_message 'The wiki signature verifier (gpgv) is unavailable.'
+    fi
+
+    tag="wiki-${WIKI_MANIFEST_DIGEST:0:24}-${WIKI_KEY_DIGEST:0:24}"
+    url="${URL_REPOSITORY%.git}/releases/download/${tag}/wiki-bundle.tar"
+    bundle="$("$@" mktemp "${install_root}/.wiki-download.XXXXXXXX")" || return
+    if ! "$@" torsocks wget -O "${bundle}" "${url}" \
+        || ! "$@" chmod 644 "${bundle}" \
+        || ! "$@" mv -T -- "${bundle}" "${install_root}/.wiki-bundle.tar"; then
+        "$@" rm -f -- "${bundle}"
+        return 1
+    fi
+}
+
+function unpack_verified_wiki() (
+    local bundle="$1"
+    local help_dir="$2"
+    shift 2
+    local manifest='pinned_hashes_wiki.txt'
+    local verify_dir key_hash manifest_hash archive_hash archive_line wiki_commit
+
+    verify_dir="$(mktemp -d -t tfc-wiki-verify.XXXXXXXX)" || return
+    trap 'rm -rf -- "${verify_dir}"' EXIT
+    tar -xOf "${bundle}" wiki-key.gpg > "${verify_dir}/wiki-key.gpg" || return
+    key_hash="$(b2sum < "${verify_dir}/wiki-key.gpg")" || return
+    if [[ "${key_hash%% *}" != "${WIKI_KEY_DIGEST}" ]]; then
+        exit_with_message 'Invalid wiki public key hash.'
+    fi
+
+    tar -xOf "${bundle}" "${manifest}" > "${verify_dir}/${manifest}" || return
+    manifest_hash="$(b2sum < "${verify_dir}/${manifest}")" || return
+    if [[ "${manifest_hash%% *}" != "${WIKI_MANIFEST_DIGEST}" ]]; then
+        exit_with_message 'Wiki manifest does not match the signed installer.'
+    fi
+    tar -xOf "${bundle}" "${manifest}.asc" > "${verify_dir}/${manifest}.asc" || return
+    if ! gpgv --homedir "${verify_dir}" --keyring "${verify_dir}/wiki-key.gpg" \
+              "${verify_dir}/${manifest}.asc" "${verify_dir}/${manifest}"; then
+        exit_with_message 'Invalid wiki manifest signature.'
+    fi
+    if ! { IFS= read -r wiki_commit && IFS= read -r archive_line; } < "${verify_dir}/${manifest}" \
+        || [[ ! "${wiki_commit}" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ \
+              || ! "${archive_line}" =~ ^[0-9a-f]{128}\ \ wiki\.tar\.gz$ ]]; then
+        exit_with_message 'Invalid signed wiki manifest.'
+    fi
+
+    archive_hash="$(tar -xOf "${bundle}" wiki.tar.gz | b2sum)" || return
+    if [[ "${archive_hash%% *}" != "${archive_line%% *}" ]]; then
+        exit_with_message 'Invalid wiki archive hash.'
+    fi
+    tar -xOf "${bundle}" wiki.tar.gz | "$@" tar -xzf - -C "${help_dir}" --no-same-owner --no-same-permissions || return
+    "$@" bash -o pipefail -c 'cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r b2sum --' \
+        bash "${help_dir}" > "${verify_dir}/installed-hashes" || return
+    if ! tail -n +3 "${verify_dir}/${manifest}" | cmp -s "${verify_dir}/installed-hashes" -; then
+        exit_with_message 'Installed wiki files do not match the signed hashes.'
+    fi
+    printf '%s\n' "${wiki_commit}" | "$@" tee "${help_dir}/.wiki-commit" > /dev/null
+)
+
+function install_help() (
+    # Render verified offline Help, or the bundled legal notices in an unsigned build.
     local install_root="$1"
     shift
     local venv_python="${install_root}/venv/bin/python3"
     local requirements="${install_root}/${INSTALL_SUBDIR}/requirements_files/requirements-wiki.txt"
-    local help_dir
+    local help_dir bundle="${install_root}/.wiki-bundle.tar"
+    local render_mode='--legal-only'
 
     cd -- "${install_root}" || return
     if (( $# )); then
@@ -853,11 +933,16 @@ function install_legal_help() (
             --no-managed-python --no-python-downloads --require-hashes --no-deps -r "${requirements}" || return
     fi
 
-    help_dir="$("$@" mktemp -d "${install_root}/.wiki-legal.XXXXXXXX")" || return
+    help_dir="$("$@" mktemp -d "${install_root}/.wiki-install.XXXXXXXX")" || return
     trap '"$@" rm -rf -- "${help_dir}"' EXIT
-    "$@" "${venv_python}" -m src.gui.transmitter.help.render_wiki "${help_dir}" --legal-only || return
+    if [[ -n "${WIKI_KEY_DIGEST}${WIKI_MANIFEST_DIGEST}" ]]; then
+        unpack_verified_wiki "${bundle}" "${help_dir}" "$@" || return
+        render_mode='--transmitter'
+    fi
+    "$@" "${venv_python}" -m src.gui.transmitter.help.render_wiki "${help_dir}" "${render_mode}" || return
     "$@" chmod 755 "${help_dir}" || return
-    "$@" mv -T -- "${help_dir}" "${install_root}/wiki"
+    "$@" mv -T -- "${help_dir}" "${install_root}/wiki" || return
+    "$@" rm -f -- "${bundle}"
 )
 
 
@@ -1021,6 +1106,7 @@ function steps_before_network_kill {
     compare_pinned_hash "${INSTALL_SUBDIR}/requirements_files/requirements-wiki.txt"
     sudo torsocks python3 -m pip download -r "${INSTALL_DIR}/${INSTALL_SUBDIR}/requirements_files/requirements-wiki.txt" \
         --require-hashes --no-deps --no-cache-dir -d "${INSTALL_DIR}/.wiki-wheels"
+    download_wiki "${INSTALL_DIR}" sudo
     ensure_uv "${INSTALL_DIR}/uv-bin" "sudo"
     prepare_reed_solomon_extension
 }
@@ -1153,7 +1239,7 @@ function install_tfc_configuration_tcb {
 
     create_venv "${INSTALL_DIR}/venv" "sudo"
     install_to_venv "${tcb_packages[@]}"
-    install_legal_help "${INSTALL_DIR}" sudo
+    install_help "${INSTALL_DIR}" sudo
     build_reed_solomon_extension "${INSTALL_DIR}" "${INSTALL_DIR}/venv/bin/python3" "sudo"
 
     sudo mv "${INSTALL_DIR}/assets/tfc.png"                                       "/usr/share/pixmaps/tfc.png"
@@ -1292,7 +1378,7 @@ function install_tfc_configuration_qubes_src {
 
     create_venv "${INSTALL_DIR}/venv" "sudo"
     install_to_venv "${tcb_packages[@]}"
-    install_legal_help "${INSTALL_DIR}" sudo
+    install_help "${INSTALL_DIR}" sudo
 
     build_reed_solomon_extension "${INSTALL_DIR}" "${INSTALL_DIR}/venv/bin/python3" "sudo"
 
@@ -1392,7 +1478,7 @@ function install_tfc_configuration_local_test {
     create_venv "${INSTALL_DIR}/venv" "sudo"
     sudo torsocks "${UV_BIN}" pip install --python "${INSTALL_DIR}/venv/bin/python3" --link-mode copy --no-managed-python --no-python-downloads -r "${INSTALL_DIR}/${INSTALL_SUBDIR}/requirements_files/requirements.txt"       --require-hashes --no-deps
     sudo torsocks "${UV_BIN}" pip install --python "${INSTALL_DIR}/venv/bin/python3" --link-mode copy --no-managed-python --no-python-downloads -r "${INSTALL_DIR}/${INSTALL_SUBDIR}/requirements_files/requirements-relay.txt" --require-hashes --no-deps
-    install_legal_help "${INSTALL_DIR}" sudo
+    install_help "${INSTALL_DIR}" sudo
     build_reed_solomon_extension "${INSTALL_DIR}" "${INSTALL_DIR}/venv/bin/python3" "sudo"
 
     sudo mv "${INSTALL_DIR}/assets/tfc.png"                                     "/usr/share/pixmaps/tfc.png"
@@ -1433,7 +1519,8 @@ function install_tfc_configuration_developer {
 
     create_venv "${HOME}/tfc/venv"
     torsocks "${UV_BIN}" pip install --python "${HOME}/tfc/venv/bin/python3" --link-mode copy --no-managed-python --no-python-downloads -r "${HOME}/tfc/${INSTALL_SUBDIR}/requirements_files/requirements-dev.txt"
-    install_legal_help "${HOME}/tfc"
+    download_wiki "${HOME}/tfc"
+    install_help "${HOME}/tfc"
     torsocks env "${CARGO_ENV[@]}" "${CARGO_BIN}" fetch --locked --manifest-path "${HOME}/tfc/reed_solomon/Cargo.toml"
     build_reed_solomon_extension "${HOME}/tfc" "${HOME}/tfc/venv/bin/python3" ""
 
