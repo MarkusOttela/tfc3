@@ -11,7 +11,7 @@ Tinfoil Chat (TFC) is a content and metadata private [FOSS](https://www.gnu.org/
 
 TFC is designed for people whose threat models include organized crime groups and nation state hackers, who [now aided by AI](https://www.schneier.com/blog/archives/2026/02/llms-are-getting-a-lot-better-and-faster-at-finding-and-exploiting-zero-days.html), bypass end-to-end encryption of traditional secure messaging apps by hacking the endpoint. Protecting users against such attacks has been TFC's primary goal since its inception in 2013.
 
-![setup_mockup.jpg](../tfc_wiki/images/readme/setup_mockup.jpg)
+![setup_mockup.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/setup_mockup.jpg)
 
 ## State-of-the-art post-quantum cryptography
 
@@ -39,7 +39,7 @@ TFC is designed to be used in hardware configuration that provides strong [endpo
 
 In TFC data moves from the Source Computer to the Networked Computer, and from the Networked Computer to the Destination Computer, unidirectionally. The unidirectionality of data flow is enforced, as the data is passed from one device to another only through a free hardware design [data diode](https://en.wikipedia.org/wiki/Unidirectional_network), that is connected to the three computers using one USB-cable per device. The Source and Destination Computers are not connected to the Internet, or to any device other than the data diode.
 
-![data_diode_pcb.jpg](../tfc_wiki/images/shared/data_diode_pcb.jpg)
+![data_diode_pcb.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/shared/data_diode_pcb.jpg)
 
 
 Optical repeater inside the [optocouplers](https://en.wikipedia.org/wiki/Opto-isolator) of the data diode enforce direction of data transmission with the fundamental laws of physics. This protection is so strong, the certified implementations of data diodes are typically found in critical infrastructure protection and government networks where the classification level of data varies between systems. A data diode might e.g. allow access to a nuclear power plant's safety system readings \[[1](https://www-pub.iaea.org/MTCD/Publications/PDF/PUB1921_web.pdf#page=142)], while at the same time preventing attackers from exploiting these critical systems. An alternative use case is to allow importing data from less secure systems to ones that contain classified documents that must be protected from exfiltration \[[2](https://csrc.nist.gov/CSRC/media/Projects/risk-management/800-53%20Downloads/800-53r5/SP_800-53_v5_1-derived-OSCAL.pdf#page=32)].
@@ -52,7 +52,7 @@ To maximize reliability of data transfer, TFC supports temporal and spatial redu
 ## How it works
 With the hardware in place, all that's left for the users to do is launch the device specific TFC program on each computer.
 
-![system_overview.png](../tfc_wiki/images/readme/system_overview.png)
+![system_overview.png](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/system_overview.png)
 
 In the illustration above, Alice enters messages and commands to Transmitter Program running on her Source Computer. The Transmitter Program encrypts and signs plaintext data and relays the ciphertexts from Source Computer to her Networked Computer through the data diode.
 
@@ -75,7 +75,7 @@ The architecture described above simultaneously utilizes both [the classical and
 
 3. The Networked Computer is operated under the assumption it can be compromised by a remote attacker: All sensitive data that passes through the Relay Program is protected by [authenticated encryption](https://en.wikipedia.org/wiki/Authenticated_encryption) with no exceptions. Since the attacker is unable to exfiltrate decryption keys from the Source or Destination Computer, the ciphertexts obtained from Networked Computer are of no value to the attacker. 
 
-![exfiltration_security.png](../tfc_wiki/images/readme/exfiltration_security.png)
+![exfiltration_security.png](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/exfiltration_security.png)
 
 ## Qubes-isolated intermediate solution
 
