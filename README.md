@@ -6,23 +6,23 @@
 [![Unit test coverage](https://raw.githubusercontent.com/MarkusOttela/tfc3/coverage-badge/coverage.svg)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
 [![Strict mypy](https://img.shields.io/github/check-runs/MarkusOttela/tfc3/master?nameFilter=Strict%20mypy&label=Mypy%20%28strict%29&color=blue)](https://github.com/MarkusOttela/tfc3/actions/workflows/ci.yml)
 
-Tinfoil Chat (TFC) is a content and metadata private [FOSS](https://www.gnu.org/philosophy/free-sw.html)+[FHD](https://www.gnu.org/philosophy/free-hardware-designs.en.html) [peer-to-peer](https://en.wikipedia.org/wiki/Peer-to-peer) messaging system that relies on a hardware-isolated architecture to protect users from 
+Tinfoil Chat (TFC) is a content and metadata private [FOSS](https://en.wikipedia.org/wiki/Free_software)+[FHD](https://en.wikipedia.org/wiki/Open-source_hardware) [peer-to-peer](https://en.wikipedia.org/wiki/Peer-to-peer) messaging system that relies on a hardware-isolated architecture to protect users from 
 [passive collection](https://en.wikipedia.org/wiki/Upstream_collection) including [HNDL](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later) attacks, 
 [MITM attacks](https://en.wikipedia.org/wiki/Man-in-the-middle_attack) and most importantly, 
 [remote key exfiltration](https://en.wikipedia.org/wiki/Data_exfiltration).
 
-TFC is designed for people whose threat models include organized crime groups and nation state hackers, who [now aided by AI](https://www.schneier.com/blog/archives/2026/02/llms-are-getting-a-lot-better-and-faster-at-finding-and-exploiting-zero-days.html), bypass end-to-end encryption of traditional secure messaging apps by hacking the endpoint. Protecting users against such attacks has been TFC's primary goal since its inception in 2013.
+TFC is designed for people whose threat models include organized crime groups and nation state hackers, who [now aided by AI](https://www.schneier.com/blog/archives/2026/02/llms-are-getting-a-lot-better-and-faster-at-finding-and-exploiting-zero-days.html), bypass end-to-end encryption of traditional secure messaging apps by hacking the endpoint. Protecting against such threats has been TFC's primary goal since its first design draft in 2012.
 
 ![setup_mockup.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/setup_mockup.jpg)
 
 ## State-of-the-art post-quantum cryptography
 
-TFC uses [XChaCha20](https://cr.yp.to/chacha/chacha-20080128.pdf)-[Poly1305](https://cr.yp.to/mac/poly1305-20050329.pdf) always-on [end-to-end encryption](https://en.wikipedia.org/wiki/End-to-end_encryption) with [offline-deniable authentication](https://en.wikipedia.org/wiki/Deniable_encryption#Deniable_authentication) to protect all messages and files sent to individual recipients and groups. The symmetric keys are either [pre-shared](https://en.wikipedia.org/wiki/Pre-shared_key), or exchanged using [ML-KEM-1024](https://pq-crystals.org/kyber/index.shtml)-[X448](https://eprint.iacr.org/2015/625.pdf), the base-10 [fingerprints](https://en.wikipedia.org/wiki/Public_key_fingerprint) of which are verified via an out-of-band channel. TFC provides per-message [forward secrecy](https://en.wikipedia.org/wiki/Forward_secrecy) with [BLAKE2b](https://blake2.net/blake2.pdf) based [hash ratchet](https://www.youtube.com/watch?v=9sO2qdTci-s#t=1m34s). All persistent user data is encrypted locally using XChaCha20-Poly1305, the key of which is derived from password and salt using [Argon2id](https://github.com/P-H-C/phc-winner-argon2/blob/master/argon2-specs.pdf), the parameters of which are automatically tuned according to best practices. Key generation of TFC relies on Linux kernel's [getrandom()](https://manpages.debian.org/testing/manpages-dev/getrandom.2.en.html), a syscall for its ChaCha20 based [CSPRNG](https://en.wikipedia.org/wiki/Cryptographically_secure_pseudorandom_number_generator).
+TFC uses [XChaCha20](https://cr.yp.to/chacha/chacha-20080128.pdf)-[Poly1305](https://cr.yp.to/mac/poly1305-20050329.pdf) always-on [end-to-end encryption](https://en.wikipedia.org/wiki/End-to-end_encryption) with [offline-deniable authentication](https://en.wikipedia.org/wiki/Deniable_encryption#Deniable_authentication) to protect all messages and files sent to individual recipients and groups. The symmetric keys are either [pre-shared](https://en.wikipedia.org/wiki/Pre-shared_key), or exchanged using [ML-KEM-1024](https://pq-crystals.org/kyber/index.shtml)-[X448](https://eprint.iacr.org/2015/625.pdf), the base-10 [fingerprints](https://en.wikipedia.org/wiki/Public_key_fingerprint) of which are verified via an out-of-band channel. TFC provides per-message [forward secrecy](https://en.wikipedia.org/wiki/Forward_secrecy) with [BLAKE2b](https://blake2.net/blake2.pdf) based [hash ratchet](https://www.youtube.com/watch?v=9sO2qdTci-s#t=1m34s). All persistent user data is encrypted locally using XChaCha20-Poly1305, the key of which is derived from password and salt using [Argon2id](https://raw.githubusercontent.com/P-H-C/phc-winner-argon2/master/argon2-specs.pdf), the parameters of which are automatically tuned according to best practices. Key generation of TFC relies on Linux kernel's [getrandom()](https://manpages.debian.org/testing/manpages-dev/getrandom.2.en.html), a syscall for its ChaCha20 based [CSPRNG](https://en.wikipedia.org/wiki/Cryptographically_secure_pseudorandom_number_generator).
 
 
 ## Anonymous by design
 
-TFC routes all communication exclusively through the [Tor](https://support.torproject.org/about-tor/introduction/what-is-tor/) anonymity network. It uses the [Tor Onion Services](https://support.torproject.org/tor-browser/features/onion-services/) to enable P2P communication that never exits the [global Tor network](https://tormap.org/#lat=22.837&lng=44.121&zoom=3&day=2026-11-17). This makes it hard for the users to accidentally deanonymize themselves. It also means that unlike (de)centralized messengers, there's no third party server with access to user metadata such as who is talking to whom, when, and how much. The network architecture means TFC runs exclusively on the user's devices. There are no ads or tracking, and it collects no data whatsoever about the user. All data is always encrypted with keys the user controls, and the databases never leave the user's device.
+TFC routes all communication exclusively through the [Tor](https://support.torproject.org/about-tor/introduction/what-is-tor/) anonymity network. It uses the [Tor Onion Services](https://support.torproject.org/tor-browser/features/onion-services/) to enable P2P communication that never exits the [global Tor network](https://tormap.org/#lat=26.667&lng=29.531&zoom=3). This makes it hard for the users to accidentally deanonymize themselves. It also means that unlike (de)centralized messengers, there's no third party server with access to user metadata such as who is talking to whom, when, and how much. The network architecture means TFC runs exclusively on the user's devices. There are no ads or tracking, and it collects no data whatsoever about the user. All data is always encrypted with keys the user controls, and the databases never leave the user's device.
 
 Using Onion Services also means no account registration is needed. Instead, the user can have an arbitrary number of TFC profiles, each of which is a separate Onion Service. By knowing the Onion Address of a profile, e.g. `4sci35xrhp2d45gbm3qpta7ogfedonuw2mucmc36jxemucd7fmgzj3ad`, a contact can send the user a contact request and talk to them without ever learning their real life identity, IP-address, or geolocation. 
 
@@ -39,7 +39,7 @@ TFC also features an optional traffic masking mode that hides the type, quantity
 
 TFC is designed to be used in hardware configuration that provides strong [endpoint security](https://en.wikipedia.org/wiki/Endpoint_security). This configuration uses three computers per endpoint: Encryption and decryption processes are separated from each other onto two isolated computers, the Source Computer, and the Destination Computer. These two devices are dedicated for TFC. This split [TCB](https://en.wikipedia.org/wiki/Trusted_computing_base) interacts with the network via the user's daily computer, called the Networked Computer.
 
-In TFC data moves from the Source Computer to the Networked Computer, and from the Networked Computer to the Destination Computer, unidirectionally. The unidirectionality of data flow is enforced, as the data is passed from one device to another only through a free hardware design [data diode](https://en.wikipedia.org/wiki/Unidirectional_network), that is connected to the three computers using one USB-cable per device. The Source and Destination Computers are not connected to the Internet, or to any device other than the data diode.
+In TFC data moves from the Source Computer to the Networked Computer, and from the Networked Computer to the Destination Computer, unidirectionally. The unidirectionality of data flow is enforced, as the data is passed from one device to another only through a free hardware design [data diode](https://en.wikipedia.org/wiki/Unidirectional_network), that is connected to the three computers using one serial USB-cable per device. The Source and Destination Computers are not connected to the Internet, or to any device other than the data diode.
 
 ![data_diode_pcb.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/shared/data_diode_pcb.jpg)
 
@@ -59,8 +59,6 @@ With the hardware in place, all that's left for the users to do is launch the de
 In the illustration above, Alice enters messages and commands to Transmitter Program running on her Source Computer. The Transmitter Program encrypts and signs plaintext data and relays the ciphertexts from Source Computer to her Networked Computer through the data diode.
 
 Relay Program on Alice's Networked Computer relays commands and copies of outgoing messages to her Destination Computer via the data diode. Receiver Program on Alice's Destination Computer authenticates, decrypts and processes the received message/command.
-
-Passthrough sends a file from Source to Destination in one datagram and compresses the file when it saves bandwidth. The local ratchet protects the filename and contents and lets Receiver reject replayed copies. Relay can observe the transfer and its encoded size, including while Traffic Masking is enabled.
 
 Alice's Relay Program shares messages and files to Bob over a Tor Onion Service. The web client of Bob's Relay Program fetches the ciphertext from Alice's Onion Service and forwards it to his Destination Computer through his data diode. Bob's Receiver Program then authenticates, decrypts and processes the received message/file.
 
@@ -88,7 +86,7 @@ To meet these users' needs, TFC can also be run in three dedicated [Qubes](https
 
 ## Runs also on your daily driver
 
-TFC can also be run on a daily Linux OS (see compatibility below). This Local Testing configuration  allows you and your contacts to try or use TFC without dedicated hardware or Qubes OS. Even without hardware or hypervisor-based isolation, the Local Testing configuration retains TFC's unidirectional communication between processes. This provides limited protection against application-level exploits that cannot bypass process boundaries. As the [comparison table](https://github.com/MarkusOttela/tfc3/wiki/18_other_3_comparison_table) shows, even without strong endpoint security, TFC's other security properties are on-par with well-established metadata-resistant messaging apps such as Cwtch, Briar, Quiet, and Ricochet Refresh.
+TFC can also be run on a daily Linux OS (see compatibility below). This Local Testing configuration  allows you and your contacts to try or use TFC without dedicated hardware or Qubes OS. Even without hardware or hypervisor-based isolation, the Local Testing configuration retains TFC's unidirectional communication between processes. This provides limited protection against application-level exploits that cannot bypass process boundaries. As the [comparison table](https://github.com/MarkusOttela/tfc3/wiki/18_other_3_comparison_table) shows, even without strong endpoint security, TFC's other security properties are at least on-par with well-established metadata-resistant messaging apps such as Cwtch, Briar, and Ricochet Refresh.
 
 
 ## Supported Operating Systems
@@ -131,8 +129,9 @@ For full list of tested distros see [platform support](https://github.com/Markus
 * [x] Emojis + bookmark support
 * [x] 16 million+ accent color options
 * [x] Message log export
-* [x] Export personal files from Source Computer to Networker
-* [x] Import personal files from Networker to Destination Computer
+* [x] Export non-sensitive files from Source Computer to Networker
+* [x] Import files from Networker to Destination Computer
+* [x] Pass files from Source Computer to Destination Computer securely
 * [x] Reed-Solomon error correction over temporal and spatial replicas to improve data diode reliability 
 * [x] Optional manual retransfer of outbound packets to maximize reliability  
 
@@ -146,9 +145,9 @@ For full list of tested distros see [platform support](https://github.com/Markus
 * [x] Full user/contact accounts aren't exposed on GUI to prevent stream sniping
 * [x] All sensitive data including contact nicknames stay on Transmitter and Receiver Program
 * [x] Relay-to-relay cover traffic by default reduces TFC's traffic fingerprint
-* [x] Self-destructing messages and Request-no-log messages
-* [x] Abuse protection: Settings to not respect no-log requests / message deletion
-* [x] Message edit log
+* [x] Self-destructing messages and request-no-log messages
+* [x] Abuse protection: Settings to not respect incoming no-log / message deletion requests
+* [x] Message edit history
 * [x] Message logging is off-by-default
 * [x] Optional message log size masking for traffic masking
 * [x] Database padding that hides number of profiles, contacts, groups, and their members from physical attackers
