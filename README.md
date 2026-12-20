@@ -86,7 +86,7 @@ To meet these users' needs, TFC can also be run in three dedicated [Qubes](https
 
 ## Runs also on your daily driver
 
-TFC can also be run on a daily Linux OS (see compatibility below). This Local Testing configuration  allows you and your contacts to try or use TFC without dedicated hardware or Qubes OS. Even without hardware or hypervisor-based isolation, the Local Testing configuration retains TFC's unidirectional communication between processes. This provides limited protection against application-level exploits that cannot bypass process boundaries. As the [comparison table](TODO) shows, even without strong endpoint security, TFC's other security properties are on-par with well-established metadata-resistant messaging apps such as Cwtch, Briar, Quiet, and Ricochet Refresh.
+TFC can also be run on a daily Linux OS (see compatibility below). This Local Testing configuration  allows you and your contacts to try or use TFC without dedicated hardware or Qubes OS. Even without hardware or hypervisor-based isolation, the Local Testing configuration retains TFC's unidirectional communication between processes. This provides limited protection against application-level exploits that cannot bypass process boundaries. As the [comparison table](https://github.com/MarkusOttela/tfc3/wiki/18_other_3_comparison_table) shows, even without strong endpoint security, TFC's other security properties are on-par with well-established metadata-resistant messaging apps such as Cwtch, Briar, Quiet, and Ricochet Refresh.
 
 
 ## Supported Operating Systems
