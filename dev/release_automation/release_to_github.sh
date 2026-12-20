@@ -154,6 +154,7 @@ publish_github_wiki() {
             gh release edit "${tag}" "${repository[@]}" --draft=false --latest=false
         fi
     else
+        print_step "Creating GitHub wiki release ${tag} and uploading wiki-bundle.tar"
         gh release create "${tag}" "${bundle_dir}/wiki-bundle.tar" "${repository[@]}" \
             --target "${target_commit}" --prerelease --latest=false --title "Signed wiki ${tag#wiki-}" \
             --notes 'Signed offline Help bundle for the TFC installer.'
