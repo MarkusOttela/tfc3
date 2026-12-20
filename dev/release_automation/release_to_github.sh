@@ -23,7 +23,7 @@ set -euo pipefail
 # shellcheck source=dev/release_automation/run_pre_release_checks.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/run_pre_release_checks.sh"
 
-GITHUB_RELEASE_URL='https://github.com/MarkusOttela/tfc3.git'
+GITHUB_RELEASE_URL='git@github.com:MarkusOttela/tfc3.git'
 GITHUB_RELEASE_REF='refs/heads/master'
 
 build_release_extension() (
