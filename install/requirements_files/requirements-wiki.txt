@@ -1,7 +1,7 @@
 # Sub-dependencies are listed below dependencies
 
 # Markdown-it-py (Renders the signed wiki bundle during installation)
-markdown-it-py==4.4.0  --hash=sha512:dc88d99683b3457bee7b60595dc575b442dcd998e56ee1055974cf06913bb4fd3517581c838bc60db8b60ade34e72290f42a337ea145ae083b00280ffb8c6635 \
-                       --hash=sha512:0049be6c7e513ae2e94ebcb199dee980f27865063eeee74c6e22dfbe94b1642eff83b198f59b1ca6d2fcaa02db9259d3c68c2bbd27ec92398c19e99ee32dab44
-mdurl==0.1.2           --hash=sha512:39f2419162dbb5663b9382f8f78151ed36252d9494fbcf504646ecfa63635fb6b1b241cba0024206fdd0e3b3ebdc956be10fc4b677b8dbec6667c559e7c60d23 \
-                       --hash=sha512:9162ae2d9d4f761e03bdbba3e8720a36d87f4998f79fcf8f71a3747b0fdfd7bc4f25446f6c8002ed1bdcadebfcce0ce5efcd932fe5c9184bf1b26d3959306c23
+markdown-it-py==4.4.0  --hash=sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad \
+                       --hash=sha256:fd3818d620986c906b06e15cd8d2013a55fe58c948ce1fe6f2ebf926145a0503
+mdurl==0.1.2           --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8 \
+                       --hash=sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba
