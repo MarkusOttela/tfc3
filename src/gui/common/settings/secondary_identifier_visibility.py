@@ -106,6 +106,6 @@ class ProfileAddressVisibility(StrEnum):
 
 
 PROFILE_ACCOUNT_VISIBILITY_OPTIONS = (
-    ('Nowhere', ProfileAddressVisibility.HIDDEN),
+    ('Nowhere',      ProfileAddressVisibility.HIDDEN),
     ('Profile list', ProfileAddressVisibility.PROFILE_LIST),
 )
