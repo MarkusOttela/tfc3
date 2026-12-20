@@ -106,7 +106,7 @@ TFC can also be run on a daily Linux OS (see compatibility below). This Local Te
 - Qubes OS (Debian VM)
 - Tails OS
 
-For full list of tested distros see [platform support](TODO).
+For full list of tested distros see [platform support](https://github.com/MarkusOttela/tfc3/wiki/18_other_2_platform_support).
 
 
 ### Features
@@ -164,16 +164,16 @@ For full list of tested distros see [platform support](TODO).
 
 ### More information
 
-[Threat model](https://github.com/maqp/tfc/wiki/0_threat_model_1_overview)<br/>
-[FAQ](https://github.com/maqp/tfc/wiki/18_other_1_faq)<br/>
-[Security design](https://github.com/maqp/tfc/wiki/15_security_design_1_security_design)<br/>
+[Threat model](https://github.com/MarkusOttela/tfc3/wiki/0_threat_model_1_overview)<br/>
+[FAQ](https://github.com/MarkusOttela/tfc3/wiki/18_other_1_faq)<br/>
+[Security design](https://github.com/MarkusOttela/tfc3/wiki/15_security_design_1_security_design)<br/>
 
 Hardware Data Diode<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Breadboard version](https://github.com/maqp/tfc/wiki/16_data_diode_building_1_breadboard) (Easy)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/maqp/tfc/wiki/16_data_diode_building_2_perfboard) (Intermediate)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/maqp/tfc/wiki/16_data_diode_building_3_pcb) (Advanced)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Breadboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_1_breadboard) (Easy)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard) (Intermediate)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb) (Advanced)<br/>
 
 [Installer files](install/)<br/>
-[How to use](https://github.com/maqp/tfc/wiki/Help)<br/>
+[How to use](https://github.com/MarkusOttela/tfc3/wiki/Help)<br/>
 
-[Update log](https://github.com/maqp/tfc/wiki/18_other_4_update_log)<br>
+[Update log](https://github.com/MarkusOttela/tfc3/wiki/18_other_4_update_log)<br>
