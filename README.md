@@ -170,8 +170,8 @@ For full list of tested distros see [platform support](https://github.com/Markus
 
 Hardware Data Diode<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;[Breadboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_1_breadboard) (Easy)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard) (Intermediate)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb) (Advanced)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard) (Advanced)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb) (Easy)<br/>
 
 [Installer files](install/)<br/>
 [How to use](https://github.com/MarkusOttela/tfc3/wiki/Help)<br/>
