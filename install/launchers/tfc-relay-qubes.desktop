@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=TFC-Relay
+Exec=/opt/tfc/venv/bin/python3 /opt/tfc/tfc-relay.py -q
+Path=/opt/tfc
+Icon=tfc
+Terminal=false
+Type=Application
+StartupWMClass=tfc-relay-qubes
+Categories=Network;InstantMessaging;

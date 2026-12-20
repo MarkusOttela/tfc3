@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=TFC-Relay
+Exec=/opt/tfc/venv/bin/python3 /opt/tfc/tfc-relay.py
+Path=/opt/tfc
+Icon=tfc
+Terminal=false
+Type=Application
+StartupWMClass=tfc-relay
+Categories=Network;InstantMessaging;
+Actions=Launch-Test
+
+[Desktop Action Launch-Test]
+Name=Launch-Test
+Exec=/opt/tfc/venv/bin/python3 /opt/tfc/tfc-relay.py -t

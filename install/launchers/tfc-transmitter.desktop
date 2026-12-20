@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=TFC-Transmitter
+Exec=/opt/tfc/venv/bin/python3 /opt/tfc/tfc-transmitter.py
+Path=/opt/tfc
+Icon=tfc
+Terminal=false
+Type=Application
+StartupWMClass=tfc-transmitter
+Categories=Network;InstantMessaging;
