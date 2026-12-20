@@ -163,21 +163,30 @@ For full list of tested distros see [platform support](https://github.com/Markus
 * [ ] Post-quantum release signing ([blocked upstream](https://datatracker.ietf.org/doc/rfc9980/))
 
 
-### More information
+### More information (TFC-wiki)
 
-[Threat model](https://github.com/MarkusOttela/tfc3/wiki/0_threat_model_1_overview)<br/>
+[Wiki home](https://github.com/MarkusOttela/tfc3/wiki/Home)<br/>
 [FAQ](https://github.com/MarkusOttela/tfc3/wiki/18_other_1_faq)<br/>
-[Security design](https://github.com/MarkusOttela/tfc3/wiki/15_security_design_1_security_design)<br/>
+[Comparison table](https://github.com/MarkusOttela/tfc3/wiki/18_other_3_comparison_table)
 
-Hardware Data Diode<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Breadboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_1_breadboard) (Easy)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard) (Advanced)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb) (Easy)<br/>
+[**Threat Model**](https://github.com/MarkusOttela/tfc3/wiki/0_threat_model_1_overview)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [What TFC Protects From](https://github.com/MarkusOttela/tfc3/wiki/0_threat_model_2_protections)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Attacks Against TFC](https://github.com/MarkusOttela/tfc3/wiki/0_threat_model_3_attacks)<br/>
 
-Installation<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Hardware-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_1_hw_isolated)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Qubes-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_2_qubes_isolated)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;[Local Testing configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_3_local_testing)<br/>
+[**Security Design**](https://github.com/MarkusOttela/tfc3/wiki/15_security_design_1_security_design)
 
-[How to use](https://github.com/MarkusOttela/tfc3/wiki/How-to-use)<br/>
-[Update log](https://github.com/MarkusOttela/tfc3/wiki/18_other_4_update_log)<br>
+**Hardware Data Diode**<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Breadboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_1_breadboard)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb)
+
+**Installation**<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Platform support](https://github.com/MarkusOttela/tfc3/wiki/18_other_2_platform_support)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Hardware-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_1_hw_isolated)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Qubes-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_2_qubes_isolated)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [Local Testing configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_3_local_testing)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;• [NixOS installation](https://github.com/MarkusOttela/tfc3/wiki/17_installation_5_nixos)
+
+[**How to use**](https://github.com/MarkusOttela/tfc3/wiki/How-to-use)
+
+[Update Log](https://github.com/MarkusOttela/tfc3/wiki/18_other_4_update_log)
