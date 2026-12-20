@@ -95,14 +95,12 @@ TFC can also be run on a daily Linux OS (see compatibility below). This Local Te
 - Arch Linux and its derivatives
 - Debian and its derivatives
 - Fedora / CentOS
-- Nix OS
 - Qubes OS (Debian VM)
 
 #### Networked Computer
 - Arch Linux and its derivatives
 - Debian and its derivatives
 - Fedora / CentOS 
-- Nix OS
 - Qubes OS (Debian VM)
 - Tails OS
 
@@ -185,7 +183,6 @@ For full list of tested distros see [platform support](https://github.com/Markus
 &nbsp;&nbsp;&nbsp;&nbsp;• [Hardware-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_1_hw_isolated)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;• [Qubes-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_2_qubes_isolated)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;• [Local Testing configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_3_local_testing)<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;• [NixOS installation](https://github.com/MarkusOttela/tfc3/wiki/17_installation_5_nixos)
 
 [**How to use**](https://github.com/MarkusOttela/tfc3/wiki/How-to-use)
 
