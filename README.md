@@ -175,7 +175,10 @@ Hardware Data Diode<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_2_perfboard) (Advanced)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/MarkusOttela/tfc3/wiki/16_data_diode_building_3_pcb) (Easy)<br/>
 
-[Installer files](install/)<br/>
-[How to use](https://github.com/MarkusOttela/tfc3/wiki/Help)<br/>
+Installation<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Hardware-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_1_hw_isolated)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Qubes-isolated configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_2_qubes_isolated)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[Local Testing configuration](https://github.com/MarkusOttela/tfc3/wiki/17_installation_3_local_testing)<br/>
 
+[How to use](https://github.com/MarkusOttela/tfc3/wiki/How-to-use)<br/>
 [Update log](https://github.com/MarkusOttela/tfc3/wiki/18_other_4_update_log)<br>
