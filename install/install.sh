@@ -20,6 +20,7 @@
 INSTALL_DIR="/opt/tfc"
 INSTALL_SUBDIR="install"
 INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
+URL_REPOSITORY="https://github.com/MarkusOttela/tfc3.git"
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -48,7 +49,7 @@ UV_BIN=''
 # │ TFC source files │
 # └──────────────────┘
 PINNED_HASHES_FILE="${INSTALL_SUBDIR}/pinned_hashes.txt"
-PINNED_HASHES_DIGEST='7cc16ae158f2d43f6ed8221eda0d9268de3d081d741b1e0427236e09f419e3ec4db72c3349043633d5aa96a257cc22e9eb2e3bfce02ab956736d7d32f3f9ca0d'
+PINNED_HASHES_DIGEST='0ab77a6d250d7443a44cc3f2ca404532965a03ff6ce83d3f9a764ebbca89f9610bd2c06d4d6aa43f309841bf54f8a7caadbb670f6cba635e67c34422091c7db4'
 declare -A tfc_file_hashes
 pinned_hashes_loaded=false
 
@@ -1010,7 +1011,7 @@ function steps_before_network_kill {
     wait_for_tor
     install_system_dependencies
 
-    sudo torsocks git clone https://github.com/maqp/tfc.git "${INSTALL_DIR}"
+    sudo torsocks git clone "${URL_REPOSITORY}" "${INSTALL_DIR}"
     cd "${INSTALL_DIR}"
 
     verify_tcb_requirements_files
@@ -1249,7 +1250,7 @@ function install_tfc_configuration_relay_tails {
 
     prepare_clone_target_dir
 
-    torsocks git clone https://github.com/maqp/tfc.git "${HOME}/tfc"
+    torsocks git clone "${URL_REPOSITORY}" "${HOME}/tfc"
     t_sudo mv "${HOME}/tfc/" "${INSTALL_DIR}/"
     t_sudo chown -R root "${INSTALL_DIR}/"
 
@@ -1425,7 +1426,7 @@ function install_tfc_configuration_developer {
 
     install_dev_mode_system_dependencies
 
-    torsocks git clone https://github.com/maqp/tfc.git "${HOME}/tfc"
+    torsocks git clone "${URL_REPOSITORY}" "${HOME}/tfc"
     cd "${HOME}/tfc"
 
     ensure_uv "${HOME}/tfc/uv-bin"

@@ -89,7 +89,7 @@ class TestDialogs(unittest.TestCase):
         dialog = AboutPopover(self.owner)
         urls = [label for label in dialog.findChildren(QLabel) if label.text().startswith('https://')]
         self.assertEqual([label.text() for label in urls],
-                         ['https://github.com/maqp/tfc/', 'https://github.com/maqp/tfc/wiki'])
+                         ['https://github.com/MarkusOttela/tfc3/', 'https://github.com/maqp/tfc/wiki'])
         self.assertTrue(all(label.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
                             for label in urls))
         self.assertTrue(any(label.text().startswith('Version ') for label in dialog.findChildren(QLabel)))
@@ -197,7 +197,7 @@ class TestDialogs(unittest.TestCase):
         self.app.processEvents()
         dialog.set_accent_color('#123456')
         self.assertIn('#123456', dialog.styleSheet())
-        urls = ['https://github.com/maqp/tfc/', 'https://github.com/maqp/tfc/wiki']
+        urls = ['https://github.com/MarkusOttela/tfc3/', 'https://github.com/maqp/tfc/wiki']
         clipboard = self.app.clipboard()
         feedback = next(label for label in dialog.findChildren(QLabel) if label.property('role') == 'aboutCopyFeedback')
         for url in reversed(urls):

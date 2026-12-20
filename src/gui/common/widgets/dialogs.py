@@ -533,7 +533,7 @@ class AboutPopover(PopoverBase):
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form.setHorizontalSpacing(self.STANDARD_SPACING)
         form.setVerticalSpacing(self.STANDARD_SPACING)
-        form.addRow('Website', self._link_widget('https://github.com/maqp/tfc/', form_content))
+        form.addRow('Website', self._link_widget('https://github.com/MarkusOttela/tfc3/', form_content))
         wiki_link = self._link_widget('https://github.com/maqp/tfc/wiki', form_content)
         form.addRow('Wiki page', wiki_link)
         if not self._copy_links:

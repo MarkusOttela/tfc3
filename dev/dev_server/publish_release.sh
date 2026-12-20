@@ -18,7 +18,7 @@
 #
 # The development is done on the main-repo where
 #   1. The local repo contains the code being worked on, and where
-#   2. The remote repo is on github.com/maqp/tfc.
+#   2. The remote repo is on github.com/MarkusOttela/tfc3.
 #
 # The install testing is done on a separate installer-test-repo, where
 #   1. The local  installer-test-repo sits on the      secondary computer  that also runs the Dulwich server.

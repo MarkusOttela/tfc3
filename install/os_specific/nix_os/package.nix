@@ -208,7 +208,7 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Tinfoil Chat onion-routed messaging (${role})";
-    homepage = "https://github.com/maqp/tfc";
+    homepage = "https://github.com/MarkusOttela/tfc3";
     license = lib.licenses.gpl3Plus;
     mainProgram = launcher;
     platforms = lib.platforms.linux;

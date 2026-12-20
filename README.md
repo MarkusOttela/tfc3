@@ -3,8 +3,6 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python 3.13|3.14](https://img.shields.io/badge/Python-3.13%20%7C%203.14-blue)](https://python.org)
 [![Checked with mypy](http://www.mypy-lang.org/static/mypy_badge.svg)](http://mypy-lang.org/)
-[![CodeFactor](https://www.codefactor.io/repository/github/maqp/tfc/badge)](https://www.codefactor.io/repository/github/maqp/tfc)
-[![Snyk Report](https://snyk.io/test/github/maqp/tfc/badge.svg)](https://snyk.io/test/github/maqp/tfc) 
 
 Tinfoil Chat (TFC) is a content and metadata private [FOSS](https://www.gnu.org/philosophy/free-sw.html)+[FHD](https://www.gnu.org/philosophy/free-hardware-designs.en.html) [peer-to-peer](https://en.wikipedia.org/wiki/Peer-to-peer) messaging system that relies on a hardware-isolated architecture to protect users from 
 [passive collection](https://en.wikipedia.org/wiki/Upstream_collection) including [HNDL](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later) attacks, 
@@ -175,7 +173,7 @@ Hardware Data Diode<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;[Perfboard version](https://github.com/maqp/tfc/wiki/16_data_diode_building_2_perfboard) (Intermediate)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;[PCB version](https://github.com/maqp/tfc/wiki/16_data_diode_building_3_pcb) (Advanced)<br/>
 
-[Installation](https://github.com/maqp/tfc/wiki/17_installation_1_hw_isolated)<br/>
+[Installer files](install/)<br/>
 [How to use](https://github.com/maqp/tfc/wiki/Help)<br/>
 
 [Update log](https://github.com/maqp/tfc/wiki/18_other_4_update_log)<br>
