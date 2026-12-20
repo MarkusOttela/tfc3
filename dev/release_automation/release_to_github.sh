@@ -247,7 +247,8 @@ publish_github_release() (
     worktree="${worktree_parent}/checkout"
     trap 'git worktree remove --force -- "${worktree}"; rm -rf -- "${worktree_parent}"' EXIT
     git worktree add --detach -- "${worktree}" "${source_commit}"
-    commit_github_release "${worktree}" "${signing_key}" "${wiki_source}" "${wiki_key}" "${worktree_parent}/wiki-bundle"
+    TFC_PYPI_CACHE_DIR="${PROJECT_ROOT}/.pypi_cache" \
+        commit_github_release "${worktree}" "${signing_key}" "${wiki_source}" "${wiki_key}" "${worktree_parent}/wiki-bundle"
     release_commit="$(git -C "${worktree}" rev-parse HEAD)"
 
     print_step 'Publishing the signed wiki bundle to GitHub'
