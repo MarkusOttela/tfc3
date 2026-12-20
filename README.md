@@ -54,7 +54,7 @@ To maximize reliability of data transfer, TFC supports temporal and spatial redu
 ## How it works
 With the hardware in place, all that's left for the users to do is launch the device specific TFC program on each computer.
 
-![system_overview.png](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/system_overview.png)
+![system_overview.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/system_overview.jpg)
 
 In the illustration above, Alice enters messages and commands to Transmitter Program running on her Source Computer. The Transmitter Program encrypts and signs plaintext data and relays the ciphertexts from Source Computer to her Networked Computer through the data diode.
 
@@ -75,7 +75,7 @@ The architecture described above simultaneously utilizes both [the classical and
 
 3. The Networked Computer is operated under the assumption it can be compromised by a remote attacker: All sensitive data that passes through the Relay Program is protected by [authenticated encryption](https://en.wikipedia.org/wiki/Authenticated_encryption) with no exceptions. Since the attacker is unable to exfiltrate decryption keys from the Source or Destination Computer, the ciphertexts obtained from Networked Computer are of no value to the attacker. 
 
-![exfiltration_security.png](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/exfiltration_security.png)
+![exfiltration_security.jpg](https://raw.githubusercontent.com/wiki/MarkusOttela/tfc3/images/readme/exfiltration_security.jpg)
 
 ## Qubes-isolated intermediate solution
 
