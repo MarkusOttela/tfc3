@@ -23,7 +23,7 @@ INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
 URL_REPOSITORY="https://github.com/MarkusOttela/tfc3.git"
 # Set by the GitHub release script before it signs this installer.
 WIKI_KEY_DIGEST='e9b555966ee984ac766f972d5d1ba398e4f5ad7c6e7044d024b9cac521006cda0793b4ebe46b03b394b00f8b186cd64c340f46323196702ae0d3407b80fee889'
-WIKI_MANIFEST_DIGEST='acae0b45926bf8b0b1b9f0c23d4992b66386dc0f69cf9ab64826bd160c8fb60b2df8dec5b7d90551e6f3be33ae0ec5fa68c934d5dee702fcdcc0f118499665db'
+WIKI_MANIFEST_DIGEST='2bd43b14df652276d7c8fe350fdae50f525bae60a4a1ab6cb2a17396f0c404ca5f41785d0b2a8186eea0e15a9dfd51aa54ab2f6115ad0c3ed936d9b27071416a'
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
