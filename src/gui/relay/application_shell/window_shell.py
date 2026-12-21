@@ -114,6 +114,10 @@ from src.gui.relay.main_window.tabs.public_keys_tab import (
 )
 
 
+# WARNING! Only enable this for development / testing purposes!
+ENABLE_PUB_KEY_COPY_BUTTON_IN_HW_ISOLATED_MODE = False
+
+
 RelayViewIdentity     : TypeAlias = tuple[str, str]
 RelayPublicKeyWidgets : TypeAlias = tuple[QLabel, QLabel, QGridLayout, list[QLabel]]
 RelayUnreadCounts     : TypeAlias = dict[int, int]
@@ -696,7 +700,10 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
     def _add_public_key_tab(self, public_key: RelayPublicKey) -> None:
         """Create a contact public-key card and register its identity-bound widgets."""
         identity = self._public_key_identity(public_key.address, public_key.profile_address)
-        page     = PublicKeyCardPage(public_key, show_copy_action=True)
+        show_copy_action = bool(self._launch_arguments.local_test
+                                or self._launch_arguments.qubes
+                                or ENABLE_PUB_KEY_COPY_BUTTON_IN_HW_ISOLATED_MODE)
+        page = PublicKeyCardPage(public_key, show_copy_action=show_copy_action)
         page.copy_requested.connect(partial(self._copy_public_key, identity))
 
         tab_index = self._public_key_tabs.addTab(page, truncated_address(public_key.address))

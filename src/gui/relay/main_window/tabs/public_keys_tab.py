@@ -263,7 +263,7 @@ class PublicKeyCardPage(QWidget):
         return card
 
     def _create_header(self, show_copy_action: bool) -> QWidget:
-        """Create the received-event label and local-test copy action."""
+        """Create the received-event label and optional copy action."""
         header = QWidget()
         header.setObjectName('publicKeyHeader')
         header_layout = QHBoxLayout(header)
@@ -305,5 +305,5 @@ class PublicKeyCardPage(QWidget):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def _request_copy(self, _checked: bool = False) -> None:
-        """Forward local-test clipboard intent without retaining key material."""
+        """Forward the clipboard request without retaining key material."""
         self.copy_requested.emit()

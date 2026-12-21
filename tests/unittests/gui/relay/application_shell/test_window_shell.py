@@ -495,6 +495,32 @@ class TestRelayWindowShell(unittest.TestCase):
             second.delete_button.click()
         self.assertEqual(self.window._manual_contact_request_cards, [])
 
+    def test_public_key_copy_button_follows_isolation_mode_and_override(self) -> None:
+        """Apply the launch configuration when creating a received public-key card."""
+        key = self.key(self.owner)
+        for local_test, qubes, override, show_copy in ((False, False, False, False),
+                                                       (False, True,  False, True),
+                                                       (True,  False, False, True),
+                                                       (False, False, True,  True)):
+            with self.subTest(local_test=local_test, qubes=qubes, override=override), \
+                    patch('src.gui.relay.application_shell.window_shell.ENABLE_PUB_KEY_COPY_BUTTON_IN_HW_ISOLATED_MODE',
+                          override):
+                arguments = replace(self.arguments, local_test=BoolLocalTest(local_test),
+                                    qubes=BoolQubes(qubes), test_run=BoolTestRun(False))
+                window = RelayMainWindow(arguments)
+                self.addCleanup(window.deleteLater)
+                window._backend = self.backend
+                window._sync_profile_tabs()
+                window._append_public_keys([key], activate=True)
+                page = cast(QWidget, window._public_key_tabs.currentWidget())
+                copy_buttons = [button for button in page.findChildren(ActionButton) if button.text() == 'Copy']
+                self.assertEqual(len(copy_buttons), int(show_copy))
+                if copy_buttons:
+                    self.assertTrue(copy_buttons[0].isVisibleTo(window))
+                    self.app.clipboard().clear()
+                    copy_buttons[0].click()
+                    self.assertEqual(self.app.clipboard().text(), key.public_key)
+
     def test_public_keys_and_encoding_feedback_remain_separate_for_the_same_remote(self) -> None:
         """Displayed chunks and clipboard use the complete profile/contact binding, including encoding-only changes."""
         self.attach()
