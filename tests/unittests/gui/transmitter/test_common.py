@@ -31,6 +31,7 @@ from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QLabel, QLayoutItem, QPushButton, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
 
 from src.backend.transmitter.key_exchanges.key_trust_level import TrustLevel
+from src.common.statics import DataDir
 from src.gui.common.theme.colors import (
     accent_palette,
     BG_INPUT_FIELD,
@@ -54,6 +55,7 @@ from src.gui.transmitter.common import (
     saved_gui_accent_color,
     set_markdown_help,
     tinted_image_icon,
+    TRANSMITTER_GUI_SETTINGS_PATH,
     trust_level_color,
     validated_accent_color,
 )
@@ -260,7 +262,8 @@ class TestTransmitterCommon(unittest.TestCase):
 
     def test_saved_accent_reads_current_file_without_writing_or_reusing_another_profile(self) -> None:
         """Use the latest valid cache value and handle malformed files without changing their contents."""
-        path = self.root / 'settings.json'
+        self.assertEqual(TRANSMITTER_GUI_SETTINGS_PATH, Path(DataDir.USER_DATA) / '.tx_gui_settings.json')
+        path = self.root / TRANSMITTER_GUI_SETTINGS_PATH.name
         for data, expected in (({'accent_color': '#ABCDEF', 'other': 7}, '#abcdef'),
                                ({'accent_color': '#5798e8'}, '#5798e8'),
                                ({'accent_color': 'invalid'}, '#123456'), ({}, '#123456'),

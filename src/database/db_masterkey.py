@@ -211,7 +211,7 @@ class MasterKey:
     @staticmethod
     def get_available_memory() -> IntArgon2MemoryCost:
         """Return available RAM with the temporary 5,000 KiB calibration cap."""
-        return IntArgon2MemoryCost(min(5000, get_available_memory()))  # TODO FIX BEFORE RELEASE
+        return IntArgon2MemoryCost(get_available_memory())
 
     def new_master_key(self, replace : BoolReplaceDB = BoolReplaceDB(True)) -> None:
         """Create a new master key from password and salt.

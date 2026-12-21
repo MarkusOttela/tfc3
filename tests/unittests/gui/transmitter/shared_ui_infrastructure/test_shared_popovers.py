@@ -35,7 +35,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QLabel, QPushB
 from src.backend.transmitter.commands.management.manage_settings_system import SystemSettingDisplay
 from src.common.exceptions import SoftError, ValidationError
 from src.common.gateway.gateway import Gateway
-from src.common.statics import TFCSettingKey
+from src.common.statics import DataDir, TFCSettingKey
 from src.gui.common.widgets.dialogs import AboutPopover
 from src.gui.transmitter.backend_and_state.transmitter_backend import TransmitterBackend
 from src.gui.transmitter.help.help_files import (
@@ -50,6 +50,7 @@ from src.gui.transmitter.main_window.transmitter_main_window import TransmitterM
 from src.gui.transmitter.onion_service_setup.onion_service_restart import OnionServiceDialog
 from src.gui.transmitter.settings.settings_dialog import SettingsDialog
 from src.gui.transmitter.shared_ui_infrastructure.action_authentication import ActionAuthenticationPopover, ActionConfirmationPopover
+from src.gui.transmitter.shared_ui_infrastructure.shared_popovers import TRANSMITTER_HELP_SHOWN_MARKER
 
 
 class TestSharedPopovers(unittest.TestCase):
@@ -167,7 +168,8 @@ class TestSharedPopovers(unittest.TestCase):
 
     def test_first_launch_help_marks_before_open_and_notifies_only_on_close(self) -> None:
         """First-run help writes its marker once and holds the captured continuation until closure."""
-        marker = self.root / 'help-shown'
+        self.assertEqual(TRANSMITTER_HELP_SHOWN_MARKER, Path(DataDir.USER_DATA) / '.tx_gui_help_shown')
+        marker = self.root / TRANSMITTER_HELP_SHOWN_MARKER.name
         continued = Mock()
         with patch('src.gui.transmitter.shared_ui_infrastructure.shared_popovers.TRANSMITTER_HELP_SHOWN_MARKER', marker):
             self.assertTrue(self.window.show_help_on_first_launch(continued))

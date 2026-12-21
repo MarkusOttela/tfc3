@@ -11,6 +11,7 @@ from src.gui.transmitter.help.help_files import (
     HelpFiles,
     HelpPage,
     HelpSection,
+    PSK_DISCLAIMER_PATH,
     TFC_THIRD_PARTY_LICENSES_PATH,
 )
 
@@ -81,12 +82,10 @@ class TestHelpFiles(unittest.TestCase):
         self.assertIn('Help page unavailable', self.files.read_page('overview.md'))
 
     def test_psk_overview_can_read_the_bundled_warning(self) -> None:
-        """Retain the standalone PSK warning when installed Help is unavailable."""
-        disclaimer = self.root / 'key_exchanges' / 'psk_disclaimer.md'
-        disclaimer.parent.mkdir()
-        disclaimer.write_text('# PSK warning\n', encoding='utf-8')
-
-        self.assertEqual(self.files.read_page('7_psk_1_overview.md'), '# PSK warning')
+        """Read the shipped PSK disclaimer through the Help page identifier."""
+        page = '7_psk_1_overview.md'
+        self.assertEqual(HelpFiles.resolve_path(page), PSK_DISCLAIMER_PATH)
+        self.assertIn('# PSK Overview', HelpFiles.read_page(page))
 
     def test_contents_preserve_injected_nested_titles_and_paths(self) -> None:
         """Accept typed nested help and preserve the declared labels and paths."""

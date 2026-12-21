@@ -21,10 +21,8 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 import unittest
 
-# from pathlib import Path
-
 from src.backend.transmitter.key_exchanges.key_trust_level import KEX_STATUS_DISPLAY_NAMES, PSK_TRUST_LEVEL_TO_KEX_STATUS, TrustLevel
-from src.common.statics import CryptoVarLength, FieldLength, KexStatus, TFCSettingKey, TxCommand  # , DataDir
+from src.common.statics import CryptoVarLength, FieldLength, KexStatus, TFCSettingKey, TxCommand
 from src.gui.common.theme.colors import (
     TEXT_CAUTION,
     TEXT_NEW,
@@ -92,27 +90,6 @@ class TestTransmitterStatics(unittest.TestCase):
         self.assertIn('Do NOT give the USB flash drive back', statics.PSK_IMPORT_CLEANUP_WARNING_TEXT)
         self.assertIn('Import PSK from contact first', statics.PSK_IMPORT_PENDING_PLACEHOLDER)
         self.assertIn('stand out from other TFC users', statics.DATABASE_PADDING_WARNING)
-
-    # TODO FIX after help is re-added
-    # def test_help_and_cache_paths_use_the_transmitter_owner_and_user_data_directory(self) -> None:
-    #     """Bundled help paths stay rooted in Transmitter resources and caches stay under user data."""
-    #     source_file = statics.__file__
-    #     self.assertIsInstance(source_file, str)
-    #     source_directory = Path(source_file).resolve().parent
-    #     self.assertEqual(statics.TRANSMITTER_HELP_DIR, source_directory / 'help')
-    #     self.assertEqual(statics.TRANSMITTER_HELP_ARTICLES_DIR, source_directory / 'help' / 'help_articles')
-    #     for path in (statics.FINGERPRINT_HELP_PATH, statics.LOCAL_KEY_HELP_PATH, statics.NEW_ACCOUNT_HELP_PATH,
-    #                  statics.KEY_EXCHANGE_HELP_PATH, statics.PSK_DISCLAIMER_PATH,
-    #                  statics.PSK_IMPORT_PRINTOUT_PATH, statics.PSK_IMPORT_THUMB_DRIVE_PATH):
-    #         with self.subTest(path=path):
-    #             self.assertEqual(path.parent, statics.TRANSMITTER_HELP_ARTICLES_DIR / 'key_exchanges')
-    #             self.assertTrue(path.is_file())
-    #     self.assertEqual(statics.TRANSMITTER_GENERAL_HELP_PATH, statics.TRANSMITTER_HELP_ARTICLES_DIR / 'overview.md')
-    #     self.assertTrue(statics.TRANSMITTER_GENERAL_HELP_PATH.is_file())
-    #     self.assertEqual(statics.TRANSMITTER_HELP_SHOWN_MARKER, Path(DataDir.USER_DATA) / '.tx_gui_help_shown')
-    #     self.assertEqual(statics.TRANSMITTER_GUI_SETTINGS_PATH, Path(DataDir.USER_DATA) / '.tx_gui_settings.json')
-    #     self.assertEqual(statics.WIPE_ICON_PATH.parent, statics.ICON_ASSETS_PATH)
-    #     self.assertEqual(statics.ICON_ASSETS_PATH, source_directory.parents[2] / 'assets' / 'icons')
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                         GUI interaction / state                           │

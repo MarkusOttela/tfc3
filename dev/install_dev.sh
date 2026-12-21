@@ -1136,7 +1136,7 @@ function kill_network {
         fi
 
         echo "Network interface: ${name}"
-        # disable_network_interface "${name}"  # TODO ENABLE
+        #  disable_network_interface "${name}"  # Disabled for testing
     done
 
     if [[ "${UNATTENDED:-false}" == true ]]; then

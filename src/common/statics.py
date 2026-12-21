@@ -1160,8 +1160,8 @@ MAX_PASSWORD_INPUT_LENGTH = 128
 
 class Argon2KDTime(float, Enum):
     """Argon2 key derivation time literals."""
-    MIN_KEY_DERIVATION_TIME = 0.1 # 3.0  # seconds  # TODO FIX
-    MAX_KEY_DERIVATION_TIME = 0.2 # 4.0  # seconds  # TODO FIX
+    MIN_KEY_DERIVATION_TIME = 3.0  # seconds
+    MAX_KEY_DERIVATION_TIME = 4.0  # seconds
 
 
 class OnionLiterals(bytes, Enum):

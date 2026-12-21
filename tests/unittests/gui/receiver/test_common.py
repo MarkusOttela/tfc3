@@ -39,13 +39,6 @@ class TestReceiverCommon(unittest.TestCase):
         self.assertEqual(common.CONTACT_OFFLINE_COLOR, STATUS_OFFLINE)
         self.assertNotEqual(common.CONTACT_ONLINE_COLOR, common.CONTACT_OFFLINE_COLOR)
 
-    # def test_psk_warning_resolves_to_the_bundled_transmitter_help_document(self) -> None:  # TODO FIX
-    #     """Receiver's warning refers to the same readable, nonempty security guidance shipped for Transmitter."""
-    #     path = common.PSK_IMPORT_WARNING_PATH
-    #     self.assertTrue(path.is_absolute())
-    #     self.assertEqual(path.parts[-5:], ('transmitter', 'help', 'help_articles', 'key_exchanges', 'psk_import_printout.md'))
-    #     self.assertTrue(path.read_text(encoding='utf-8').strip())
-
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                     GUI interaction / state transitions                   │
     # └───────────────────────────────────────────────────────────────────────────┘

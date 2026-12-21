@@ -33,10 +33,9 @@ from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.gui.transmitter.contact_management.key_exchange.pre_shared_key_exchange.psk_disclaimer import PSKDisclaimerDialog
-# from src.gui.transmitter.statics import PSK_DISCLAIMER_PATH # TODO FIX after help is re-added
 
 
-# noinspection # PyProtectedMember # TODO FIX after help is re-added
+# noinspection PyProtectedMember
 class TestPSKDisclaimerDialog(unittest.TestCase):
     """Require readable warning text before requesting the owning PSK setup workflow."""
 
@@ -87,15 +86,6 @@ class TestPSKDisclaimerDialog(unittest.TestCase):
         dialog.set_accent_color('#abcdef')
         self.assertIn('#abcdef', browser.styleSheet())
         self.assertEqual(browser.toPlainText(), original)
-
-    # def test_bundled_warning_is_available_and_allows_proceeding(self) -> None:  # TODO FIX after help is re-added
-    #     """Normal runtime must load the real packaged disclaimer rather than silently showing an unavailable fallback."""
-    #     self.assertTrue(PSK_DISCLAIMER_PATH.is_file())
-    #     dialog = PSKDisclaimerDialog(self.owner)
-    #     self.assertIn('Pre-Shared Keys', dialog._disclaimer.toPlainText())
-    #     proceeded = QSignalSpy(dialog.proceed_requested)
-    #     dialog.accept()
-    #     self.assertEqual(proceeded.count(), 1)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                  GUI interaction / state transitions                      │
