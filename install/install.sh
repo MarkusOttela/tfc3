@@ -1327,6 +1327,31 @@ function update_onion_grater_profile_python_version {
     "${runner[@]}" sed -Ei "s|^([[:space:]]*-[[:space:]]*')/usr/bin/python3(\\.[0-9]+)?('$)|\\1${versioned_python}\\3|" "${yaml_path}"
 }
 
+function install_tails_relay_dependencies() (
+    # Tails allows the desktop user to reach Tor's SOCKS port. Stage the
+    # dependencies as that user, then copy them into the system installation.
+    local venv_python="${INSTALL_DIR}/venv/bin/python3"
+    local work_dir
+
+    work_dir="$(mktemp -d)" || exit 1
+    trap 'rm -rf -- "${work_dir}"' EXIT
+    cd -- "${work_dir}"
+
+    torsocks "${UV_BIN}" pip install --python "${venv_python}" --prefix "${work_dir}/python" \
+        --link-mode copy --no-managed-python --no-python-downloads --require-hashes --no-deps \
+        -r "${INSTALL_DIR}/${INSTALL_SUBDIR}/requirements_files/requirements-relay.txt"
+
+    cp -R -- "${INSTALL_DIR}/reed_solomon" "${work_dir}/"
+    CARGO_ENV+=("CARGO_HOME=${work_dir}/cargo")
+    torsocks env "${CARGO_ENV[@]}" "${CARGO_BIN}" fetch --locked \
+        --manifest-path "${work_dir}/reed_solomon/Cargo.toml"
+    build_reed_solomon_extension "${work_dir}" "${venv_python}" ""
+
+    t_sudo cp -R -- "${work_dir}/python/." "${INSTALL_DIR}/venv/"
+    t_sudo install -m 644 -- "${work_dir}/reed_solomon/libreed_solomon.so" \
+        "${INSTALL_DIR}/reed_solomon/libreed_solomon.so"
+)
+
 function install_tfc_configuration_relay_tails {
     # Install TFC Relay configuration on Networked Computer
     # running Tails live distro (https://tails.boum.org/).
@@ -1337,6 +1362,7 @@ function install_tfc_configuration_relay_tails {
     prepare_clone_target_dir
 
     torsocks git clone "${URL_REPOSITORY}" "${HOME}/tfc"
+    check_rm_existing_installation
     t_sudo mv "${HOME}/tfc/" "${INSTALL_DIR}/"
     t_sudo chown -R root "${INSTALL_DIR}/"
 
@@ -1345,9 +1371,7 @@ function install_tfc_configuration_relay_tails {
 
     ensure_uv "${INSTALL_DIR}/uv-bin" "t_sudo"
     create_venv "${INSTALL_DIR}/venv" "t_sudo"
-    t_sudo torsocks "${UV_BIN}" pip install --python "${INSTALL_DIR}/venv/bin/python3" --link-mode copy --no-managed-python --no-python-downloads -r "${INSTALL_DIR}/${INSTALL_SUBDIR}/requirements_files/requirements-relay.txt" --require-hashes --no-deps
-    t_sudo torsocks env "${CARGO_ENV[@]}" "${CARGO_BIN}" fetch --locked --manifest-path "${INSTALL_DIR}/reed_solomon/Cargo.toml"
-    build_reed_solomon_extension "${INSTALL_DIR}" "${INSTALL_DIR}/venv/bin/python3" "t_sudo"
+    install_tails_relay_dependencies
 
     local onion_grater_profile="${INSTALL_DIR}/${INSTALL_SUBDIR}/os_specific/tails/tfc.yml"
     update_onion_grater_profile_python_version "${onion_grater_profile}" "t_sudo"
