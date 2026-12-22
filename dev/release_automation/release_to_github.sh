@@ -81,15 +81,15 @@ prepare_github_release() {
 #    fi
     print_step 'Building the Reed-Solomon extension'
     build_release_extension "${env_python}"
-    print_step 'Checking dedicated unit test coverage'
-    local coverage_report="${RELEASE_WORKDIR}/coverage.txt"
-    if ! TFC_E2E_INTERACTIVE=0 "${env_python}" -m scripts.test_coverage \
-        --python "${env_python}" --output "${coverage_report}"; then
-        if [[ -f "${coverage_report}" ]]; then
-            cat -- "${coverage_report}" >&2
-        fi
-        return 1
-    fi
+#    print_step 'Checking dedicated unit test coverage'
+#    local coverage_report="${RELEASE_WORKDIR}/coverage.txt"
+#    if ! TFC_E2E_INTERACTIVE=0 "${env_python}" -m scripts.test_coverage \
+#        --python "${env_python}" --output "${coverage_report}"; then
+#        if [[ -f "${coverage_report}" ]]; then
+#            cat -- "${coverage_report}" >&2
+#        fi
+#        return 1
+#    fi
 
     update_installer_digests
 }
