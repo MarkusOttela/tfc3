@@ -28,12 +28,7 @@ import requests
 
 from requests import Session
 
-from src.backend.relay.delivery_receipt import (
-    DELIVERY_OVERHEAD,
-    DELIVERY_TIMEOUT,
-    FIRST_DELETE_TOKEN,
-    verify_delivery_response,
-)
+from src.backend.relay.delivery_receipt import DELIVERY_OVERHEAD, DELIVERY_TIMEOUT, FIRST_DELETE_TOKEN, verify_delivery_response
 from src.backend.relay.gui_events import queue_relay_gui_log
 from src.common.exceptions import SoftError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR, FieldLength, RelayLimits
@@ -44,10 +39,7 @@ from src.datagrams.tx_rp.file_multicast import DatagramFileMulticast
 if TYPE_CHECKING:
     from requests.models import Response
 
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.queues import RelayQueue
 
 

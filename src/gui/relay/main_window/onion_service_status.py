@@ -66,10 +66,10 @@ def setup_status_percent(message: str) -> O[int]:
 
 def popover_onion_service_status(status: str, profiles: tuple[RelayProfile, ...]) -> str:
     """Summarize a fully online profile set without exposing one arbitrary profile."""
-    normalized = status.casefold()
-    is_online_profile_status = (normalized.startswith('profile u:')
-                                and 'online' in normalized
-                                and 'offline' not in normalized)
+    casefolded_status = status.casefold()
+    is_online_profile_status = (casefolded_status.startswith('profile u:')
+                                and 'online' in casefolded_status
+                                and 'offline' not in casefolded_status)
     if (profiles
             and is_online_profile_status
             and all(profile.online for profile in profiles)):

@@ -22,7 +22,8 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 import unittest
 
 from dataclasses import replace
-from typing import cast
+from typing import cast, ClassVar
+from unittest.mock import patch
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtTest import QTest
@@ -39,6 +40,8 @@ from tests.factories import create_contact
 class TestOnionCircuit(unittest.TestCase):
     """Keep route metadata private until requested and associate both directions with their full identity."""
 
+    app: ClassVar[QApplication]
+
     @classmethod
     def setUpClass(cls) -> None:
         """Retain Qt for real circuit widgets, painting and native reveal controls."""
@@ -46,7 +49,8 @@ class TestOnionCircuit(unittest.TestCase):
 
     def setUp(self) -> None:
         """Build distinct profile/contact routes with different local relay metadata."""
-        self.tab = OnionCircuitTab(ACCENT)
+        with patch('src.backend.relay.process_onion_service.platform_is_tails', return_value=False):
+            self.tab = OnionCircuitTab(ACCENT)
         self.tab.resize(900, 900)
         self.tab.show()
         self.local = create_contact('Local').onion_address
@@ -83,6 +87,23 @@ class TestOnionCircuit(unittest.TestCase):
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                           Styling / presentation                          │
     # └───────────────────────────────────────────────────────────────────────────┘
+
+    def test_tails_and_source_override_keep_circuit_updates_hidden(self) -> None:
+        """Keep the security message visible when a hidden tab receives circuit data."""
+        for is_tails, always_hide in ((True, False), (False, True)):
+            with self.subTest(is_tails=is_tails, always_hide=always_hide):
+                with (
+                    patch('src.backend.relay.process_onion_service.platform_is_tails', return_value=is_tails),
+                    patch('src.backend.relay.process_onion_service.ALWAYS_HIDE_TOR_CIRCUITS', always_hide),
+                ):
+                    tab = OnionCircuitTab(ACCENT)
+                self.addCleanup(tab.deleteLater)
+
+                tab.set_circuits(self.local, {self.alice: self.pair})
+
+                self.assertEqual(self.text(tab), "Circuits are hidden to maximize Tor's security")
+                self.assertFalse(tab._placeholder.isHidden())
+                self.assertFalse(tab.findChildren(ContactCircuitSection))
 
     def test_empty_tab_is_centered_and_new_sections_start_collapsed(self) -> None:
         """No contacts shows the placeholder; populated sections remain collapsed until their own action."""

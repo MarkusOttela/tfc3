@@ -149,7 +149,7 @@ class Profile:
     order_no_pinned       : IntOrderNoPinned = IntOrderNoPinned(0)
 
     def __post_init__(self) -> None:
-        """Validate and normalize the trusted profile fields."""
+        """Validate the profile fields and trim the profile name."""
         self.name = self.validate_name(self.name)
         if not isinstance(self.onion_private_key, OnionServicePrivateKey):
             raise ValidationError('Profile Onion Service private key had an invalid type.')
@@ -172,10 +172,10 @@ class Profile:
         """Validate the profile name."""
         if not isinstance(name, str):
             raise ValidationError('Profile name must be text.')
-        normalized = name.strip()
-        if not normalized or len(normalized) > MAX_PROFILE_NAME_CHARS or not normalized.isprintable():
+        trimmed_name = name.strip()
+        if not trimmed_name or len(trimmed_name) > MAX_PROFILE_NAME_CHARS or not trimmed_name.isprintable():
             raise ValidationError('Profile name is empty, too long, or contains control characters.')
-        return normalized
+        return trimmed_name
 
     @staticmethod
     def validate_timezone(timezone_name: str) -> str:
@@ -255,7 +255,7 @@ class ProfileReplica:
     order_no_pinned : IntOrderNoPinned = IntOrderNoPinned(0)
 
     def __post_init__(self) -> None:
-        """Validate and normalize the replicated profile metadata."""
+        """Validate the replica fields and trim the profile name."""
         if not isinstance(self.profile_pub_key, OnionPublicKeyProfile):
             raise ValidationError('Profile replica had an invalid OnionPublicKeyProfile.')
         object.__setattr__(self, 'name', Profile.validate_name(self.name))
@@ -301,7 +301,7 @@ class ProfileReplica:
                       bytes_to_int(generation),
                       IntOrderNoPinned(bytes_to_int(pinned_order)))
         if profile.serialize() != serialized:
-            raise ValidationError('Profile replica used a non-canonical encoding.')
+            raise ValidationError('Profile replica did not match the stored binary format.')
         return profile
 
     @classmethod

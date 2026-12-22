@@ -43,8 +43,10 @@ class AddressRevealPopover(PopoverBase):
 
     def __init__(self, parent: QWidget) -> None:
         """Create a warning with a neutral Cancel and a red Show action."""
-        super().__init__(parent, title='Really show this address?', object_name='addressRevealPopover',
-                         arrow_tip_x=self.POPOVER_WIDTH - self.ARROW_MARGIN)
+        super().__init__(parent,
+                         title       = 'Really show this address?',
+                         object_name = 'addressRevealPopover',
+                         arrow_tip_x = self.POPOVER_WIDTH - self.ARROW_MARGIN)
         self.setFixedWidth(self.POPOVER_WIDTH)
         self.setStyleSheet(f'''
             QWidget#addressRevealPopover {{ background: transparent; }}

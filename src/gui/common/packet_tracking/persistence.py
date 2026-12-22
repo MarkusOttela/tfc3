@@ -139,17 +139,17 @@ def _row_record(direction      : PacketDirection,
                 ) -> JSONRecord:
     """Return a JSON-safe packet row record."""
     record: JSONRecord = {
-        'direction': direction.value,
-        'packet_id': row.packet_id,
-        'timestamp': row.timestamp.isoformat(),
-        'packet_type': row.packet_type,
-        'traffic_direction': row.direction,
-        'nick': row.nick,
-        'src_dst': row.src_dst,
-        'status': row.status,
-        'progress': row.progress,
-        'shadow_row': row.shadow_row,
-        'corrupt_row': row.corrupt_row,
+        'direction'         : direction.value,
+        'packet_id'         : row.packet_id,
+        'timestamp'         : row.timestamp.isoformat(),
+        'packet_type'       : row.packet_type,
+        'traffic_direction' : row.direction,
+        'nick'              : row.nick,
+        'src_dst'           : row.src_dst,
+        'status'            : row.status,
+        'progress'          : row.progress,
+        'shadow_row'        : row.shadow_row,
+        'corrupt_row'       : row.corrupt_row,
     }
     if correlation_id is not None:
         record['correlation_id'] = correlation_id.hex()

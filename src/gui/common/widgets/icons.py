@@ -35,12 +35,12 @@ from src.gui.common.theme.colors import TEXT_NORMAL
 
 PROJECT_ROOT     = Path(__file__).resolve().parents[4]
 ICON_ASSETS_PATH = PROJECT_ROOT / 'assets' / 'icons'
-
-TFC_LOGO_PATH   = ICON_ASSETS_PATH / 'tfc_logo.png'
-ONION_LOGO_PATH = ICON_ASSETS_PATH / 'onion.png'
+TFC_LOGO_PATH    = ICON_ASSETS_PATH / 'tfc_logo.png'
+ONION_LOGO_PATH  = ICON_ASSETS_PATH / 'onion.png'
 
 LAUNCHER_ICON_PATHS = (PROJECT_ROOT / 'assets' / 'tfc.png',
                       Path('/usr/share/pixmaps/tfc.png'))
+
 DESKTOP_ENTRIES_PATH = Path('/usr/share/applications')
 
 LOCK_ICON_PATH            = ICON_ASSETS_PATH / 'lock.png'

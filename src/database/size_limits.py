@@ -27,15 +27,7 @@ from src.common.crypto.keys.pending_key import (
     PENDING_PARTIAL_RECORD_LENGTH,
 )
 from src.common.entities.profile import PROFILE_RECORD_LENGTH, PROFILE_REPLICA_RECORD_LENGTH
-from src.common.statics import (
-    CompoundFieldLength,
-    CryptoVarLength,
-    DBName,
-    FieldLength,
-    KeyLength,
-    ProgramID,
-    SettingLimitsInt,
-)
+from src.common.statics import CompoundFieldLength, CryptoVarLength, DBName, FieldLength, KeyLength, ProgramID, SettingLimitsInt
 
 if TYPE_CHECKING:
     from src.database.db_settings import Settings

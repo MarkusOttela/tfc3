@@ -27,11 +27,11 @@ from typing import Any, cast, Optional as O
 from unittest.mock import call, Mock, patch
 
 from src.backend.transmitter.commands.management.manage_settings_system import (
+    apply_saved_setting,
     change_setting_value_on_receiver,
     change_setting_value_on_relay,
     check_setting_change_conditions,
     enqueue_initial_relay_runtime_settings,
-    propagate_setting_effects,
     SETTING_CATEGORIES,
     SETTING_DESCRIPTIONS,
     SystemSettingDisplay,
@@ -57,10 +57,7 @@ from src.common.types_custom import (
 )
 from src.database.db_onion import OnionService
 from src.database.db_settings import Settings
-from src.datagrams.tx_rp.command.change_setting import (
-    DatagramRelayChangeSetting,
-    DatagramRelayRuntimeSettings,
-)
+from src.datagrams.tx_rp.command.change_setting import DatagramRelayChangeSetting, DatagramRelayRuntimeSettings
 from src.datagrams.tx_rp.command.change_setting_accent_color import DatagramSetAccentColor
 from src.gui.common.settings.secondary_identifier_visibility import ProfileAddressVisibility, SecondaryIdentifierVisibility
 from src.gui.transmitter.backend_and_state.window_state import TxWindow
@@ -222,7 +219,7 @@ class TestSettingDisplaysAndLocalChanges(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Unknown setting key'):
             backend.validate_system_setting_change(TFCSettingKey.ACCENT_COLOR, '#112233')
 
-    def test_validation_enforces_masking_and_propagates_invalid_values(self) -> None:
+    def test_validation_rejects_settings_blocked_by_masking_and_invalid_values(self) -> None:
         """Reject forbidden or invalid input before any setting can be persisted."""
         backend = Backend()
         backend.settings.traffic_masking = BoolTrafficMasking(True)
@@ -325,17 +322,17 @@ class TestSettingDisplaysAndLocalChanges(unittest.TestCase):
 
 
 class TestSystemSettingChanges(unittest.TestCase):
-    """Test ownership, masking policy, and propagation order for setting changes."""
+    """Test setting ownership, masking restrictions, and update order."""
 
     def test_change_shared_setting_updates_local_relay_receiver_and_effects(self) -> None:
-        """Propagate a shared setting to every owner and return its standard display."""
+        """Update every owner of a shared setting and return the display value."""
         backend = Backend()
         display = SystemSettingDisplay('x', 'Shared', True, True, 'bool', 'x')
         with patch.object(SystemSettingsBackend, '_change_setting_value_locally') as local, \
                 patch.object(SystemSettingsBackend, '_standard_setting_display', return_value=display), \
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_relay') as relay, \
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_receiver') as receiver, \
-                patch('src.backend.transmitter.commands.management.manage_settings_system.propagate_setting_effects') as effects:
+                patch('src.backend.transmitter.commands.management.manage_settings_system.apply_saved_setting') as effects:
             result = backend.change_system_setting(TFCSettingKey.LOG_MESSAGES_BY_DEFAULT, 'false')
         self.assertIs(result, display)
         local.assert_called_once_with(TFCSettingKey.LOG_MESSAGES_BY_DEFAULT, 'false')
@@ -343,7 +340,7 @@ class TestSystemSettingChanges(unittest.TestCase):
         receiver.assert_called_once()
         effects.assert_called_once()
 
-    def test_failed_setting_write_restores_previous_value_without_propagating_change(self) -> None:
+    def test_failed_setting_write_restores_previous_value_and_skips_updates(self) -> None:
         """Keep log file masking disabled locally and at Receiver when persistence fails."""
         backend   = Backend()
         arguments = LaunchArgumentsTCB(ProgramName.TRANSMITTER, ProgramID.TX, BoolLocalTest(False),
@@ -381,7 +378,7 @@ class TestSystemSettingChanges(unittest.TestCase):
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_receiver',
                       side_effect=lambda *_: order.append('receiver')) as receiver, \
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_relay'), \
-                patch('src.backend.transmitter.commands.management.manage_settings_system.propagate_setting_effects'):
+                patch('src.backend.transmitter.commands.management.manage_settings_system.apply_saved_setting'):
             backend.change_system_setting(TFCSettingKey.TRAFFIC_MASKING, 'true')
         self.assertEqual(order, ['receiver', 'local'])
         receiver.assert_called_once()
@@ -396,7 +393,7 @@ class TestSystemSettingChanges(unittest.TestCase):
                 patch.object(SystemSettingsBackend, '_gateway_setting_display', return_value=gateway_display), \
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_relay') as relay, \
                 patch('src.backend.transmitter.commands.management.manage_settings_system.change_setting_value_on_receiver') as receiver, \
-                patch('src.backend.transmitter.commands.management.manage_settings_system.propagate_setting_effects'):
+                patch('src.backend.transmitter.commands.management.manage_settings_system.apply_saved_setting'):
             local_result = backend.change_system_setting(TFCSettingKey.CONFIRM_TM_FILES, 'false')
             gateway_result = backend.change_system_setting(TFCSettingKey.SERIAL_BAUDRATE, '9600')
         self.assertIsNotNone(local_result)
@@ -611,7 +608,7 @@ class TestTrafficMaskingRecipient(unittest.TestCase):
             backend._require_traffic_masking_recipient(backend.group_list.group.group_id.hr_value)  # noqa: SLF001
 
     def test_target_profile_tracks_bound_contacts_and_cleared_lock(self) -> None:
-        """Expose the bound contact's canonical profile and clear it with the lock."""
+        """Expose the profile that owns the bound contact and clear it with the lock."""
         backend = Backend()
         self.assertIsNone(backend.traffic_masking_target_profile)
         backend.window.contact = backend.contact_list.alice
@@ -634,10 +631,10 @@ class TestTrafficMaskingRecipient(unittest.TestCase):
                                                        backend.contact_list.alice.profile_pub_key)
 
 
-class TestSettingPropagationHelpers(unittest.TestCase):
-    """Test authentication and exact process propagation for persisted settings."""
+class TestSettingChangeHelpers(unittest.TestCase):
+    """Test authentication and which stores and workers receive setting updates."""
 
-    def test_serial_notification_changes_reconfigure_gateway_and_propagate(self) -> None:
+    def test_serial_notification_changes_update_gateway_and_notify_relay_and_receiver(self) -> None:
         """Apply each saved warning threshold to the local interface and both peers."""
         for key, value in ((TFCSettingKey.DEAD_INTERFACE_NOTIFICATION_DELAY_S, '30'),
                            (TFCSettingKey.DEAD_INTERFACE_PACKET_THLD, '5')):
@@ -706,7 +703,7 @@ class TestSettingPropagationHelpers(unittest.TestCase):
         self.assertEqual(command.command_bytes,
                          TFCSettingKey.TM_STATIC_DELAY.encode() + Separator.US_BYTE + b'1.5')
 
-    def test_propagates_database_masking_sender_and_log_writer_effects(self) -> None:
+    def test_saved_settings_update_their_stores_and_worker_queues(self) -> None:
         """Update only the stores and worker queues owned by each setting."""
         queues = SimpleNamespace(key_store_mgmt=Queue(), sender_mode=Queue(), traffic_masking=Queue(),
                                  sender_setting_update=Queue(), logfile_masking=Queue())
@@ -721,8 +718,8 @@ class TestSettingPropagationHelpers(unittest.TestCase):
                 TFCSettingKey.REQUIRE_RESENDS, TFCSettingKey.AUTOREPLAY_TIMES,
                 TFCSettingKey.LOG_FILE_MASKING]
         for key in keys:
-            propagate_setting_effects(key, cast(TxQueue, cast(object, queues)), contacts, groups,
-                                      cast(Settings, cast(object, settings)), window)
+            apply_saved_setting(key, cast(TxQueue, cast(object, queues)), contacts, groups,
+                                cast(Settings, cast(object, settings)), window)
         contacts.store_contacts.assert_called_once_with()
         self.assertEqual(queues.key_store_mgmt.get_nowait(), (KeyDBMgmt.UPDATE_ROW_COUNT, 20))
         self.assertEqual(groups.store_groups.call_count, 2)
@@ -737,8 +734,8 @@ class TestSettingPropagationHelpers(unittest.TestCase):
 
         settings.traffic_masking = True
         window.reset_mock()
-        propagate_setting_effects(TFCSettingKey.TRAFFIC_MASKING, cast(TxQueue, cast(object, queues)), contacts, groups,
-                                  cast(Settings, cast(object, settings)), window)
+        apply_saved_setting(TFCSettingKey.TRAFFIC_MASKING, cast(TxQueue, cast(object, queues)), contacts, groups,
+                            cast(Settings, cast(object, settings)), window)
         window.clear_traffic_masking_lock.assert_not_called()
         window.deselect.assert_called_once_with()
 

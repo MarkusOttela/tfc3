@@ -283,7 +283,7 @@ class TestWriteToServerBufferFile(unittest.TestCase):
 class TestRemoveContactServerBufferFiles(unittest.TestCase):
     """Test complete contact-scoped message and file cleanup."""
 
-    def test_removes_both_directories_with_idempotent_rmtree(self) -> None:
+    def test_removes_both_buffer_directories_and_ignores_missing_paths(self) -> None:
         """Delete message and file queues without failing when either is absent."""
         contact = nick_to_contact_pub_key('Alice')
         profile = nick_to_profile_pub_key('Work')
@@ -321,7 +321,7 @@ class TestRelayLogDatagramType(unittest.TestCase):
         self.assertEqual(relay_log_datagram_type(response), 'Response public key')
 
     def test_ordinary_datagram_uses_human_readable_datagram_type(self) -> None:
-        """Preserve the canonical type label for non-hybrid traffic."""
+        """Preserve the type label for non-hybrid traffic."""
         datagram = mock.Mock()
         datagram.DATAGRAM_TYPE_HR = DatagramTypeHR.FILE
         self.assertEqual(relay_log_datagram_type(datagram), 'File')

@@ -194,7 +194,7 @@ class TestRelayPublicKeyInput(unittest.TestCase):
 
 
 class TestRelayProgramCreation(unittest.TestCase):
-    """Test worker construction and process lifecycle boundaries."""
+    """Test worker creation, startup, and shutdown."""
 
     def test_local_e2e_port_requires_local_testing_and_valid_range(self) -> None:
         """Reject an invalid loopback setup before creating Relay resources."""
@@ -232,7 +232,6 @@ class TestRelayProgramCreation(unittest.TestCase):
 
         with mock.patch('src.backend.relay.relay_program.RelayQueue',                   return_value=queues), \
              mock.patch('src.backend.relay.relay_program.Gateway',                      return_value=gateway) as gateway_type, \
-             mock.patch('src.backend.relay.relay_program.Tor.get_available_local_port', return_value=8080), \
              mock.patch('src.backend.relay.relay_program.Process',                      side_effect=process_factory), \
              mock.patch('src.backend.relay.relay_program.RelaySettings',                return_value='settings') as settings_type, \
              mock.patch.object(RelayProgram, '_stdin_fd',                               return_value=9):
@@ -249,7 +248,7 @@ class TestRelayProgramCreation(unittest.TestCase):
                           'server_proxy', 'onion_service', 'address_diff_checker',
                           'pub_key_diff_checker'])
         self.assertEqual(created_processes[8].kwargs['args'],
-                         (queues, True, 8080))
+                         (queues, True))
 
     def test_create_uses_generic_reader_without_serial_input(self) -> None:
         """Use the generic gateway reader during a test run without serial input."""
@@ -257,7 +256,6 @@ class TestRelayProgramCreation(unittest.TestCase):
                            test_run=True, e2e_test_port_number=None)
         with mock.patch('src.backend.relay.relay_program.RelayQueue'), \
              mock.patch('src.backend.relay.relay_program.Gateway'), \
-             mock.patch('src.backend.relay.relay_program.Tor.get_available_local_port', return_value=8080), \
              mock.patch('src.backend.relay.relay_program.Process') as process, \
              mock.patch('src.backend.relay.relay_program.RelaySettings'), \
              mock.patch('src.backend.relay.relay_program.process_gateway_reader') as reader, \

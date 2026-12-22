@@ -43,7 +43,7 @@ def wait_for_profile_route(
     while session.router.has_route(address) != online:
         session.check_workers()
         if time.monotonic() >= deadline:
-            raise AssertionError('Profile lifecycle did not publish or withdraw its actual service route')
+            raise AssertionError('The profile service route did not match the requested online state')
         time.sleep(0.1)
 
 

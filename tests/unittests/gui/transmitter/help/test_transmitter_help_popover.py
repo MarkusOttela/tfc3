@@ -13,11 +13,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from PySide6.QtTest import QSignalSpy
 from PySide6.QtWidgets import QApplication, QPushButton, QSplitter, QWidget
 
-from src.gui.transmitter.help.help_files import (
-    TRANSMITTER_HELP_WIKI_LICENSE_PAGE,
-    HelpFiles,
-    HelpPage,
-)
+from src.gui.transmitter.help.help_files import TRANSMITTER_HELP_WIKI_LICENSE_PAGE, HelpFiles, HelpPage
 from src.gui.transmitter.help.render_wiki import render_wiki
 from src.gui.transmitter.help.transmitter_help_popover import TransmitterHelpPopover
 

@@ -565,13 +565,13 @@ class Settings:
         return self.program_id
 
     @staticmethod
-    def normalize_setting_key(key: str | TFCSettingKey) -> TFCSettingKey:
-        """Return a normalized settings enum value."""
+    def as_setting_key(key: str | TFCSettingKey) -> TFCSettingKey:
+        """Return the setting key as a TFCSettingKey."""
         return key if isinstance(key, TFCSettingKey) else TFCSettingKey(key)
 
     def get_setting_value(self, key: str | TFCSettingKey) -> TFCSettingValue:
         """Return the current value of a setting."""
-        match self.normalize_setting_key(key):
+        match self.as_setting_key(key):
             case TFCSettingKey.MAX_NUMBER_OF_GROUP_MEMBERS:             return self.max_number_of_group_members
             case TFCSettingKey.MAX_NUMBER_OF_GROUPS:                    return self.max_number_of_groups
             case TFCSettingKey.MAX_NUMBER_OF_CONTACTS:                  return self.max_number_of_contacts
@@ -658,22 +658,22 @@ class Settings:
 
     def set_setting_value(self, key: str | TFCSettingKey, value: TFCSettingValue) -> None:
         """Set a setting value using its explicit typed storage."""
-        normalized_key = self.normalize_setting_key(key)
+        setting_key = self.as_setting_key(key)
 
-        if normalized_key in self.BOOL_SETTING_KEYS:
-            self.set_bool_setting_value(normalized_key, self.to_bool_setting_value(normalized_key, bool(value)))
+        if setting_key in self.BOOL_SETTING_KEYS:
+            self.set_bool_setting_value(setting_key, self.to_bool_setting_value(setting_key, bool(value)))
             return
 
-        if normalized_key in self.INT_SETTING_KEYS:
-            self.set_int_setting_value(normalized_key, self.to_int_setting_value(normalized_key, int(value)))
+        if setting_key in self.INT_SETTING_KEYS:
+            self.set_int_setting_value(setting_key, self.to_int_setting_value(setting_key, int(value)))
             return
 
-        if normalized_key in self.FLOAT_SETTING_KEYS:
-            self.set_float_setting_value(normalized_key, self.to_float_setting_value(normalized_key, float(value)))
+        if setting_key in self.FLOAT_SETTING_KEYS:
+            self.set_float_setting_value(setting_key, self.to_float_setting_value(setting_key, float(value)))
             return
 
-        if normalized_key in self.STR_SETTING_KEYS:
-            self.set_str_setting_value(normalized_key, self.to_str_setting_value(normalized_key, str(value)))
+        if setting_key in self.STR_SETTING_KEYS:
+            self.set_str_setting_value(setting_key, self.to_str_setting_value(setting_key, str(value)))
             return
 
         raise RuntimeError(f'Unknown setting key {key}')
@@ -865,22 +865,22 @@ class Settings:
     def to_bool_setting_value(key: TFCSettingKey, value: bool) -> BoolSettingValue:
         """Convert a raw boolean to the setting-specific type."""
         match key:
-            case TFCSettingKey.OSK_RANDOMIZE:                  return BoolOskRandomize(value)
-            case TFCSettingKey.OSK_ANIMATE:                    return BoolOskAnimate  (value)
-            case TFCSettingKey.LOG_MESSAGES_BY_DEFAULT:        return BoolLogMessages            (value)
-            case TFCSettingKey.ACCEPT_FILES_BY_DEFAULT:        return BoolFileReception          (value)
-            case TFCSettingKey.SHOW_NOTIFICATIONS_BY_DEFAULT:  return BoolShowNotifications      (value)
-            case TFCSettingKey.LOG_FILE_MASKING:               return BoolLogFileMasking         (value)
-            case TFCSettingKey.ASK_PASSWORD_FOR_LOG_ACCESS:    return BoolAskPasswordForLogAccess(value)
-            case TFCSettingKey.CONFIRM_TM_FILES:               return BoolConfirmTMFiles         (value)
-            case TFCSettingKey.TRAFFIC_MASKING:                return BoolTrafficMasking         (value)
-            case TFCSettingKey.REQUIRE_RESENDS:                return BoolRequireResends         (value)
-            case TFCSettingKey.ALLOW_CONTACT_REQUESTS:         return BoolAllowContactRequests   (value)
-            case TFCSettingKey.NEW_MESSAGE_NOTIFY_PREVIEW:     return BoolNewMessageNotifyPreview(value)
-            case TFCSettingKey.DEL_MSG_ON_REQUEST:             return BoolDelMsgOnRequest        (value)
+            case TFCSettingKey.OSK_RANDOMIZE:                        return BoolOskRandomize(value)
+            case TFCSettingKey.OSK_ANIMATE:                          return BoolOskAnimate  (value)
+            case TFCSettingKey.LOG_MESSAGES_BY_DEFAULT:              return BoolLogMessages            (value)
+            case TFCSettingKey.ACCEPT_FILES_BY_DEFAULT:              return BoolFileReception          (value)
+            case TFCSettingKey.SHOW_NOTIFICATIONS_BY_DEFAULT:        return BoolShowNotifications      (value)
+            case TFCSettingKey.LOG_FILE_MASKING:                     return BoolLogFileMasking         (value)
+            case TFCSettingKey.ASK_PASSWORD_FOR_LOG_ACCESS:          return BoolAskPasswordForLogAccess(value)
+            case TFCSettingKey.CONFIRM_TM_FILES:                     return BoolConfirmTMFiles         (value)
+            case TFCSettingKey.TRAFFIC_MASKING:                      return BoolTrafficMasking         (value)
+            case TFCSettingKey.REQUIRE_RESENDS:                      return BoolRequireResends         (value)
+            case TFCSettingKey.ALLOW_CONTACT_REQUESTS:               return BoolAllowContactRequests   (value)
+            case TFCSettingKey.NEW_MESSAGE_NOTIFY_PREVIEW:           return BoolNewMessageNotifyPreview(value)
+            case TFCSettingKey.DEL_MSG_ON_REQUEST:                   return BoolDelMsgOnRequest        (value)
             case TFCSettingKey.RESPECT_SELF_DESTRUCT_MSG_BY_DEFAULT: return BoolRespectSelfDestructMsg(value)
-            case TFCSettingKey.RESPECT_WHISPER_MSG_BY_DEFAULT: return BoolRespectWhisperMsg(value)
-            case TFCSettingKey.LOAD_MESSAGE_LOG_AUTOMATICALLY: return BoolLoadMessageLogAutomatically(value)
+            case TFCSettingKey.RESPECT_WHISPER_MSG_BY_DEFAULT:       return BoolRespectWhisperMsg(value)
+            case TFCSettingKey.LOAD_MESSAGE_LOG_AUTOMATICALLY:       return BoolLoadMessageLogAutomatically(value)
             case (TFCSettingKey.AUTH_NEW_LOCAL_KEY
                   | TFCSettingKey.AUTH_RESEND_RELAY_SETUP
                   | TFCSettingKey.AUTH_MIGRATE_PROFILE
@@ -991,7 +991,7 @@ class Settings:
             case (TFCSettingKey.OSK_CONTRAST_KEYS
                   | TFCSettingKey.OSK_CONTRAST_CURSOR):             return SettingLimitsInt.OSK_CONTRAST_MIN,                  SettingLimitsInt.OSK_CONTRAST_MAX
             case TFCSettingKey.OSK_FONT_SIZE:                       return SettingLimitsInt.OSK_FONT_SIZE_MIN,                 SettingLimitsInt.OSK_FONT_SIZE_MAX
-            case TFCSettingKey.HASH_RATCHET_MAX_LIMIT:              return SettingLimitsInt.HASH_RATCHET_MAX_LIMIT_MIN,      SettingLimitsInt.HASH_RATCHET_MAX_LIMIT_MAX
+            case TFCSettingKey.HASH_RATCHET_MAX_LIMIT:              return SettingLimitsInt.HASH_RATCHET_MAX_LIMIT_MIN,        SettingLimitsInt.HASH_RATCHET_MAX_LIMIT_MAX
             case TFCSettingKey.AUTOREPLAY_TIMES:                    return SettingLimitsInt.AUTOREPLAY_TIMES_MIN,              SettingLimitsInt.AUTOREPLAY_TIMES_MAX
             case TFCSettingKey.MAX_DECOMPRESS_SIZE_MB:              return SettingLimitsInt.MAX_DECOMPRESS_SIZE_MB_MIN,        SettingLimitsInt.MAX_DECOMPRESS_SIZE_MB_MAX
             case TFCSettingKey.DEAD_INTERFACE_NOTIFICATION_DELAY_S: return SettingLimitsInt.DEAD_INTERFACE_DELAY_MIN,          SettingLimitsInt.DEAD_INTERFACE_DELAY_MAX
@@ -1060,56 +1060,56 @@ class Settings:
         marker_length = len(self.HASH_RATCHET_LIMIT_MARKER)
         rewrite_db    = False
         for key in self.storage_key_list:
-            normalized_key = self.normalize_setting_key(key)
-            if normalized_key == TFCSettingKey.HASH_RATCHET_MAX_LIMIT:
+            setting_key = self.as_setting_key(key)
+            if setting_key == TFCSettingKey.HASH_RATCHET_MAX_LIMIT:
                 if not pt_bytes.startswith(self.HASH_RATCHET_LIMIT_MARKER):
                     raise CriticalError('Invalid hash ratchet limit in settings database.')
                 pt_bytes = pt_bytes[marker_length:]
 
-            if normalized_key in self.BOOL_SETTING_KEYS:
-                bool_value = self.to_bool_setting_value(normalized_key, bytes_to_bool(pt_bytes[0]))
+            if setting_key in self.BOOL_SETTING_KEYS:
+                bool_value = self.to_bool_setting_value(setting_key, bytes_to_bool(pt_bytes[0]))
                 pt_bytes   = pt_bytes[FieldLength.ENCODED_BOOLEAN:]
                 try:
                     self.validate_bool_setting_value(bool_value)
                 except SoftError:
-                    self.invalid_setting(normalized_key, bool_value)
+                    self.invalid_setting(setting_key, bool_value)
                     rewrite_db = True
                 else:
-                    self.set_bool_setting_value(normalized_key, bool_value)
+                    self.set_bool_setting_value(setting_key, bool_value)
 
-            elif normalized_key in self.INT_SETTING_KEYS:
-                int_value = self.to_int_setting_value(normalized_key, bytes_to_int(pt_bytes[:FieldLength.ENCODED_INTEGER]))
+            elif setting_key in self.INT_SETTING_KEYS:
+                int_value = self.to_int_setting_value(setting_key, bytes_to_int(pt_bytes[:FieldLength.ENCODED_INTEGER]))
                 pt_bytes  = pt_bytes[FieldLength.ENCODED_INTEGER:]
                 try:
-                    self.validate_int_setting_limit(normalized_key, int_value)
+                    self.validate_int_setting_limit(setting_key, int_value)
                 except SoftError:
-                    self.invalid_setting(normalized_key, int_value)
+                    self.invalid_setting(setting_key, int_value)
                     rewrite_db = True
                 else:
-                    self.set_int_setting_value(normalized_key, int_value)
+                    self.set_int_setting_value(setting_key, int_value)
 
-            elif normalized_key in self.FLOAT_SETTING_KEYS:
-                float_value = self.to_float_setting_value(normalized_key, bytes_to_double(pt_bytes[:FieldLength.ENCODED_FLOAT]))
+            elif setting_key in self.FLOAT_SETTING_KEYS:
+                float_value = self.to_float_setting_value(setting_key, bytes_to_double(pt_bytes[:FieldLength.ENCODED_FLOAT]))
                 pt_bytes    = pt_bytes[FieldLength.ENCODED_FLOAT:]
                 try:
-                    self.validate_float_setting_value(normalized_key, float_value)
+                    self.validate_float_setting_value(setting_key, float_value)
                 except SoftError:
-                    self.invalid_setting(normalized_key, float_value)
+                    self.invalid_setting(setting_key, float_value)
                     rewrite_db = True
                 else:
-                    self.set_float_setting_value(normalized_key, float_value)
+                    self.set_float_setting_value(setting_key, float_value)
 
-            elif normalized_key in self.STR_SETTING_KEYS:
+            elif setting_key in self.STR_SETTING_KEYS:
                 encoded_value = pt_bytes[:FieldLength.PADDED_UTF32_STR]
                 pt_bytes      = pt_bytes[FieldLength.PADDED_UTF32_STR:]
                 try:
-                    str_value = self.to_str_setting_value(normalized_key, padded_bytes_to_str(encoded_value))
-                    self.validate_str_setting_value(normalized_key, str_value)
+                    str_value = self.to_str_setting_value(setting_key, padded_bytes_to_str(encoded_value))
+                    self.validate_str_setting_value(setting_key, str_value)
                 except (IndexError, SoftError, UnicodeError):
-                    self.invalid_setting(normalized_key, self.defaults[normalized_key])
+                    self.invalid_setting(setting_key, self.defaults[setting_key])
                     rewrite_db = True
                 else:
-                    self.set_str_setting_value(normalized_key, str_value)
+                    self.set_str_setting_value(setting_key, str_value)
 
             else:
                 raise CriticalError('Invalid data type in settings default values.')
@@ -1137,32 +1137,32 @@ class Settings:
                        store        : bool = True,
                        ) -> None:
         """Parse and update a setting, optionally deferring its coordinated write."""
-        normalized_key = self.normalize_setting_key(key)
+        setting_key = self.as_setting_key(key)
 
         if (self.program_id == ProgramID.RX
-                and normalized_key in (TFCSettingKey.REQUIRE_RESENDS, *self.PSK_SETTING_KEYS)):
-            raise SoftError(f"Error: Setting '{normalized_key}' cannot be changed on Receiver.")
+                and setting_key in (TFCSettingKey.REQUIRE_RESENDS, *self.PSK_SETTING_KEYS)):
+            raise SoftError(f"Error: Setting '{setting_key}' cannot be changed on Receiver.")
 
-        if normalized_key in self.BOOL_SETTING_KEYS:
-            bool_value = self.to_bool_setting_value(normalized_key, self.parse_bool_value(value_str))
+        if setting_key in self.BOOL_SETTING_KEYS:
+            bool_value = self.to_bool_setting_value(setting_key, self.parse_bool_value(value_str))
             self.validate_bool_setting_value(bool_value)
-            self.set_bool_setting_value(normalized_key, bool_value)
+            self.set_bool_setting_value(setting_key, bool_value)
 
-        elif normalized_key in self.INT_SETTING_KEYS:
-            int_value = self.to_int_setting_value(normalized_key, self.parse_int_value(value_str))
-            self.validate_int_setting_value(normalized_key, int_value, contact_list, group_list)
-            self.set_int_setting_value(normalized_key, int_value)
+        elif setting_key in self.INT_SETTING_KEYS:
+            int_value = self.to_int_setting_value(setting_key, self.parse_int_value(value_str))
+            self.validate_int_setting_value(setting_key, int_value, contact_list, group_list)
+            self.set_int_setting_value(setting_key, int_value)
 
-        elif normalized_key in self.FLOAT_SETTING_KEYS:
-            float_value = self.to_float_setting_value(normalized_key, self.parse_float_value(value_str))
-            self.validate_float_setting_value(normalized_key, float_value)
-            self.validate_traffic_masking_delay_change(normalized_key)
-            self.set_float_setting_value(normalized_key, float_value)
+        elif setting_key in self.FLOAT_SETTING_KEYS:
+            float_value = self.to_float_setting_value(setting_key, self.parse_float_value(value_str))
+            self.validate_float_setting_value(setting_key, float_value)
+            self.validate_traffic_masking_delay_change(setting_key)
+            self.set_float_setting_value(setting_key, float_value)
 
-        elif normalized_key in self.STR_SETTING_KEYS:
-            str_value = self.to_str_setting_value(normalized_key, self.parse_str_value(value_str))
-            self.validate_str_setting_value(normalized_key, str_value)
-            self.set_str_setting_value(normalized_key, str_value)
+        elif setting_key in self.STR_SETTING_KEYS:
+            str_value = self.to_str_setting_value(setting_key, self.parse_str_value(value_str))
+            self.validate_str_setting_value(setting_key, str_value)
+            self.set_str_setting_value(setting_key, str_value)
 
         else:
             raise CriticalError('Invalid attribute type in settings.')

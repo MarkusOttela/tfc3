@@ -20,7 +20,7 @@
 INSTALL_DIR="/opt/tfc"
 INSTALL_SUBDIR="install"
 INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
-URL_REPOSITORY="https://github.com/MarkusOttela/tfc3.git"
+URL_REPOSITORY="https://github.com/maqp/tfc.git"
 # Set by the GitHub release script before it signs this installer.
 WIKI_KEY_DIGEST='e9b555966ee984ac766f972d5d1ba398e4f5ad7c6e7044d024b9cac521006cda0793b4ebe46b03b394b00f8b186cd64c340f46323196702ae0d3407b80fee889'
 WIKI_MANIFEST_DIGEST='6dd5f9d83dc40cb0df820a7bb72ed38badc06368cc5c1c58b8017aeeccc1eab0edf0ff6b3afc1100482e3e25dc225ca617d589078260aa1a4cad9016b9f52ede'
@@ -52,7 +52,7 @@ UV_BIN=''
 # │ TFC source files │
 # └──────────────────┘
 PINNED_HASHES_FILE="${INSTALL_SUBDIR}/pinned_hashes.txt"
-PINNED_HASHES_DIGEST='b5d1aa1037608b3f3de08240c8c4282173dc549de7e6a40e84f84740434afc926699b210c8bc01c0ccf967d3ab70eac42f1bf228dd3a01f39070316d4b3c14fe'
+PINNED_HASHES_DIGEST='e7f546275da5627b41f5d53574c7501f4d2dcf0ce40f358420dd5e23d21c4a2dc5a23ac957c8901acb68eafb5cee446dae9b4e1c1b21c5d1f21854096dbb90f3'
 declare -A tfc_file_hashes
 pinned_hashes_loaded=false
 
@@ -1053,6 +1053,7 @@ function remove_unused_files {
     $1 rm -f  /opt/install.sh
     $1 rm -f  /opt/install.sh.asc
     $1 rm -f  /opt/pubkey.asc
+    $1 rm -f  /opt/pubkey.gpg
 }
 
 
@@ -1566,6 +1567,7 @@ function install_tfc_configuration_developer {
     sudo rm -f "/opt/install.sh"
     sudo rm -f "/opt/install.sh.asc"
     sudo rm -f "/opt/pubkey.asc"
+    sudo rm -f "/opt/pubkey.gpg"
 
     add_serial_permissions
 

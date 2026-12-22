@@ -38,7 +38,6 @@ if TYPE_CHECKING:
 @dataclass(slots=True)
 class RelaySetupState:
     """Keep the unlogged Relay key and receipt of the current setup snapshot in memory."""
-
     buffer_key        : O['BufferKey'] = None
     snapshot_received : bool           = False
 
@@ -46,15 +45,13 @@ class RelaySetupState:
 @dataclass(frozen=True, slots=True)
 class RelayLogEvent:
     """Relay log line shown in the GUI."""
-
     timestamp : datetime
     message   : str
 
 
 @dataclass(frozen=True, slots=True)
 class RelayProfile:
-    """Relay-safe local profile projection with no trusted semantic label."""
-
+    """Account address, confirmation code, and online status for a local Relay profile."""
     address           : str
     confirmation_code : str
     online            : bool
@@ -63,7 +60,6 @@ class RelayProfile:
 @dataclass(frozen=True, slots=True)
 class RelayCircuitHop:
     """Relay-safe presentation data for one hop in a local Tor circuit."""
-
     fingerprint : str
     nickname    : str
     address     : str
@@ -73,7 +69,6 @@ class RelayCircuitHop:
 @dataclass(frozen=True, slots=True)
 class RelayOnionCircuit:
     """One locally observable Tor route used for Onion Service traffic."""
-
     onion_address : str
     circuit_id    : str
     purpose       : str
@@ -84,7 +79,6 @@ class RelayOnionCircuit:
 @dataclass(frozen=True, slots=True)
 class RelayContactCircuits:
     """Live local circuit pair for one profile/contact relationship."""
-
     profile_address : str
     contact_address : str
     outgoing        : O[RelayOnionCircuit] = None
@@ -94,7 +88,6 @@ class RelayContactCircuits:
 @dataclass(frozen=True, slots=True)
 class RelayContactRequest:
     """Contact request shown in the GUI."""
-
     timestamp       : datetime
     address         : str
     source_address  : str = ''
@@ -168,7 +161,6 @@ class RelayPartialPublicKey:
 @dataclass(frozen=True, slots=True)
 class RelayPublicKeyInput:
     """Carry a manual-key snapshot or edit with its existing wire packet number."""
-
     datagram      : 'DatagramRelayPartialMLKEM1024X448PublicKey | DatagramRelayPublicKeyEdit | DatagramRelayClearPublicKeyInput'
     packet_number : int
 
@@ -195,7 +187,6 @@ class RelayGroupEvent:
 @dataclass(frozen=True, slots=True)
 class RelayGroupDeletion:
     """Identify a group tab for local deletion and acknowledge its removal."""
-
     profile_pub_key : OnionPublicKeyProfile
     group_id        : 'GroupID'
 

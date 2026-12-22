@@ -44,7 +44,7 @@ def unchecked(value: object) -> Any:
 
 
 class TestProfileListValidation(unittest.TestCase):
-    """Test profile-list invariant failures that cannot occur through its public lifecycle."""
+    """Check how the profile list rejects invalid stored records and internal state."""
 
     def test_active_profile_requires_a_selected_identity(self) -> None:
         """Reject access before a loaded profile list selects its initial profile."""
@@ -205,8 +205,8 @@ class ProfileListMemoryDatabase:
         self.migrated = True
 
 
-class TestProfileListLifecycle(unittest.TestCase):
-    """Test persisted profile lifecycle and per-profile Relay state."""
+class TestProfileListChanges(unittest.TestCase):
+    """Test stored profiles and their individual Relay states."""
 
     def setUp(self) -> None:
         """Create a unique filesystem path for each in-memory profile database."""

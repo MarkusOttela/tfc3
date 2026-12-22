@@ -103,7 +103,7 @@ class PopoverBase(QWidget):
         return self.height() // 2 if self._arrow_tip_y is None else self._arrow_tip_y
 
     def result(self) -> QDialog.DialogCode:
-        """Return the popover result, matching QDialog semantics."""
+        """Return the popover result as a QDialog.DialogCode."""
         return self._result
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -126,7 +126,7 @@ class PopoverBase(QWidget):
         self.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Emit dialog-like lifecycle signals when the popover closes."""
+        """Send accepted, rejected, and finished signals when the popover closes."""
         if self.EMIT_REJECTED_ON_CLOSE and not self._outcome_emitted:
             self._emit_outcome(self.rejected, QDialog.DialogCode.Rejected)
 

@@ -37,8 +37,8 @@ SCRIPT_DIR      = Path(__file__).resolve().parent
 PROJECT_ROOT    = SCRIPT_DIR.parent.parent
 DEFAULT_TARGETS = (PROJECT_ROOT / 'install' / 'install.sh',
                    PROJECT_ROOT / 'dev'     / 'install_dev.sh',
-                   PROJECT_ROOT / 'dev'     / 'dev_server'         / 'install_server.sh',
-                   PROJECT_ROOT / 'dev'     / 'personal'           / 'dev_setup.sh',
+                   PROJECT_ROOT / 'dev'     / 'lan_server'         / 'local' / 'install_server.sh',
+                   PROJECT_ROOT / 'dev'     / 'personal'           / 'dev_env_setup.sh',
                    PROJECT_ROOT / 'dev'     / 'release_automation' / 'run_pre_release_checks.sh')
 LATEST_RELEASE_URL  = 'https://api.github.com/repos/astral-sh/uv/releases/latest'
 SUPPORTED_ARCHIVES  = ('uv-aarch64-unknown-linux-gnu.tar.gz',

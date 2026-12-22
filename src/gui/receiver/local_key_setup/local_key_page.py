@@ -59,7 +59,7 @@ class LocalKeySetupPage(Page):
         """Create the Receiver local-key input page."""
         super().__init__()
 
-        # Track the active import and make pending ciphertext disposal idempotent.
+        # Track the active import so pending ciphertext is discarded only once.
         self._backend      : O[ReceiverBackend] = None
         self._allow_cancel : bool               = False
         self._completed    : bool               = False
@@ -256,14 +256,14 @@ class LocalKeySetupPage(Page):
     def _paste_local_key(self, clipboard_text: str) -> None:
         """Validate and import a full LKPK pasted into any editable field."""
         QApplication.clipboard().clear()
-        normalized_key = ''.join(clipboard_text.split())
-        if not self._valid_clipboard_local_key(normalized_key):
+        key_digits = ''.join(clipboard_text.split())
+        if not self._valid_clipboard_local_key(key_digits):
             self._set_status(LOCAL_KEY_CLIPBOARD_ERROR, warning=True)
             self._key_input.focus_first_empty()
             return
 
         self._set_status('')
-        self._key_input.set_key_text(normalized_key)
+        self._key_input.set_key_text(key_digits)
 
     @staticmethod
     def _valid_clipboard_local_key(key_text: str) -> bool:

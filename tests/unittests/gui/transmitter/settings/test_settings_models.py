@@ -42,7 +42,7 @@ class TestGuiDisplaySettings(unittest.TestCase):
         self.assertEqual(ACCESS_CONTROL_HELP[TFCSettingKey.AUTH_DECLASSIFY][0],
                          ACCESS_CONTROL_HELP[TFCSettingKey.AUTH_WIPE][0])
 
-    def test_defaults_are_canonical_and_owned_by_each_instance(self) -> None:
+    def test_defaults_use_typed_values_owned_by_each_instance(self) -> None:
         """Changing one shell's preferences cannot change another shell's defaults."""
         first, second = GuiDisplaySettings(), GuiDisplaySettings()
         self.assertIs(first.show_truncated_profile_address_in, ProfileAddressVisibility.PROFILE_LIST)

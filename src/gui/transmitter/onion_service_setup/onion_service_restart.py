@@ -78,7 +78,7 @@ class OnionServiceDialog(PopoverBase):
                          title       = 'Relay Setup',
                          arrow_tip_x = 0)
 
-        # Bind the dialog to one backend session and one confirmation lifecycle.
+        # Tie the dialog to one backend session and its setup confirmation.
         self._window                : TransmitterMainWindow = parent
         self._backend               : TransmitterBackend    = backend
         self._closing_after_confirm : bool                  = False
@@ -126,7 +126,7 @@ class OnionServiceDialog(PopoverBase):
 
     def _create_address_fields(self, layout: QVBoxLayout) -> None:
         """Create the reserved address identity rows for Relay setup replay."""
-        # Keep the canonical address available without exposing it in the finalized dialog.
+        # Keep the account address available without displaying it in the final dialog.
         address_label = QLabel('Profile TFC Address:')
         address_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         address_label.setStyleSheet(f'background: transparent; color: {TEXT_NORMAL}; font-weight: 700;')
@@ -394,15 +394,13 @@ class OnionServiceSetupRestart:
                         ) -> None:
         """Ask the owning Transmitter window to authenticate each replay request."""
         if backend.settings.auth_resend_relay_setup:
-            parent.open_action_authentication(
-                owner            = parent,
-                anchor           = dialog.resend_button,
-                on_authenticated = dialog.resend_relay_setup,
-                arrow_edge       = 'top',
-                arrow_alignment  = 'left',
-                description      = 'Resend Relay setup data.',
-                blocked_widget   = dialog.resend_button,
-            )
+            parent.open_action_authentication(owner            = parent,
+                                              anchor           = dialog.resend_button,
+                                              on_authenticated = dialog.resend_relay_setup,
+                                              arrow_edge       = 'top',
+                                              arrow_alignment  = 'left',
+                                              description      = 'Resend Relay setup data.',
+                                              blocked_widget   = dialog.resend_button)
             return
 
         dialog.resend_relay_setup()

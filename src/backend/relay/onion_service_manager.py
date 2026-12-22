@@ -31,12 +31,11 @@ from src.common.types_custom import IntPortNumberFlask
 
 if TYPE_CHECKING:
     from stem.control import Controller
-
     from src.backend.relay.local_e2e_tor import LocalE2EController
 
 
 class OnionServiceState(StrEnum):
-    """Relay-observed lifecycle state for one user Onion Service."""
+    """Status of one user's Onion Service as observed by Relay."""
     OFFLINE       = 'offline'
     STARTING      = 'starting'
     BOOTSTRAPPING = 'bootstrapping'
@@ -108,7 +107,7 @@ class MultiOnionServiceManager:
         return onion_address
 
     def unregister(self, onion_address: str) -> OnionServiceStatus:
-        """Take a service offline and forget its Relay-side lifecycle state."""
+        """Take a service offline and remove it from Relay's records."""
         self._require_registered(onion_address)
         final_status = self.take_offline(onion_address)
         self._specs.pop(onion_address)

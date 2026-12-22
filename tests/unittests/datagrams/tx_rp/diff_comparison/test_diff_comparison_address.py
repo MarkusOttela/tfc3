@@ -75,7 +75,7 @@ class TestDatagramRelayDiffComparisonAddress(unittest.TestCase):
             DatagramRelayDiffComparisonAddress(WORK, invalid_address, unchecked(0))
 
     def test_parser_rejects_length_profile_and_non_ascii_errors(self) -> None:
-        """Validate fixed framing and normalize malformed wire fields."""
+        """Reject incorrect framing and malformed wire fields."""
         invalid_address = checksum_invalid_address().encode()
         payload = b''.join((WORK.public_bytes_raw, invalid_address))
 

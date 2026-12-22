@@ -107,7 +107,7 @@ class Groups:
                                 profile_pub_key))
 
     def get_group(self, name: GroupName, profile_pub_key: Any) -> Group:
-        """Resolve a group by semantic name and profile."""
+        """Find a group by name within the specified profile."""
         return next(group for group in self.items
                     if group.group_name == name and group.profile_pub_key == profile_pub_key)
 

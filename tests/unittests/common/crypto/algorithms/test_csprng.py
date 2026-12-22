@@ -68,7 +68,7 @@ class TestCSPRNG(unittest.TestCase):
     """
 
     def test_csprng_raises_critical_error_on_invalid_inputs(self) -> None:
-        """Reject key length parameters outside the canonical KeyLength enum."""
+        """Reject key length parameters from outside the KeyLength enum."""
 
         # noinspection shadowing-names
         class KeyLength(IntEnum):

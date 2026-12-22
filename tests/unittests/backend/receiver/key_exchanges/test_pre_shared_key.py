@@ -28,10 +28,7 @@ from typing import cast, Optional as O
 from unittest.mock import Mock, patch
 
 from src.backend.receiver.key_exchanges.pre_shared_key import key_ex_psk_reset, key_ex_psk_rx, key_ex_psk_tx
-from src.backend.transmitter.commands.profile_contact import (
-    serialize_profile_contact_identity,
-    serialize_profile_contact_keyset,
-)
+from src.backend.transmitter.commands.profile_contact import serialize_profile_contact_identity, serialize_profile_contact_keyset
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MessageKeyContact, MessageKeyUser
 from src.common.entities.confirm_code import ConfirmationCode
@@ -234,7 +231,7 @@ class TestPSKRx(PSKFixture):
         self.windows.get_or_create_window.assert_not_called()
 
     def test_non_psk_contact_is_rejected_before_key_lookup(self) -> None:
-        """Require the selected profile/contact to use the PSK lifecycle."""
+        """Require the selected profile and contact to use PSK exchange."""
         self.contacts.has_onion_pub_key.return_value      = True
         self.contacts.get_contact_by_pub_key.return_value = create_contact()
 
@@ -340,7 +337,7 @@ class TestPSKReset(PSKFixture):
         self.keys.remove_keyset.assert_not_called()
 
     def test_non_psk_contact_is_rejected_before_key_removal(self) -> None:
-        """Do not delete key material for a contact outside the PSK lifecycle."""
+        """Keep keys for contacts that use another exchange method."""
         self.contacts.get_contact_by_pub_key.return_value = create_contact()
 
         with self.assertRaises(SoftError) as raised:

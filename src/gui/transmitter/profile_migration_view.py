@@ -33,10 +33,7 @@ from src.gui.transmitter.main_window.navigation_pane.contact_list import Contact
 
 if TYPE_CHECKING:
     from src.backend.transmitter.commands.management.manage_profiles import ProfileDisplay
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.entities.contact import Contact
 
 
@@ -145,7 +142,7 @@ class ProfileMigrationView(Panel):
             self._profile_selection.dismiss_info()
 
     def store_selected_contacts(self) -> None:
-        """Store the selected contacts' canonical Onion public key objects."""
+        """Keep the selected contacts' Onion public keys."""
         selected_items = self.contact_list.selectedItems()
         self.selected_contacts = tuple(self._contact_keys[str(item.data(Qt.ItemDataRole.UserRole))]
                                        for item in selected_items)

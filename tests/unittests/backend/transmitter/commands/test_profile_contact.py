@@ -70,7 +70,7 @@ class ShortNick(Nick):
 
 
 class UnencodableString(str):
-    """Exercise failure of the UTF-8 encoder after semantic validation."""
+    """Exercise UTF-8 encoding failure after the nickname passes validation."""
 
     def isprintable(self) -> bool:
         """Pass printable-text validation."""
@@ -95,7 +95,7 @@ class TestProfileContactSerialization(unittest.TestCase):
                          IDENTITY + b'Alice Cooper')
 
     def test_pending_contact_uses_the_fixed_width_nickname(self) -> None:
-        """Append the canonical padded nickname to a pending contact identity."""
+        """Append the padded nickname to the pending contact identity."""
         nick = Nick('Alice')
 
         self.assertEqual(serialize_pending_profile_contact(PROFILE, CONTACT, nick),
@@ -127,7 +127,7 @@ class TestProfileContactSerialization(unittest.TestCase):
                 serialize_contact_address_change(PROFILE, CONTACT, new_address, ConfirmationCode(raw_code))
 
     def test_migration_exports_one_contact_with_distinct_source_and_destination(self) -> None:
-        """Serialize canonical public accounts in role order followed by the private code."""
+        """Serialize the public account addresses in role order followed by the private code."""
         destination = nick_to_profile_pub_key('Home')
         migration   = MigrationRequestRecord(PROFILE, destination, (CONTACT,))
         for raw_code in (b'\x00\x00', b'\x00\xab', b'\x0f\xff'):
@@ -197,7 +197,7 @@ class TestProfileContactSerialization(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, f'^{label} must be'):
                     serialize_profile_contact_keyset(PROFILE, CONTACT, *invalid, Nick('Alice'))  # type: ignore[arg-type, call-arg]
 
-    def test_nickname_rejects_wrong_type_and_invalid_semantic_values(self) -> None:
+    def test_nickname_rejects_wrong_type_and_invalid_text(self) -> None:
         """Require a non-empty printable nickname below the command-field limit."""
         with self.assertRaisesRegex(ValidationError, '^nick must be Nick, not str\\.$'):
             serialize_profile_contact_rename(PROFILE, CONTACT, unchecked('Alice'))

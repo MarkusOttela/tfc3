@@ -118,7 +118,6 @@ class Backend(PreSharedKeyBackend):
         self.contact_list = Contacts(*contacts)
         self.group_list   = Mock()
         self.pending_keys = Mock()
-        self.master_key   = Mock()
 
         self.onion_service = SimpleNamespace(onion_addr_user = profile.onion_address,
                                              short_addr_user = profile.short_address,
@@ -197,7 +196,7 @@ class TestPSKGeneration(unittest.TestCase):
                 status = PreSharedKeyBackend.check_psk_export_directory(directory)
             self.assertFalse(status.writable)
 
-    def test_begin_normalizes_validates_encrypts_and_exports_material(self) -> None:
+    def test_begin_cleans_address_and_exports_encrypted_psk(self) -> None:
         """Export the encrypted PSK and retain directional keys under the active profile."""
         contact = create_contact('Bob')
         backend = Backend()
@@ -233,7 +232,7 @@ class TestPSKGeneration(unittest.TestCase):
         self.assertTrue(pending.rx_mk.is_zero_key)
 
     def test_begin_uses_address_prefix_as_default_nick_without_file_export(self) -> None:
-        """Support printable-only delivery and the canonical fallback nickname."""
+        """Support printable-only delivery and use the expected fallback nickname."""
         contact = create_contact('Bob')
         backend = Backend()
         with patch('src.backend.transmitter.key_exchanges.pre_shared_key.argon2_kdf',
@@ -539,10 +538,9 @@ class TestReceiverPSKImport(unittest.TestCase):
         self.contact = create_contact(kex_status=KexStatus.PSK_NO_RX_PSK)
         self.backend = Backend(self.contact)
 
-        key_store_patch = patch('src.backend.transmitter.key_exchanges.pre_shared_key.KeyStore', autospec=True)
-        self.addCleanup(key_store_patch.stop)
-        self.key_store_factory = key_store_patch.start()
-        self.key_store         = self.key_store_factory.return_value
+        self.synchronize_keys = Mock()
+        self.backend.synchronized_key_store = self.synchronize_keys
+        self.key_store = self.synchronize_keys.return_value
         self.key_store.has_keyset.return_value = True
 
         self.identifier = MessageKeyUser(b'2' * 32).psk_identifier()
@@ -563,8 +561,7 @@ class TestReceiverPSKImport(unittest.TestCase):
         self.assertEqual(command.raw_bytes,
                          SerializedCommand(RxCommand.KEY_EX_PSK_RX, expected).raw_bytes)
         self.assertEqual(message, 'PSK import command sent to Receiver for Alice.')
-        self.key_store_factory.assert_called_once_with(
-            self.backend.master_key, self.backend.settings, self.backend.onion_service.profiles)
+        self.synchronize_keys.assert_called_once_with()
         self.key_store.has_keyset.assert_called_once_with(
             self.contact.onion_pub_key, self.contact.profile_pub_key)
         self.key_store.get_psk_identifier.assert_called_once_with(
@@ -598,12 +595,12 @@ class TestReceiverPSKImport(unittest.TestCase):
     def test_confirmation_rejects_wrong_code_without_persistence(self) -> None:
         """Do not promote trust when the Receiver code identifies another key."""
         self.backend.queue_receiver_psk_import('Alice')
-        self.key_store_factory.reset_mock()
+        self.synchronize_keys.reset_mock()
         wrong_code = str(ConfirmationCode(b'B'))
         self.assertIsNone(self.backend.confirm_receiver_psk_import('Alice', wrong_code))
         self.assertIs(self.contact.kex_status, KexStatus.PSK_NO_RX_PSK)
         self.assertEqual(self.backend.contact_list.stores, 0)
-        self.key_store_factory.assert_not_called()
+        self.synchronize_keys.assert_not_called()
         self.assertIn(WindowUID.for_contact(self.contact), self.backend._receiver_psk_import_codes)
 
     @patch('src.backend.transmitter.key_exchanges.pre_shared_key.queue_command')
@@ -616,7 +613,7 @@ class TestReceiverPSKImport(unittest.TestCase):
         self.assertIs(result, self.contact)
         self.assertIs(self.contact.kex_status, KexStatus.PSK_KEY_EXCHANGED_OVER_NON_SAFE_MEDIUM)
         self.assertEqual(self.backend.contact_list.stores, 1)
-        self.assertEqual(self.key_store_factory.call_count, 2)
+        self.assertEqual(self.synchronize_keys.call_count, 2)
         self.assertEqual(self.backend._receiver_psk_import_codes, {})
         window_uid = WindowUID.for_contact(self.contact)
         queue_command.assert_called_once_with(
@@ -634,7 +631,7 @@ class TestReceiverPSKImport(unittest.TestCase):
         self.assertIsNone(self.backend.confirm_receiver_psk_import('Alice', str(self.code)))
         self.assertIs(self.contact.kex_status, KexStatus.PSK_NO_RX_PSK)
         self.assertEqual(self.backend.contact_list.stores, 0)
-        self.key_store_factory.assert_not_called()
+        self.synchronize_keys.assert_not_called()
         queue_command.assert_not_called()
 
     @patch('src.backend.transmitter.key_exchanges.pre_shared_key.queue_command')
@@ -659,13 +656,13 @@ class TestReceiverPSKImport(unittest.TestCase):
         """Prevent promotion of the old keyset while its replacement awaits confirmation."""
         self.backend.queue_receiver_psk_import('Alice')
         self.backend._pending_psk = pending_psk(self.contact, activated=True)
-        self.key_store_factory.reset_mock()
+        self.synchronize_keys.reset_mock()
         queue_command.reset_mock()
 
         self.assertIsNone(self.backend.confirm_receiver_psk_import('Alice', str(self.code)))
         self.assertIs(self.contact.kex_status, KexStatus.PSK_NO_RX_PSK)
         self.assertEqual(self.backend.contact_list.stores, 0)
-        self.key_store_factory.assert_not_called()
+        self.synchronize_keys.assert_not_called()
         queue_command.assert_not_called()
 
     @patch('src.backend.transmitter.key_exchanges.pre_shared_key.queue_command')

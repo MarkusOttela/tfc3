@@ -144,13 +144,17 @@ def process_output(queues               : 'RxQueue',
                 last_lock_activity = settings.last_user_activity
 
             handle_master_key_management(queues, master_key)
+
             # Clear blocked incoming traffic before a later command can unblock it.
             discard_unavailable_contact_files(contact_list, file_keys, file_buffer)
             discard_blocked_contact_messages(contact_list, datagram_buffer)
+
             message_log.prune_expired_entries()
             window_list.prune_expired_messages(int(time.time()))
+
             handle_gui_local_key_updates(queues, local_key_db)
             handle_gui_contact_psk_updates(queues, key_store, window_list)
+
             if gui_message_queue is None:
                 handle_queued_local_key_datagram(settings, queues, window_list, local_key_db, lkpk_hashes, datagram_hashes)
             elif not local_key_db.has_keyset:
@@ -164,8 +168,10 @@ def process_output(queues               : 'RxQueue',
                     with catchup.approved_datagram(process_command) as datagram:
                         if datagram is not None:
                             handle_message_datagram(datagram, window_list, payload_buf, contact_list, key_store, group_list, settings, file_keys, message_log)
-                handle_cached_message_datagram  (settings,         window_list, contact_list, group_list, key_store,                            message_log, payload_buf, file_keys, datagram_buffer)
-                handle_queued_message_datagram  (settings, queues, window_list, contact_list, group_list, key_store,                            message_log, payload_buf, file_keys, datagram_buffer)
+
+                handle_cached_message_datagram(settings,         window_list, contact_list, group_list, key_store, message_log, payload_buf, file_keys, datagram_buffer)
+                handle_queued_message_datagram(settings, queues, window_list, contact_list, group_list, key_store, message_log, payload_buf, file_keys, datagram_buffer)
+
             finally:
                 # Authenticated user traffic completes setup even without LOCAL_KEY_RDY.
                 # Handlers may finish by raising SoftError, so notify from finally.
@@ -177,8 +183,8 @@ def process_output(queues               : 'RxQueue',
                     completed_lkpk_hash = local_key_db.lkpk_hash
 
             receive_classified_file(queues, payload_buf, window_list)
-            handle_cached_mc_file_datagram  (settings,         window_list, contact_list,                                                                             file_keys, file_buffer)
-            handle_queued_mc_file_datagram  (settings, queues, window_list, contact_list,                                                                             file_keys, file_buffer)
+            handle_cached_mc_file_datagram(settings,         window_list, contact_list, file_keys, file_buffer)
+            handle_queued_mc_file_datagram(settings, queues, window_list, contact_list, file_keys, file_buffer)
             time.sleep(0.01)
 
             if unit_testing and queues.unit_test.qsize() != 0:
@@ -522,10 +528,13 @@ def receive_classified_file(queues      : 'RxQueue',
         datagram = queues.datagram_classify_files.get_nowait()
     except Empty:
         return
+
     try:
         stored_path = payload_buf.classify_import.receive(datagram)
     except (OSError, ValidationError) as error:
         raise SoftError(f'Unable to import classified file: {error}', window=window_list.sys_msg_win) from error
+
     if stored_path is not None:
         raise SoftError(f'Classified file saved to {stored_path}', window=window_list.sys_msg_win)
+
     raise SoftError('Classify packet processed.', output=False)

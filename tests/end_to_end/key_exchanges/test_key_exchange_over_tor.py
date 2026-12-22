@@ -31,11 +31,7 @@ import unittest
 from pathlib import Path
 from typing import TextIO
 
-from tests.end_to_end.common.e2e_settings import (
-    PROCESS_SHUTDOWN_TIMEOUT_SECONDS,
-    SETUP_TIMEOUT_SECONDS,
-    STARTUP_TIMEOUT_SECONDS,
-)
+from tests.end_to_end.common.e2e_settings import PROCESS_SHUTDOWN_TIMEOUT_SECONDS, SETUP_TIMEOUT_SECONDS, STARTUP_TIMEOUT_SECONDS
 from tests.end_to_end.common.local_test_profiles import reserve_local_test_profiles
 from tests.end_to_end.common.statics import User
 from tests.end_to_end.common.worker_processes import stop_worker

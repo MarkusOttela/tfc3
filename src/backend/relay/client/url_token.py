@@ -36,10 +36,7 @@ from src.common.statics import CryptoVarLength, Delay, DomainSeparator, KeyLengt
 from src.common.types_custom import StrURLToken
 
 if TYPE_CHECKING:
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.queues import RelayQueue
 
 
@@ -98,7 +95,7 @@ def update_url_token(queues                : 'RelayQueue',
                      ) -> tuple[StrURLToken, X448PubKey]:
     """Update URL token for contact.
 
-    Bind the shared key to both canonical Onion identities, ordered so both
+    Bind the shared key to both Onion identities, ordered so both
     peers derive the same token. Copying another contact's public X448 key
     must not disclose that contact's token.
     """

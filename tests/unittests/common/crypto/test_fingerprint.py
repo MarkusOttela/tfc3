@@ -56,5 +56,5 @@ def test_fingerprint_rejects_invalid_type_or_length(fingerprint_bytes: object) -
 
 
 def test_zero_fingerprint_remains_valid() -> None:
-    """Create the canonical zero fingerprint used where verification is unavailable."""
+    """Create the zero fingerprint used when verification is unavailable."""
     _checks.assertEqual(Fingerprint.generate_zero_fp().to_bytes(), bytes(CryptoVarLength.FINGERPRINT))

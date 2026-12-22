@@ -40,10 +40,7 @@ from src.gui.common.widgets.dialogs import close_modeless_dialogs
 from src.gui.common.widgets.gateway_info import gateway_info_lines, gateway_security_notice
 from src.gui.common.widgets.icons import application_icon
 from src.gui.transmitter.backend_and_state.transmitter_backend import TransmitterBackend
-from src.gui.transmitter.local_key_setup.local_key_flow import (
-    LocalKeySetupReplacement,
-    LocalKeySetupStartup,
-)
+from src.gui.transmitter.local_key_setup.local_key_flow import LocalKeySetupReplacement, LocalKeySetupStartup
 from src.gui.transmitter.local_key_setup.local_key_page import LocalKeyPage
 from src.gui.transmitter.main_window.transmitter_main_window import TransmitterMainWindow
 from src.gui.transmitter.onion_service_setup.relay_setup_startup import RelaySetupPage, RelaySetupStartup
@@ -61,14 +58,14 @@ class TransmitterWindowShell(ActionAuthenticationMixin, QMainWindow):
     exit_delivery_completed = Signal()
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                   Transmitter Pages and Workflow Wiring                   │
+    # │                       Transmitter Pages and Signals                       │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def __init__(self, launch_arguments: LaunchArgumentsTCB) -> None:
         """Create the Transmitter window."""
         super().__init__()
         self._serial_monitor = SerialInterfaceMonitor(self)
-        self._local_serial_interfaces = (launch_arguments.local_test_input is not None
+        self._local_serial_interfaces = (   launch_arguments.local_test_input  is not None
                                          or launch_arguments.local_test_output is not None)
 
         # Retain the authenticated session state owned by this shell.
@@ -139,7 +136,7 @@ class TransmitterWindowShell(ActionAuthenticationMixin, QMainWindow):
     def _create_pages(self, launch_arguments: LaunchArgumentsTCB) -> None:
         """Create the Transmitter page stack and its long-lived workflows."""
         # Install one edge-to-edge stack as the window's central surface.
-        central = QWidget()
+        central        = QWidget()
         central_layout = QVBoxLayout(central)
         central_layout.setContentsMargins(0, 0, 0, 0)
         central_layout.setSpacing(0)
@@ -163,16 +160,17 @@ class TransmitterWindowShell(ActionAuthenticationMixin, QMainWindow):
             self.setCentralWidget(central)
 
         # Construct every long-lived page before applying the shared accent.
-        self._login_page = LoginPage(launch_arguments)
-        self._relay_setup_page = RelaySetupPage()
-        self._local_key_page = LocalKeyPage()
+        self._login_page        = LoginPage(launch_arguments)
+        self._relay_setup_page  = RelaySetupPage()
+        self._local_key_page    = LocalKeyPage()
         self._conversation_page = TransmitterMainWindow()
-        self._packet_tracking_page = PacketTrackingPage.for_transmitter(
-            self._queue_packet_resend,
-            self._request_clear_packet_histories,
-            resend_range_handler=self._queue_packet_range_resend)
+
+        self._packet_tracking_page = PacketTrackingPage.for_transmitter(self._queue_packet_resend,
+                                                                        self._request_clear_packet_histories,
+                                                                        resend_range_handler=self._queue_packet_range_resend)
+
         self._data_diode_page = DataDiodePage(launch_arguments.program_name,
-                                             local_testing=bool(launch_arguments.local_test))
+                                              local_testing=bool(launch_arguments.local_test))
         self._apply_shell_accent(ACCENT)
 
         # Register every page in the shared transition stack.
@@ -276,7 +274,7 @@ class TransmitterWindowShell(ActionAuthenticationMixin, QMainWindow):
             self._backend_starting = False
             return
 
-        # Start every worker and attach its canonical state to the presentation layer.
+        # Start each worker and connect its state to the GUI.
         self._backend = backend
         try:
             backend.start_processes()
@@ -383,7 +381,7 @@ class TransmitterWindowShell(ActionAuthenticationMixin, QMainWindow):
             close_modeless_dialogs(owner)
 
     def _show_conversation_page(self, *, refresh_contacts: bool = False) -> None:
-        """Show conversations and optionally reload canonical contact state."""
+        """Show conversations and optionally reload contacts from the backend."""
         self._stack.setCurrentWidget(self._conversation_page)
         if refresh_contacts:
             self._conversation_page.refresh_contacts()

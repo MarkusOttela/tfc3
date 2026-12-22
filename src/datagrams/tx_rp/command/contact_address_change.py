@@ -22,10 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import Optional as O, Self
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, FieldLength, RelayCommand
 from src.common.utils.validators import validate_bytes, validate_type
@@ -71,7 +68,7 @@ class DatagramRelayChangeContactAddress(DatagramRelayCommand):
         return self.__new_address
 
     def to_txp_rep_bytes(self) -> bytes:
-        """Serialize three canonical 56-byte addresses in profile, old, new order."""
+        """Serialize three 56-byte Onion Addresses in profile, old, new order."""
         return (DatagramHeader.RELAY_COMMAND
                 + RelayCommand.CHANGE_CONTACT_ACCOUNT
                 + self.profile_pub_key.serialize()
@@ -83,7 +80,7 @@ class DatagramRelayChangeContactAddress(DatagramRelayCommand):
                            timestamp      : datetime,
                            datagram_bytes : bytes,
                            ) -> Self:
-        """Parse exactly three canonical public addresses from an untrusted payload."""
+        """Parse the profile, old contact, and new contact Onion Addresses."""
         address_length = FieldLength.ONION_ADDRESS
         validate_bytes(datagram_bytes, label='contact_address_change', is_length=3 * address_length)
 

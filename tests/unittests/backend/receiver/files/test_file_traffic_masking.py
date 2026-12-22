@@ -147,7 +147,7 @@ class TestTrafficMaskedFileReception(TFCTestCase):
         self.assertFalse(Path('received_files').exists())
         self.window.add_new_message.assert_not_called()
 
-    def test_decompression_failure_propagates_without_storing(self) -> None:
+    def test_invalid_compression_raises_error_and_skips_file_storage(self) -> None:
         """Reject authenticated bytes that are not one complete compressed stream."""
         file_ct = self.key.encrypt_and_sign(FileInnerPT(b'not compressed'))
         payload = BytesAssembledFile(b'report.txt'

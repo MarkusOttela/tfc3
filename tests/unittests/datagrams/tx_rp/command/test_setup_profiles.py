@@ -283,8 +283,8 @@ class TestDatagramRelaySetupProfiles(unittest.TestCase):
         cases = (
             (b'',                                                      'relay_profile_setup'),
             (b'\x01',                                                  'relay_profile_setup'),
-            (b'\xff' + int_to_bytes(0),                                'canonical boolean'),
-            (b'\x02' + int_to_bytes(0),                                'canonical boolean'),
+            (b'\xff' + int_to_bytes(0),                                'must be a boolean byte of 0x00 or 0x01'),
+            (b'\x02' + int_to_bytes(0),                                'must be a boolean byte of 0x00 or 0x01'),
             (b'\x01' + int_to_bytes(MAX_RELAY_SETUP_PROFILES + 1),      'profile count exceeds'),
             (b'\x01' + int_to_bytes(0) + b'x',                          'trailing bytes'),
             (b'\x01' + int_to_bytes(1),                                'encrypted_profile_header'),
@@ -324,7 +324,7 @@ class TestDatagramRelaySetupProfiles(unittest.TestCase):
             DatagramRelaySetupProfiles.from_txp_rep_bytes(TIMESTAMP, encrypted_setup_payload(record, bytes(combined)), BUFFER_KEY)
 
     def test_parser_rejects_invalid_credentials_booleans_timezone_and_schedule(self) -> None:
-        """Validate fixed record fields and normalize malformed profile policy."""
+        """Reject invalid record fields and malformed profile policy."""
         record = setup_record()
         payload = bytearray(record._serialize_plaintext())
         desired_offset  = KeyLength.ONION_SERVICE_PRIVATE_KEY + FieldLength.CONFIRM_CODE
@@ -359,10 +359,10 @@ class TestDatagramRelaySetupProfiles(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'outside one day'):
             DatagramRelaySetupProfiles.from_txp_rep_bytes(TIMESTAMP, encrypted_setup_payload(record, bytes(bad_minute)), BUFFER_KEY)
 
-        noncanonical = payload.copy()
-        noncanonical[schedule_offset] = 2
-        with self.assertRaisesRegex(ValidationError, 'non-canonical encoding'):
-            DatagramRelaySetupProfiles.from_txp_rep_bytes(TIMESTAMP, encrypted_setup_payload(record, bytes(noncanonical)), BUFFER_KEY)
+        altered_payload = payload.copy()
+        altered_payload[schedule_offset] = 2
+        with self.assertRaisesRegex(ValidationError, 'unexpected record format'):
+            DatagramRelaySetupProfiles.from_txp_rep_bytes(TIMESTAMP, encrypted_setup_payload(record, bytes(altered_payload)), BUFFER_KEY)
 
 
     def test_encrypted_snapshot_rejects_missing_key_tampering_and_bad_framing(self) -> None:

@@ -21,6 +21,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 import unittest
 
+from src.gui.transmitter.help.help_files import HelpFiles
 from tests.end_to_end.common.actions import run_action
 from tests.end_to_end.common.prepared_users import load_test_users
 from tests.end_to_end.common.session import FunctionalitySession
@@ -33,7 +34,8 @@ class TestIntegratedHelp(unittest.TestCase):
     session: FunctionalitySession
 
     def setUp(self) -> None:
-        """Restore two friends and select their existing conversation."""
+        """Check the rendered wiki, then restore two friends and select their conversation."""
+        self.assertIsNotNone(HelpFiles.wiki_path('Help.md'), 'Install the rendered Transmitter wiki before testing Help')
         self.session = load_test_users(self, sides=(User.Alice, User.Bob))
         for side in self.session.sides:
             run_action(self.session, side, 'prepare_settings_contact')

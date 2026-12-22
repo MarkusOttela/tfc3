@@ -60,7 +60,7 @@ def navigation_list_matches(
 
 # noinspection PyProtectedMember
 class PinningSteps(SearchSteps):
-    """Pin and drag navigation rows against canonical Source and authenticated Receiver state."""
+    """Pin and drag navigation rows and check Source and authenticated Receiver state."""
 
     def __init__(self,
                  side     : User,
@@ -79,11 +79,11 @@ class PinningSteps(SearchSteps):
         QTest.mouseClick(popover.ok_button, Qt.MouseButton.LeftButton)
 
         def created() -> None:
-            """Publish the new canonical identity after all local endpoints know it."""
+            """Publish the new profile identity after all local endpoints know it."""
             profiles = tx.backend.list_profiles()
             matches  = [profile for profile in profiles if profile.name == self.expected_text]
             if len(matches) != 1:
-                raise AssertionError('Ordering profile had no unique canonical identity')
+                raise AssertionError('The ordering profile did not have a unique ID')
             publish(self.file(self.side, f'ordering_{self.expected_text}'),
                     {'key': matches[0].profile_pub_key, 'address': matches[0].onion_address})
             if self.expected_text == 'Work':
@@ -271,7 +271,7 @@ class PinningSteps(SearchSteps):
             QTest.mouseClick(auth.authenticate_button, Qt.MouseButton.LeftButton)
 
         def removed() -> bool:
-            """Require deletion in the canonical stores and all three navigation views."""
+            """Check that the item is gone from both stores and all three navigation views."""
             rx    = self.window.receiver._conversation_page
             relay = self.window.relay
             return (all(row.profile_pub_key != profile_id for row in tx.backend.list_profiles())
@@ -319,7 +319,7 @@ class PinningSteps(SearchSteps):
                 if [profile.profile_pub_key.public_bytes_raw.hex() for profile in ordered_profiles] != normal:
                     if self.expected_normal_order:
                         return False
-                    raise AssertionError('Pinning changed the canonical normal profile order')
+                    raise AssertionError('Pinning changed the saved order of unpinned profiles')
                 for profile in profiles:
                     key = profile.profile_pub_key.public_bytes_raw.hex()
                     if profile.order_no_pinned != expected_pins.get(key, 0):
@@ -355,7 +355,7 @@ class PinningSteps(SearchSteps):
             if ordered_selectors != normal:
                 if self.expected_normal_order:
                     return False
-                raise AssertionError('Pinning changed the canonical mixed conversation order')
+                raise AssertionError('Pinning changed the saved order of contacts and groups')
             for selector, row in conversations.items():
                 if row.order_no_pinned != expected_pins.get(selector, 0):
                     return False
@@ -418,7 +418,7 @@ class PinningSteps(SearchSteps):
         items    = [view.item(index) for index in range(view.count())
                     if view.item(index).data(Qt.ItemDataRole.UserRole) == selector]
         if len(items) != 1:
-            raise AssertionError('Masked pin target had no unique canonical row')
+            raise AssertionError('The masked pin target did not have a unique navigation row')
         lock = tx.backend.traffic_masking_target_uid
         view.scrollToItem(items[0])
         QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=view.visualItemRect(items[0]).center())
@@ -449,7 +449,7 @@ class PinningSteps(SearchSteps):
         lock      = tx.backend.traffic_masking_target_uid
         draft     = tx.message_input.toPlainText()
         if lock is None:
-            raise AssertionError('Masked pin check had no canonical target lock')
+            raise AssertionError('The masked pin check could not find the masking target lock')
         is_pinned = self.expected_target in pinned
         menu      = self.open_navigation_pin_menu(pinned=is_pinned, enabled=False)
         noun      = 'Profile' if self.expected_setting == 'profiles' else 'Conversation'
@@ -465,7 +465,7 @@ class PinningSteps(SearchSteps):
             active_tx = next(row.profile_pub_key for row in tx.backend.list_profiles() if row.active)
             active_rx = next(row.profile_pub_key for row in rx._backend.list_profiles() if row.active)
             if triggered.count() or self.navigation_positions() != positions or not self.navigation_order_matches(pinned):
-                raise AssertionError('Clicking a disabled pin transition changed canonical order or navigation rows')
+                raise AssertionError('Clicking the disabled pin control changed saved order or navigation rows')
             if (active_tx != profile or active_rx != profile or tx.selected_address != address
                     or rx._conversation_state.active_uid != uid or tx.message_input.toPlainText() != draft
                     or tx.backend.traffic_masking_target_uid != lock or not tx.traffic_masking_enabled()
@@ -531,11 +531,11 @@ class PinningSteps(SearchSteps):
             QTest.keyClick(opposite, Qt.Key.Key_Escape)
             self.finish_command()
 
-        self.wait('pin transition confirmed by both canonical stores and navigation lists',
+        self.wait('pin transition reflected in both stores and navigation lists',
                   lambda: self.navigation_order_matches(pinned), confirmed)
 
     def navigation_positions(self) -> dict[str, tuple[int, int]]:
-        """Read canonical Source normal/pinned positions without consulting the drag preview."""
+        """Read saved Source positions for pinned and unpinned items independently of the drag preview."""
         tx = self.window.transmitter._conversation_page
         if self.expected_setting == 'profiles':
             profiles = tx.backend.onion_service.profiles
@@ -627,7 +627,7 @@ class PinningSteps(SearchSteps):
         moved = QSignalSpy(view.conversation_moved)
         lock  = tx.backend.traffic_masking_target_uid
         if blocked and (not tx.traffic_masking_enabled() or not rx._backend.settings.traffic_masking or lock is None):
-            raise AssertionError('Rejected native drops require actual masking and its canonical target lock')
+            raise AssertionError('The drop rejection test requires active masking and a locked target')
         expected_preview = [keys[name] for name in self.expected_order]
         if blocked:
             expected_preview.pop(view.row(source))
@@ -700,7 +700,7 @@ class PinningSteps(SearchSteps):
                 if (self.navigation_positions() != positions or tx.backend.traffic_masking_target_uid != lock
                         or not tx.traffic_masking_enabled() or not rx._backend.settings.traffic_masking
                         or tx._status.text() != 'Error: Command is disabled during traffic masking.'):
-                    raise AssertionError('Rejected native drop changed canonical order/lock or omitted its refusal')
+                    raise AssertionError('The drop changed saved order or the target lock, or showed no refusal')
             self.finish_command()
 
         self.wait('native drop outcome reflected in Source and Receiver order',

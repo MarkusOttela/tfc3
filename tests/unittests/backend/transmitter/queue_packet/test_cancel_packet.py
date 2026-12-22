@@ -58,7 +58,7 @@ def create_settings(*, traffic_masking: bool = False) -> Settings:
 
 
 def create_window(name: str = 'Alice', *, log_messages: bool = True) -> TxWindow:
-    """Select a deterministic real contact in the canonical window model."""
+    """Select a known contact through the window model."""
     window = TxWindow(cast(ContactList, object()), cast(GroupList, object()))
     window.contact = create_contact(name, log_messages=BoolLogMessages(log_messages))
     return window
@@ -138,7 +138,7 @@ class TestCancelTrafficMaskingPacket(unittest.TestCase):
     """Test active-window and batch-specific traffic-masking cancellation."""
 
     def test_active_message_cancellation_keeps_latest_logging_policy(self) -> None:
-        """Drain an active message and replace it with one canonical cancel record."""
+        """Drain an active message and replace it with one cancel record."""
         queues = create_queues()
         queues.tm_message_packet.put(masking_record(b'A' * 8))
         latest = list(masking_record(b'A' * 8, packet_index=1, packet_count=2))

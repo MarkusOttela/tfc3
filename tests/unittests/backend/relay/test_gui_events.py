@@ -92,7 +92,7 @@ class TestRelayGUIFormatting(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported Onion Service setup percentage: 50'):
             onion_service_setup_status(50, 1)
 
-    def test_profile_prefix_is_empty_or_truncated_without_semantic_label(self) -> None:
+    def test_profile_log_prefix_uses_only_the_short_account_address(self) -> None:
         """Use only the fixed short local-account discriminator in unified logs."""
         self.assertEqual(_profile_log_prefix(''), '')
         self.assertEqual(_profile_log_prefix(PROFILE_ACCOUNT),
@@ -114,7 +114,7 @@ class TestRelayGUIEvents(unittest.TestCase):
         self.queues = relay_queues()
 
     def test_log_uses_supplied_or_current_timestamp_and_string_conversion(self) -> None:
-        """Queue normalized log tuples with deterministic timestamps."""
+        """Queue log tuples with fixed test timestamps."""
         queue_relay_gui_log(self.queues, cast(str, cast(object, 123)), NOW)
         with mock.patch('src.backend.relay.gui_events.datetime') as dt:
             dt.now.return_value = NOW
@@ -143,7 +143,7 @@ class TestRelayGUIEvents(unittest.TestCase):
         self.assertEqual(self.queues.relay_gui_status_messages.get_nowait()[0], NOW)
         self.assertEqual(self.queues.relay_gui_tor_status.get_nowait()[0], NOW)
 
-    def test_address_and_profile_snapshots_normalize_primitive_fields(self) -> None:
+    def test_address_and_profile_snapshots_convert_values_to_field_types(self) -> None:
         """Queue immutable Relay-safe account and profile projections."""
         queue_relay_gui_address(self.queues, ALICE_ACCOUNT, '7f')
         queue_relay_gui_profiles(self.queues,

@@ -42,8 +42,10 @@ class MessageSearchPopover(PopoverBase):
 
     def __init__(self, parent: QWidget) -> None:
         """Place the search input and actions below a top-right anchor pointer."""
-        super().__init__(parent, title='Search messages', object_name='messageSearchPopover',
-                         arrow_tip_x=self.POPOVER_WIDTH - self.ARROW_MARGIN)
+        super().__init__(parent,
+                         title       = 'Search messages',
+                         object_name = 'messageSearchPopover',
+                         arrow_tip_x = self.POPOVER_WIDTH - self.ARROW_MARGIN)
         self.setFixedWidth(self.POPOVER_WIDTH)
         self.setStyleSheet('QWidget#messageSearchPopover { background: transparent; }')
 
@@ -132,7 +134,7 @@ class MessageSearchPopover(PopoverBase):
         self.adjustSize()
 
     def select_message(self, item: QListWidgetItem) -> None:
-        """Emit the canonical row selected from the search results."""
+        """Send the message row selected in the search results."""
         message = item.data(Qt.ItemDataRole.UserRole)
         self.message_selected.emit(message)
 

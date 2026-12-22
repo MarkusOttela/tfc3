@@ -52,7 +52,7 @@ def check_title_tooltip(label: QLabel, name: str) -> None:
 
 # noinspection PyProtectedMember
 def select_named_recipient(journey: 'PreparedUsersJourney') -> None:
-    """Click the canonical recipient row and check the full name behind both endpoint labels."""
+    """Click the recipient row and check the full name behind both endpoint labels."""
     window: LocalTestMainWindow = journey.window
 
     tx = window.transmitter._conversation_page
@@ -71,7 +71,7 @@ def select_named_recipient(journey: 'PreparedUsersJourney') -> None:
     rows = [tx.contacts_widget.item(row) for row in range(tx.contacts_widget.count())
             if tx.contacts_widget.item(row).data(Qt.ItemDataRole.UserRole) == selector]
     if len(rows) != 1:
-        raise AssertionError('The named recipient lost its canonical navigation row')
+        raise AssertionError('The named recipient lost its navigation row')
     tx.contacts_widget.scrollToItem(rows[0])
     QTest.mouseClick(tx.contacts_widget.viewport(), Qt.MouseButton.LeftButton,
                      pos=tx.contacts_widget.visualItemRect(rows[0]).center())
@@ -88,7 +88,7 @@ def select_named_recipient(journey: 'PreparedUsersJourney') -> None:
 
     # noinspection PyProtectedMember
     def check_labels() -> None:
-        """Keep the displayed prefix separate from the complete canonical contact or group name."""
+        """Check that the displayed prefix leaves the full saved contact or group name intact."""
         state = rx._conversation_state
         if state.active_uid is None:
             raise AssertionError('The selected named recipient disappeared from Receiver')
@@ -105,7 +105,7 @@ def select_named_recipient(journey: 'PreparedUsersJourney') -> None:
                     raise AssertionError('A shortened nickname changed the selected contact address')
                 stored_name = contact.nick.value
             if stored_name != name:
-                raise AssertionError('A shortened label replaced the full canonical name')
+                raise AssertionError('A shortened label replaced the full name')
         if tx.selected_address != selector or tx.conversation_title.text() != title:
             raise AssertionError('Transmitter selected another recipient or displayed the wrong name')
         if rx._conversation_title.text() != title or rx._conversation_title.toolTip() != name:
@@ -116,7 +116,7 @@ def select_named_recipient(journey: 'PreparedUsersJourney') -> None:
         rx_rows = [rx._conversations.item(row) for row in range(rx._conversations.count())
                    if rx._conversations.item(row).data(Qt.ItemDataRole.UserRole) == entry.uid]
         if len(tx_rows) != 1 or len(rx_rows) != 1:
-            raise AssertionError('Selecting one name hid or merged its canonical navigation row')
+            raise AssertionError('Selecting one name hid or merged its navigation row')
         for item in (tx_rows[0], rx_rows[0]):
             if item.data(RecipientListDelegate.TITLE_ROLE) != title or item.toolTip() != name:
                 raise AssertionError('A navigation label did not preserve the full name in its tooltip')

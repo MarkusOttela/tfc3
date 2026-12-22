@@ -37,10 +37,7 @@ from src.backend.transmitter.commands.profile_contact import (
 from src.backend.transmitter.commands.security.change_master_key import wait_for_log_writer_halt
 from src.backend.transmitter.queue_packet.queue_packet import queue_command
 from src.backend.transmitter.sender.packet_tracking import queue_relay_datagram
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.confirm_code import ConfirmationCode
 from src.common.entities.contact import Contact
 from src.common.entities.nick import Nick
@@ -118,7 +115,7 @@ class ContactManagementWindow(Protocol):
         ...
 
     def update_window(self, group_list: 'GroupList') -> None:
-        """Refresh selected objects from canonical databases."""
+        """Refresh selected contacts and groups from their databases."""
         ...
 
 
@@ -127,8 +124,8 @@ def resolve_contact_selector(contact_list    : 'ContactList',
                              profile_pub_key : O[OnionPublicKeyProfile] = None,
                              ) -> Contact:
     """Resolve an unambiguous nickname, address, or prefix within the supplied profile."""
-    normalized_selector = selector.strip()
-    if normalized_selector == '':
+    trimmed_selector = selector.strip()
+    if trimmed_selector == '':
         raise RuntimeError('Error: No address specified.')
 
     # Prefer exact nick and address matches before accepting a partial address.
@@ -136,20 +133,20 @@ def resolve_contact_selector(contact_list    : 'ContactList',
                 if profile_pub_key is None or contact.profile_pub_key == profile_pub_key]
 
     exact_matches = [contact for contact in contacts
-                     if normalized_selector in (contact.nick.value, contact.onion_address)]
+                     if trimmed_selector in (contact.nick.value, contact.onion_address)]
     if len(exact_matches) == 1:
         return exact_matches[0]
     if len(exact_matches) > 1:
-        raise RuntimeError(f"Error: Contact selector '{normalized_selector}' matches multiple contacts.")
+        raise RuntimeError(f"Error: Contact selector '{trimmed_selector}' matches multiple contacts.")
 
     # A partial address is safe only when it names exactly one contact.
     prefix_matches = [contact for contact in contacts
-                      if contact.onion_address.startswith(normalized_selector)]
+                      if contact.onion_address.startswith(trimmed_selector)]
     if len(prefix_matches) == 1:
         return prefix_matches[0]
     if len(prefix_matches) > 1:
         raise RuntimeError(
-            f"Error: Address prefix '{normalized_selector}' matches multiple contacts.")
+            f"Error: Address prefix '{trimmed_selector}' matches multiple contacts.")
 
     raise RuntimeError('Error: Invalid selection.')
 
@@ -157,7 +154,6 @@ def resolve_contact_selector(contact_list    : 'ContactList',
 @dataclass(frozen=True, slots=True)
 class PendingContactAddressChange:
     """Retain one proposed address replacement while waiting for Receiver delivery."""
-
     old_address       : OnionPublicKeyContact
     new_address       : OnionPublicKeyContact
     confirmation_code : ConfirmationCode
@@ -165,7 +161,6 @@ class PendingContactAddressChange:
 
 class ContactManagementBackend:
     """Own Transmitter contact display, sharing, settings, and removal."""
-
     settings      : 'Settings'
     queues        : 'TxQueue'
     contact_list  : 'ContactList'
@@ -313,7 +308,7 @@ class ContactManagementBackend:
                                 profile_pub_key : OnionPublicKeyProfile,
                                 address         : OnionPublicKeyContact,
                                 ) -> Contact:
-        """Resolve the canonical contact and reject stale profile or address selections."""
+        """Look up the stored contact and reject stale profile or address selections."""
         if profile_pub_key not in self.onion_service.profiles.profile_pub_keys():
             raise ValidationError('Contact profile no longer exists.')
         try:
@@ -397,8 +392,7 @@ class ContactManagementBackend:
                                                                  group.get_list_of_member_pub_keys(),
                                                                  profile_pub_key=profile_pub_key))
         new_uid = WindowUID.for_contact(contact)
-        queue_command(self.settings, self.queues,
-                      SerializedCommand(RxCommand.CH_ACCOUNT_CLOSE_CCODE, new_uid.raw_bytes))
+        queue_command(self.settings, self.queues, SerializedCommand(RxCommand.CH_ACCOUNT_CLOSE_CCODE, new_uid.raw_bytes))
         self._relay_address_codes[new_uid] = ConfirmationCode.generate()
         del self._pending_address_changes[window_uid]
         self.resend_address_change(profile_pub_key, contact.onion_pub_key)
@@ -507,7 +501,7 @@ class ContactManagementBackend:
                                self_destruct_msg_timer   : IntSelfDestructMsgTimer = IntSelfDestructMsgTimer(0),
                                ) -> ContactDisplay:
         """Change contact details locally and queue Receiver-side updates."""
-        # Resolve canonical contact state and validate the normalized nickname in its profile scope.
+        # Look up the contact and validate the trimmed nickname within its profile.
         contact  = self.contact_list.get_contact_by_address_or_nick(address)
         new_nick = nick.strip()
 
@@ -529,7 +523,7 @@ class ContactManagementBackend:
                                                             respect_self_destruct_msg = respect_self_destruct_msg,
                                                             respect_msg_del_req       = respect_msg_del_req)
 
-        # Persist one canonical snapshot after every requested change succeeds.
+        # Save the updated contact once every requested change succeeds.
         previous_timer = contact.self_destruct_msg_timer
         timer_changed  = previous_timer != self_destruct_msg_timer
         if nick_changed or settings_changed or timer_changed:
@@ -584,13 +578,13 @@ class ContactManagementBackend:
                                     show_message_preview      : bool,
                                     ) -> bool:
         """Queue and apply each changed Receiver-side contact preference."""
-        requested_settings = ((ContactSettingKey.LOGGING, bool(contact.log_messages),   log_messages),
-                              (ContactSettingKey.STORE,   bool(contact.file_reception), file_reception),
-                              (ContactSettingKey.NOTIFY,  bool(contact.notifications),  notifications),
-                              (ContactSettingKey.PREVIEW, bool(contact.show_message_preview), show_message_preview),
-                              (ContactSettingKey.RESPECT_WHISPER, bool(contact.respect_whisper_msg), respect_whisper_msg),
+        requested_settings = ((ContactSettingKey.LOGGING,               bool(contact.log_messages             ), log_messages),
+                              (ContactSettingKey.STORE,                 bool(contact.file_reception           ), file_reception),
+                              (ContactSettingKey.NOTIFY,                bool(contact.notifications            ), notifications),
+                              (ContactSettingKey.PREVIEW,               bool(contact.show_message_preview     ), show_message_preview),
+                              (ContactSettingKey.RESPECT_WHISPER,       bool(contact.respect_whisper_msg      ), respect_whisper_msg),
                               (ContactSettingKey.RESPECT_SELF_DESTRUCT, bool(contact.respect_self_destruct_msg), respect_self_destruct_msg),
-                              (ContactSettingKey.RESPECT_MSG_DEL, bool(contact.respect_msg_del_req), respect_msg_del_req))
+                              (ContactSettingKey.RESPECT_MSG_DEL,       bool(contact.respect_msg_del_req      ), respect_msg_del_req))
 
         settings_changed = False
 
@@ -639,7 +633,7 @@ class ContactManagementBackend:
                              setting_key : ContactSettingKey,
                              enabled     : bool,
                              ) -> None:
-        """Apply one typed contact preference to canonical local state."""
+        """Apply one typed preference to the stored contact."""
         if setting_key == ContactSettingKey.LOGGING:
             log_setting = BoolLogMessages(enabled)
             contact.log_messages = log_setting
@@ -647,18 +641,13 @@ class ContactManagementBackend:
             # The masking sender loads this value when it prepares the next noise packet.
             if self.settings.traffic_masking:
                 self.queues.log_setting.put(log_setting)
-        elif setting_key == ContactSettingKey.STORE:
-            contact.file_reception = BoolFileReception(enabled)
-        elif setting_key == ContactSettingKey.PREVIEW:
-            contact.show_message_preview = BoolShowMessagePreview(enabled)
-        elif setting_key == ContactSettingKey.RESPECT_WHISPER:
-            contact.respect_whisper_msg = BoolRespectWhisperMsg(enabled)
-        elif setting_key == ContactSettingKey.RESPECT_SELF_DESTRUCT:
-            contact.respect_self_destruct_msg = BoolRespectSelfDestructMsg(enabled)
-        elif setting_key == ContactSettingKey.RESPECT_MSG_DEL:
-            contact.respect_msg_del_req = BoolRespectMsgDelReq(enabled)
-        else:
-            contact.notifications = BoolShowNotifications(enabled)
+
+        elif setting_key == ContactSettingKey.STORE:                 contact.file_reception            = BoolFileReception         (enabled)
+        elif setting_key == ContactSettingKey.PREVIEW:               contact.show_message_preview      = BoolShowMessagePreview    (enabled)
+        elif setting_key == ContactSettingKey.RESPECT_WHISPER:       contact.respect_whisper_msg       = BoolRespectWhisperMsg     (enabled)
+        elif setting_key == ContactSettingKey.RESPECT_SELF_DESTRUCT: contact.respect_self_destruct_msg = BoolRespectSelfDestructMsg(enabled)
+        elif setting_key == ContactSettingKey.RESPECT_MSG_DEL:       contact.respect_msg_del_req       = BoolRespectMsgDelReq      (enabled)
+        else:                                                        contact.notifications             = BoolShowNotifications     (enabled)
 
     def _refresh_selected_contact(self, contact: Contact) -> None:
         """Refresh the selected contact when it owns the changed identity."""
@@ -762,7 +751,7 @@ class ContactManagementBackend:
         # Removal changes Relay-visible state and is unavailable while masking traffic.
         raise_if_traffic_masking(self.settings)
 
-        # Bind every deletion side effect to one canonical profile-contact identity.
+        # Use the same profile and contact IDs for every part of the deletion.
         contact = resolve_contact_selector(self.contact_list, address,
                                            self.onion_service.profiles.active_profile_pub_key)
         onion_pub_key = contact.onion_pub_key
@@ -779,6 +768,7 @@ class ContactManagementBackend:
         selector = contact.profile_pub_key.public_bytes_raw + onion_pub_key.public_bytes_raw
         self._remove_contact_logs(selector)
         self.queues.key_store_mgmt.put((KeyDBMgmt.DELETE_ROW, onion_pub_key, contact.profile_pub_key))
+
         queue_relay_datagram(self.queues, DatagramRelayRemoveContact(onion_pub_key, contact.profile_pub_key))
 
         # Remove the contact from local recipient state and refresh the selection.
@@ -788,8 +778,10 @@ class ContactManagementBackend:
                 continue
             if group.remove_members([onion_pub_key]):
                 removed_from_groups = True
+
         self.contact_list.remove_contact(onion_pub_key, contact.profile_pub_key)
         self.pending_keys.remove(contact.onion_address, contact.profile_pub_key)
+
         if contact.profile_pub_key_migration is not None and self.onion_service.profiles.has_delivered_profiles:
             # Removing the source contact must also retire its temporary destination connection.
             queue_relay_datagram(self.queues, relay_profile_snapshot(self.onion_service.profiles,
@@ -799,7 +791,6 @@ class ContactManagementBackend:
         self._deselect_removed_contact(onion_pub_key)
 
         suffix = ' and group(s)' if removed_from_groups else ''
-
         return f'Removed {target} from contacts{suffix}.'
 
     def _remove_contact_logs(self, window_uid: bytes) -> None:

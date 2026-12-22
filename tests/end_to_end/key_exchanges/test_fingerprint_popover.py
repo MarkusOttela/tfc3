@@ -38,7 +38,7 @@ class TestFingerprintPopover(unittest.TestCase):
         self.session = load_test_users(self)
 
     def test_open_fingerprint_popover(self) -> None:
-        """Show each hybrid pair's canonical fingerprints without changing trust or conversation selection."""
+        """Show the stored fingerprints for each hybrid pair without changing trust or selection."""
         session = self.session
         for first, second in ((User.Alice, User.Bob), (User.Bob, User.Chuck), (User.Bob, User.David), (User.Chuck, User.David)):
             for side, peer in ((first, second), (second, first)):

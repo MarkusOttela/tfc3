@@ -231,7 +231,7 @@ class TestMultiprocessingSetup(unittest.TestCase):
                                                              __: MagicMock,
                                                              mock_set: MagicMock
                                                              ) -> None:
-        """Restore fork semantics after Python selects a different Linux default."""
+        """Select fork after Python chooses a different Linux default."""
         configure_multiprocessing_start_method()
         mock_set.assert_called_once_with('fork', force=True)
 

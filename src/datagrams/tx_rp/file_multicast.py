@@ -28,10 +28,7 @@ from typing import Optional as O, Self, TYPE_CHECKING
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from src.common.crypto.algorithms.blake2b import blake2b
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import CompoundFieldLength, CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength, RelayLimits, SettingLimitsInt
 from src.common.utils.encoding import bytes_to_int, int_to_bytes, ts_to_bytes
@@ -290,7 +287,7 @@ class DatagramFileMulticast(DatagramUser):
             recipient_pub_keys = tuple(OnionPublicKeyContact.from_onion_address_bytes(address)
                                        for address in addresses)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Outgoing file datagram contained an invalid Onion address.') from exc
+            raise ValidationError('Outgoing file datagram contained an invalid Onion Address.') from exc
 
         return cls(MulticastFileCT(file_ct), recipient_pub_keys, timestamp=timestamp, profile_pub_key=profile_pub_key)
 
@@ -321,13 +318,13 @@ class DatagramFileMulticast(DatagramUser):
                        max_length = FILE_ACCOUNT_LENGTH + RelayLimits.MAX_FILE_SIZE)
 
         if base64.b85encode(datagram_bytes) != b85_data:
-            raise ValidationError('File server payload used a non-canonical encoding.')
+            raise ValidationError('File server payload did not match the expected Base85 encoding.')
 
         enc_contact_address, file_ct = separate_header(datagram_bytes, FILE_ACCOUNT_LENGTH)
         try:
             pub_key_contact = OnionPublicKeyContact.from_onion_address_bytes(enc_contact_address)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('File server payload contained an invalid Onion address.') from exc
+            raise ValidationError('File server payload contained an invalid Onion Address.') from exc
 
         return cls(MulticastFileCT(file_ct), pub_key_contact=pub_key_contact, timestamp=timestamp)
 

@@ -101,7 +101,7 @@ class TestMigratedContactHistory(unittest.TestCase):
             loaded  : bool,
             retired : bool = False,
             ) -> None:
-        """Check both moved friendships and Chuck's unmigrated history at each lifecycle boundary."""
+        """Check both moved friendships and Chuck's unmigrated history at each migration step."""
         session = self.session
         for contact in (User.Bob, User.Chuck, User.David):
             viewers = (contact,) if retired and contact == User.Chuck else (User.Alice, contact)

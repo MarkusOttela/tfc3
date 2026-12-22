@@ -37,12 +37,7 @@ from src.backend.relay.commands.management.manage_contacts import (
     compare_pub_keys,
     export_fingerprints,
 )
-from src.backend.relay.entities import (
-    RelayGroupSnapshotBegin,
-    RelayGroupSnapshotComplete,
-    RelayPublicKeyInput,
-    RelaySetupState,
-)
+from src.backend.relay.entities import RelayGroupSnapshotBegin, RelayGroupSnapshotComplete, RelayPublicKeyInput, RelaySetupState
 from src.common.crypto.keys.keys_asymmetric_onion_service import OnionServicePrivateKey
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.entities.confirm_code import ConfirmationCode
@@ -212,7 +207,7 @@ class TestRelayCommandDispatcher(TFCTestCase):
         parse.assert_called_once_with(NOW, PAYLOAD)
         change.assert_called_once_with(self.queues, snapshot)
 
-    def test_contact_commands_use_profile_key_and_defer_client_lifecycle(self) -> None:
+    def test_contact_commands_use_profile_key_and_leave_client_management_to_onion_service(self) -> None:
         """Mutate contact state with the matching profile key before Onion orchestration."""
         profile    = nick_to_profile_pub_key('Work')
         buffer_key = sentinel.buffer_key
@@ -443,8 +438,8 @@ class TestRelayCommandDispatcher(TFCTestCase):
         self.assertTrue(self.queues.from_any_to_gmm_group_structures.empty())
         self.assertTrue(self.queues.relay_gui_setup_completed.empty())
 
-    def test_profile_lifecycle_commands_queue_parsed_datagrams(self) -> None:
-        """Route online and offline requests to Onion Service lifecycle management."""
+    def test_online_and_offline_commands_queue_parsed_datagrams(self) -> None:
+        """Send profile online and offline requests to Onion Service."""
         online  = sentinel.online
         offline = sentinel.offline
         with mock.patch('src.backend.relay.commands.relay_command_dispatcher.DatagramRelayBringProfileOnline') as online_datagram, \
@@ -457,8 +452,8 @@ class TestRelayCommandDispatcher(TFCTestCase):
 
         online_datagram.from_txp_rep_bytes.assert_called_once_with(NOW, PAYLOAD)
         offline_datagram.from_txp_rep_bytes.assert_called_once_with(NOW, PAYLOAD)
-        self.assertIs(self.queues.from_txp_to_onion_profile_lifecycle.get_nowait(), online)
-        self.assertIs(self.queues.from_txp_to_onion_profile_lifecycle.get_nowait(), offline)
+        self.assertIs(self.queues.from_txp_to_onion_profile_online_commands.get_nowait(), online)
+        self.assertIs(self.queues.from_txp_to_onion_profile_online_commands.get_nowait(), offline)
 
     def test_group_structure_and_accent_color_queue_exact_projection(self) -> None:
         """Project group identities and GUI accent values without field reordering."""

@@ -195,7 +195,7 @@ class TestArgon2Wrapper(unittest.TestCase):
         self.assertNotEqual('ded7c00a191cbd05598fc0519419aa65bdb8f5ee53a6692b48153be6097d8b0b', key)  # Argon2 I
 
     def test_invalid_password_object_raises_critical_error(self) -> None:
-        """Reject a lookalike object that is not the canonical Password type."""
+        """Reject a lookalike object passed in place of a Password."""
 
         # noinspection shadowing-names
         class Password:
@@ -217,7 +217,7 @@ class TestArgon2Wrapper(unittest.TestCase):
                        Argon2Literals.ARGON2_MIN_PARALLELISM)
 
     def test_invalid_salt_object_raises_critical_error(self) -> None:
-        """Reject a lookalike object that is not the canonical Argon2Salt type."""
+        """Reject a lookalike object passed in place of an Argon2Salt."""
 
         # noinspection shadowing-names
         class Argon2Salt:
@@ -260,7 +260,7 @@ class TestArgon2Wrapper(unittest.TestCase):
         with self.assertRaises(SystemExit):
             argon2_kdf(self.password, self.salt, TIME_COST_TOO_SMALL, MEM_COST_MIN, PARALLELISM_MIN)
 
-    def test_non_strict_derivation_propagates_argon2_error(self) -> None:
+    def test_non_strict_derivation_raises_argon2_error(self) -> None:
         """Let callers of non-strict derivation recover from Argon2 failures."""
         with self.assertRaises(argon2.exceptions.HashingError):
             argon2_kdf(self.password, self.salt, TIME_COST_TOO_SMALL, MEM_COST_MIN, PARALLELISM_MIN, strict=False)

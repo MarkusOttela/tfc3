@@ -29,7 +29,7 @@ from tests.end_to_end.common.statics import User
 
 
 class TestTransmitterFingerprintPrinting(unittest.TestCase):
-    """Print canonical fingerprints locally with short account labels and ordinary Close behavior."""
+    """Print stored fingerprints locally with short account labels and check the Close button."""
 
     session: FunctionalitySession
 

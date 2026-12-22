@@ -44,7 +44,7 @@ from src.gui.relay.main_window.tabs.contact_requests_tab import (
     INCORRECT_ACCOUNT_MARK,
     MANUAL_CONTACT_REQUEST_INSTRUCTIONS,
     ManualContactRequestCard,
-    normalize_tfc_address,
+    filter_tfc_address,
     partial_address_chunks,
     set_address_chunk_feedback,
     SHARED_CONTACT_IDENTITY_WARNING,
@@ -62,7 +62,7 @@ class TestContactRequestsTab(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Keep all test surfaces and distinct canonical accounts under one owner."""
+        """Keep all test widgets and distinct account addresses under one owner."""
         self.root = QWidget()
         self.root.resize(1100, 900)
         self.root.show()
@@ -104,8 +104,8 @@ class TestContactRequestsTab(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_chunks_preserve_order_and_limit_partial_input(self) -> None:
-        """Normalize editable text once and keep eight chunk positions even for incomplete input."""
-        self.assertEqual(normalize_tfc_address(' A-B2\n!9Z '), 'ab2z')
+        """Filter address characters and keep eight chunk positions for incomplete input."""
+        self.assertEqual(filter_tfc_address(' A-B2\n!9Z '), 'ab2z')
         self.assertEqual(address_chunks('ABC'), ['abc'] + [''] * 7)
         self.assertEqual(partial_address_chunks(self.alice.upper() + 'extra'), address_chunks(self.alice))
         self.assertEqual(len(address_chunks('')), ACCOUNT_CHUNK_COUNT)

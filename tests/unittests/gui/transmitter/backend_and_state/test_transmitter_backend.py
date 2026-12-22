@@ -36,7 +36,7 @@ from src.backend.transmitter.commands.security.change_master_key import (
     wait_for_log_writer_halt,
 )
 from src.backend.transmitter.key_exchanges.pre_shared_key import PreSharedKeyBackend, PSKContactAddDisplay
-from src.backend.transmitter.process_lifecycle import ProcessLifecycleBackend
+from src.backend.transmitter.process_control import ProcessControlBackend
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.common.entities.message_log_selection import MessageLogSelection
 from src.common.entities.serialized_command import SerializedCommand
@@ -154,7 +154,7 @@ class TestTransmitterBackend(unittest.TestCase):
             self.assertTrue(self.backend.auto_lock_due())
 
     def test_favorite_changes_persist_only_membership_changes_and_return_saved_status(self) -> None:
-        """Keep repeated requests idempotent and report the store's final verdict."""
+        """Skip redundant writes and report whether the emoji is in the saved list."""
         store = cast(Mock, self.backend.emoji_favorites)
         store.get_favorites.return_value = ['👍🏽', '😀']
         self.assertEqual(self.backend.get_emoji_favorites(), ['👍🏽', '😀'])
@@ -196,7 +196,7 @@ class TestTransmitterBackend(unittest.TestCase):
                 store.set_favorites.assert_not_called()
                 self.assertEqual(store.get_favorites.return_value, initial)
 
-    def test_favorite_database_failures_propagate_without_confirming_success(self) -> None:
+    def test_favorite_database_failure_raises_an_error_before_confirming_success(self) -> None:
         """Let the GUI report failed persistence instead of returning a guessed favorite state."""
         store = cast(Mock, self.backend.emoji_favorites)
         store.get_favorites.side_effect = lambda: ['😀', '👍🏽']
@@ -229,6 +229,20 @@ class TestTransmitterBackend(unittest.TestCase):
             with self.assertRaisesRegex(OSError, 'Queue unavailable'):
                 self.backend.complete_receiver_psk_import(self.alice.onion_address, 'AF')
         self.assertIs(self.backend.window.contact, self.alice)
+
+    def test_psk_import_does_not_queue_when_sender_synchronization_fails(self) -> None:
+        """Report a sender synchronization failure before requesting Receiver import."""
+        self.contacts.get_list_of_contacts.return_value = [self.alice]
+        cast(Mock, self.backend.settings).traffic_masking = False
+        cast(Mock, self.backend.onion_service).profiles = Mock(active_profile_pub_key=self.alice.profile_pub_key)
+        with patch.object(ProfileManagementBackend, '_synchronized_key_store',
+                          side_effect=RuntimeError('Timed out waiting for KeyStore synchronization.')) as synchronize, \
+                patch('src.backend.transmitter.key_exchanges.pre_shared_key.queue_command') as queue_command:
+            with self.assertRaisesRegex(RuntimeError, 'Timed out waiting for KeyStore synchronization'):
+                self.backend.queue_receiver_psk_import(self.alice.onion_address)
+
+        synchronize.assert_called_once_with()
+        queue_command.assert_not_called()
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                            Backend operation bindings                     │
@@ -287,21 +301,21 @@ class TestTransmitterBackend(unittest.TestCase):
             wait_key_store_update=wait_for_key_db_ack)
         progress.assert_not_called()
 
-    def test_rekeying_failure_stops_workers_before_propagating_the_restart_requirement(self) -> None:
+    def test_rekeying_failure_stops_workers_before_raising_restart_error(self) -> None:
         """Retire suspended workers and preserve the original rekey failure for the GUI."""
         error = RekeyingError('Database rekeying requires a session restart.')
         with patch.object(MasterKeyManagementBackend, '_change_transmitter_master_password', side_effect=error), \
-                patch.object(ProcessLifecycleBackend, 'stop_processes') as stop:
+                patch.object(ProcessControlBackend, 'stop_processes') as stop:
             with self.assertRaises(RekeyingError) as raised:
                 self.backend.change_transmitter_master_password(' old ', ' new ')
             stop.assert_called_once_with()
         self.assertIs(raised.exception, error)
 
-    def test_password_validation_failure_preserves_workers_and_propagates_the_original_error(self) -> None:
+    def test_password_validation_raises_original_error_and_keeps_workers_running(self) -> None:
         """Keep the session running when rekeying has not suspended its workers."""
         error = ValidationError('Invalid current password.')
         with patch.object(MasterKeyManagementBackend, '_change_transmitter_master_password', side_effect=error), \
-                patch.object(ProcessLifecycleBackend, 'stop_processes') as stop:
+                patch.object(ProcessControlBackend, 'stop_processes') as stop:
             with self.assertRaises(ValidationError) as raised:
                 self.backend.change_transmitter_master_password('wrong', ' new ')
             stop.assert_not_called()
@@ -327,7 +341,7 @@ class TestTransmitterBackend(unittest.TestCase):
             self.assertEqual(self.backend._load_local_message_history(selection, 0), ())
 
     def test_exit_and_wipe_bind_current_dependencies_with_backend_confirmation_disabled(self) -> None:
-        """Delegate each lifecycle request once; GUI owns the explicit wipe confirmation."""
+        """Delegate exit and wipe requests once and let the GUI confirm wipes."""
         with patch('src.gui.transmitter.backend_and_state.transmitter_backend.exit_tfc') as exit_program, \
                 patch('src.gui.transmitter.backend_and_state.transmitter_backend.wipe') as wipe:
             self.backend.request_exit()

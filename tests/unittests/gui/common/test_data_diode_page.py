@@ -66,7 +66,7 @@ class TestDataDiodePage(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_loading_settings_preserves_drafts_until_backend_changes(self) -> None:
-        """Load canonical settings once and replace drafts for a new backend."""
+        """Load settings from the backend once and replace drafts when switching backends."""
         self.assertFalse(self.page._save_button.isEnabled())
         self.page._request_save()
         self.settings.save_serial_interfaces.assert_not_called()

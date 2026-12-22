@@ -25,7 +25,7 @@ from src.gui.relay.application_shell.window_shell import run_relay_program
 def relay_program() -> int:
     """TFC Relay Program.
 
-    Relay program facilitates the connection between TFC users. The
+    Relay program provides the connection between TFC users. The
     outbound data is made available through `Flask` web-server that
     operates behind a Tor v3 Onion Service. Contacts connect to the
     server through a `requests web-client that fetches inbound data

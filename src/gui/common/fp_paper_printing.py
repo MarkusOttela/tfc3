@@ -64,7 +64,7 @@ def fingerprint_print_html(entries            : list[FingerprintPrintEntry],
         fingerprint_rows.append(
             _fingerprint_row_html(entry,
                                   fold_line        = index > 0,
-                                  truncate_address= truncate_addresses))
+                                  truncate_address = truncate_addresses))
 
     rows_html = '\n'.join(fingerprint_rows)
 

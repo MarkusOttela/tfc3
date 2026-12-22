@@ -818,7 +818,7 @@ class HybridJourney:
         self.window.close()
 
 
-# This journey checks the actual GUI widgets against canonical Relay state.
+# This journey checks the GUI widgets against Relay's backend state.
 # noinspection PyProtectedMember
 class TorConnectionJourney(HybridJourney):
     """Finish after real Tor setup and the local-key exchange, before adding a contact."""
@@ -831,7 +831,7 @@ class TorConnectionJourney(HybridJourney):
             raise AssertionError('Tor connection check requires the live Relay backend')
 
         def connected() -> bool:
-            """Wait for canonical publication and its corresponding GUI account and completion status."""
+            """Wait for Relay to publish the account and for the GUI to show completion."""
             profiles = tuple(backend.profiles)
             return bool(len(profiles) == 1 and profiles[0].online
                         and window.relay._address_panel._address_value == profiles[0].address

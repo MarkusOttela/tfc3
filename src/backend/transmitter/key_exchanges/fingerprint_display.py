@@ -34,7 +34,7 @@ class FingerprintDisplay:
 
 
 def format_fingerprint(fingerprint: Fingerprint) -> str:
-    """Group a canonical fingerprint into rows suited for manual comparison."""
+    """Group a fingerprint into rows for manual comparison."""
     base_10_fingerprint = b10encode(fingerprint)[:(3 * 5 * 5)]
     fingerprint_rows    = split_string(base_10_fingerprint, item_len=(5 * 5))
 

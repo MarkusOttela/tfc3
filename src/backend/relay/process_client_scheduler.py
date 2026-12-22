@@ -30,10 +30,7 @@ from typing import Optional as O, TYPE_CHECKING, TypeAlias, TypedDict
 from src.backend.relay.gui_events import queue_relay_gui_group_refresh_event, queue_relay_gui_log
 from src.backend.relay.process_client import process_client
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PrivKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ignored, ValidationError
 from src.common.statics import QueueSignal
 from src.common.types_custom import BoolIsPending, BoolUnitTesting, IntPortNumberTor
@@ -276,11 +273,13 @@ def remove_client_process(proc_dict       : ProcDict,
             continue
         process, _request_queue = proc_dict[client_route]
         process.terminate()
+
         # Let the retiring client forward its current response before replacement.
         process.join(timeout=10)
         if process.is_alive():
             process.kill()
             process.join(timeout=10)
+
         proc_dict.pop(client_route)
         action  = 'Migrated' if migrated else 'Removed'
         message = f'{action} {onion_pub_key.short_address}'
@@ -311,6 +310,7 @@ def process_group_member_refresh_requests(queues    : 'RelayQueue',
             client_state = None
         else:
             client_state = proc_dict.get((profile_pub_key, onion_pub_key))
+
         if client_state is None:
             queue_relay_gui_log(queues, f'Cannot refresh group {group_id} from {onion_pub_key.short_address}: no client.')
             queue_relay_gui_group_refresh_event(queues,
@@ -320,6 +320,7 @@ def process_group_member_refresh_requests(queues    : 'RelayQueue',
             continue
 
         process, group_member_request_queue = client_state
+
         if not process.is_alive():
             queue_relay_gui_log(queues, f'Cannot refresh group {group_id} from {onion_pub_key.short_address}: client is not running.')
             queue_relay_gui_group_refresh_event(queues,

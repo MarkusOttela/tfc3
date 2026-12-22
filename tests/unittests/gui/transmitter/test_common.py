@@ -226,7 +226,7 @@ class TestTransmitterCommon(unittest.TestCase):
         self.assertEqual(ordinary.charFormat().background().style(), Qt.BrushStyle.NoBrush)
 
     def test_markdown_renderer_colors_whole_terms_and_preserves_links_and_emphasis(self) -> None:
-        """Apply canonical term colors over inline colors without losing other Markdown formatting."""
+        """Apply theme colors to recognized terms while keeping other Markdown formatting."""
         browser = QTextBrowser(self.owner)
         set_markdown_help(browser,
                           '<span style="color: red;">Source Computer</span> and **Receiver** and '
@@ -254,7 +254,7 @@ class TestTransmitterCommon(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_setting_validation_accepts_only_hex_colors(self) -> None:
-        """Normalize appearance input and retain the caller's default for invalid persisted values."""
+        """Format valid appearance colors and use the caller's default for invalid values."""
         for color, expected in (('#AbCdEf', '#abcdef'), ('ABCDEF', '#abcdef'),
                                 (' #5798e8 ', '#5798e8'), ('#abc', '#123456'), (None, '#123456')):
             with self.subTest(color=color):
@@ -284,8 +284,8 @@ class TestTransmitterCommon(unittest.TestCase):
             with patch('src.gui.transmitter.common.TRANSMITTER_GUI_SETTINGS_PATH', missing_or_directory):
                 self.assertEqual(saved_gui_accent_color('#123456'), '#123456')
 
-    def test_trust_color_uses_the_canonical_level_map(self) -> None:
-        """Map each canonical domain level to its own configured display color."""
+    def test_trust_color_uses_the_configured_level_map(self) -> None:
+        """Map each trust level to its configured display color."""
         for level in TrustLevel:
             with self.subTest(level=level):
                 self.assertEqual(trust_level_color(level), TRUST_LEVEL_COLORS[level])

@@ -307,7 +307,7 @@ class GroupJourney(GroupMembershipSteps):
                         raise AssertionError('Group WHOIS requested the wrong group or owner')
 
                 def received() -> None:
-                    """Require canonical plain text on Receiver without selecting Main there."""
+                    """Check the plain text on Receiver without selecting Main there."""
                     popup = shell._whois_notification
                     self.check_overlay_layout(popup, [text])
                     active = next(profile.profile_pub_key for profile in tx.backend.list_profiles() if profile.active)

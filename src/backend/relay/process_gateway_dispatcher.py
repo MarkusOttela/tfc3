@@ -55,10 +55,7 @@ from src.datagrams.tx_rp.classify_file_token import DatagramClassifyFileToken
 from src.datagrams.tx_rp.contact_card import DatagramRelayContactCard
 from src.datagrams.tx_rp.declassify_file import DatagramDeclassifyFile
 from src.datagrams.tx_rp.file_multicast import DatagramFileMulticast
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
-    DatagramGroupAddMember,
-    DatagramGroupRemMember,
-)
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
 from src.datagrams.tx_rp.group_management.group_msg_flat import DatagramGroupExit, DatagramGroupInvite, DatagramGroupJoin
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest
 from src.datagrams.tx_rp.migration_response import DatagramMigrationResponse
@@ -69,10 +66,7 @@ from src.datagrams.tx_rx.message import DatagramOutgoingMessage
 from src.datagrams.tx_rx.passthrough_file import DatagramFilePassthrough
 
 if TYPE_CHECKING:
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.crypto.keys.keys_symmetric import BufferKey
     from src.common.entities.group_id import GroupID
     from src.common.gateway.gateway import Gateway
@@ -475,13 +469,13 @@ def dispatch_relay_source_packet(queues              : 'RelayQueue',
     try:
         if   header == DatagramHeader.LOCAL_KEY:           queue_local_key          (queues, ts, payload)
         elif header == DatagramHeader.COMMAND:             queue_receiver_command   (queues, ts, payload)
-        elif header == DatagramHeader.PASSTHROUGH_FILE:    queues.from_txp_to_rxp_datagram_command.put(DatagramFilePassthrough.from_txp_rep_bytes(ts, payload))
+        elif header == DatagramHeader.PASSTHROUGH_FILE:    queue_passthrough_file   (queues, ts, payload)
         elif header == DatagramHeader.HYBRID_PUBLIC_KEY:   queue_hybrid_public_key  (queues, ts, payload)
         elif header == DatagramHeader.MESSAGE:             queue_outgoing_message   (queues, ts, payload)
         elif header == DatagramHeader.FILE:                queue_multicast_file     (queues, ts, payload)
         elif header == DatagramHeader.CLASSIFY_FILE_TOKEN: queue_classify_file_token(queues, ts, payload)
         elif header == DatagramHeader.DECLASSIFY_FILE:     export_declassified_file (queues, ts, payload)
-        elif header == DatagramHeader.RELAY_BUFFER_KEY:    receive_buffer_key       (ts, payload, setup)
+        elif header == DatagramHeader.RELAY_BUFFER_KEY:    receive_buffer_key       (setup,  ts, payload)
         elif header == DatagramHeader.RELAY_COMMAND:       dispatch_command         (queues, ts, payload, gateway, setup, profile_buffer_keys, packet_number)
         elif header == DatagramHeader.GROUP_INVITE:        invite_group             (queues, ts, payload)
         elif header == DatagramHeader.GROUP_JOIN:          join_group               (queues, ts, payload)
@@ -515,6 +509,15 @@ def queue_receiver_command(queues  : 'RelayQueue',
                            ) -> None:
     """Forward a command to the Receiver Program."""
     datagram = DatagramReceiverCommand.from_txp_rep_bytes(ts, payload)
+    queues.from_txp_to_rxp_datagram_command.put(datagram)
+
+
+def queue_passthrough_file(queues  : 'RelayQueue',
+                           ts      : datetime,
+                           payload : bytes,
+                           ) -> None:
+    """Forward a passthrough file to the Receiver Program."""
+    datagram = DatagramFilePassthrough.from_txp_rep_bytes(ts, payload)
     queues.from_txp_to_rxp_datagram_command.put(datagram)
 
 
@@ -569,9 +572,9 @@ def export_declassified_file(queues  : 'RelayQueue',
     queue_relay_gui_log(queues, f'Declassified file saved to {directory / stored_name}', datagram.ts)
 
 
-def receive_buffer_key(ts      : datetime,
-                       payload : bytes,
-                       setup   : O[RelaySetupState],
+def receive_buffer_key(setup   : O[RelaySetupState],
+                       ts      : datetime,
+                       payload : bytes
                        ) -> None:
     """Store a bootstrap Buffer key in memory and require a new snapshot."""
     buffer_key_datagram = DatagramRelayBufferKey.from_txp_rep_bytes(ts, payload)

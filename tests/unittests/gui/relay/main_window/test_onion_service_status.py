@@ -14,10 +14,7 @@ from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
 from src.backend.relay.entities import RelayProfile
-from src.backend.relay.gui_events import (
-    ONION_SERVICE_RUNNING,
-    ONION_SERVICES_RUNNING,
-)
+from src.backend.relay.gui_events import ONION_SERVICE_RUNNING, ONION_SERVICES_RUNNING
 from src.gui.relay.main_window.onion_service_status import (
     OnionServiceStatusDialog,
     popover_onion_service_status,
@@ -27,7 +24,7 @@ from src.gui.relay.main_window.onion_service_status import (
 
 
 class TestOnionServiceStatusParsing(unittest.TestCase):
-    """Preserve setup-protocol semantics without attributing shared state to an arbitrary profile."""
+    """Keep shared setup status separate from profile-specific status."""
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                             Backend connection                            │

@@ -43,7 +43,7 @@ class TestCompleteMigrationPopover(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Retain Qt for native input, popover lifecycle signals and timers."""
+        """Keep Qt running for input, popover signals, and timers."""
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:

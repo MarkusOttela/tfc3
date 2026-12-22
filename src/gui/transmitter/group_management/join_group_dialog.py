@@ -29,7 +29,6 @@ from src.gui.transmitter.group_management.group_form_dialog import GroupFormDial
 
 class JoinGroupDialog(GroupFormDialog):
     """Dialog for joining an existing group ID."""
-
     TITLE              = 'Join Existing Group'
     ACTION_TEXT        = 'Join'
     HEADER_DESCRIPTION = ''

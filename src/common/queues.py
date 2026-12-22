@@ -27,10 +27,7 @@ from src.common.statics import ReceiverLimits, RelayLimits
 from src.common.types_custom import BytesMessageID
 from src.datagrams.rp_rx.classify_file import CLASSIFY_MAX_FRAGMENT_COUNT
 from src.datagrams.tx_rp.contact_card import DatagramRelayContactCard
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
-    DatagramGroupAddMember,
-    DatagramGroupRemMember,
-)
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
 from src.datagrams.tx_rp.group_management.group_msg_flat import DatagramGroupExit, DatagramGroupInvite, DatagramGroupJoin
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest
 from src.datagrams.tx_rp.migration_response import DatagramMigrationResponse
@@ -50,10 +47,7 @@ if TYPE_CHECKING:
         RelayPublicKeyInput,
     )
     from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PrivKey, X448PubKey
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.crypto.keys.keys_symmetric import BufferKey, MasterKeyRekeying
     from src.common.crypto.keys.lkpk_hash import LKPKHash
     from src.common.entities.contact import Contact
@@ -96,20 +90,13 @@ if TYPE_CHECKING:
     from src.datagrams.tx_rp.command.contact_add import DatagramRelayAddContact
     from src.datagrams.tx_rp.command.contact_remove import DatagramRelayRemoveContact
     from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-    from src.datagrams.tx_rp.command.profile_lifecycle import (
-        DatagramRelayBringProfileOnline,
-        DatagramRelayTakeProfileOffline,
-    )
+    from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
     from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
     from src.datagrams.tx_rp.file_multicast import DatagramFileMulticast
     from src.datagrams.tx_rp.public_key import DatagramHybridPublicKey
     from src.datagrams.tx_rx.command import DatagramReceiverCommand
     from src.datagrams.tx_rx.local_key import DatagramReceiverLocalKey
-    from src.datagrams.tx_rx.message import (
-        DatagramIncomingMessage,
-        DatagramIncomingNoiseMessage,
-        DatagramOutgoingMessage,
-    )
+    from src.datagrams.tx_rx.message import DatagramIncomingMessage, DatagramIncomingNoiseMessage, DatagramOutgoingMessage
     from src.datagrams.tx_rx.passthrough_file import DatagramFilePassthrough
 
 
@@ -243,7 +230,7 @@ class RelayQueue:
         self.from_txp_to_gmm_profile_buffer_keys                  = Queue()                                                 # type: Queue[dict[OnionPublicKeyProfile, BufferKey]]
         self.from_rec_to_onion_service_process_profile_setup_data = Queue()                                                 # type: Queue[DatagramRelaySetupProfiles]
         self.from_txp_to_onion_profile_contact_updates            = Queue()                                                 # type: Queue[tuple[bool, bool, DatagramRelayAddContact | DatagramRelayRemoveContact | DatagramBlockContact]]
-        self.from_txp_to_onion_profile_lifecycle                  = Queue()                                                 # type: Queue[DatagramRelayBringProfileOnline | DatagramRelayTakeProfileOffline]
+        self.from_txp_to_onion_profile_online_commands            = Queue()                                                 # type: Queue[DatagramRelayBringProfileOnline | DatagramRelayTakeProfileOffline]
         self.from_txp_to_rxp_datagram_local_key                   = Queue()                                                 # type: Queue[DatagramReceiverLocalKey]
         self.relay_status_messages                                = Queue()                                                 # type: Queue[str]
         self.from_sch_to_onion_socks_auth                         = Queue()                                                 # type: Queue[tuple[str, str, str]]

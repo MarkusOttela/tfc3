@@ -23,10 +23,7 @@ from dataclasses import dataclass
 from typing import Iterator, Optional as O
 
 from src.backend.receiver.files.classify_file import ClassifyFileImport
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.assembly_packet import AssemblyPacket
 from src.common.entities.payload import CommandPayload, FilePayload, MessagePayload
 from src.common.exceptions import SoftError

@@ -439,7 +439,7 @@ class TestBufferFileHelpers(unittest.TestCase):
         self.assertEqual(buffer_key.auth_and_decrypt.call_args_list,
                          [mock.call(b'ciphertext', database=path), mock.call(b'ciphertext', database=path)])
 
-    def test_missing_buffer_file_is_an_idempotent_empty_read(self) -> None:
+    def test_missing_buffer_file_returns_none(self) -> None:
         """Return None when another request consumed the selected file first."""
         buffer_key = mock.Mock(spec=BufferKey)
         with tempfile.TemporaryDirectory() as directory:

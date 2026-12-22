@@ -41,7 +41,6 @@ def _as_transmitter_window(mixin: 'ConversationStateMixin') -> 'TransmitterMainW
 @dataclass(slots=True)
 class ConversationState:
     """State model for selected recipient and current conversation mode."""
-
     selected_address              : O[str] = None
     special_window_return_address : O[str] = None
     selected_contact_ready        : bool   = False
@@ -50,7 +49,6 @@ class ConversationState:
 @dataclass(frozen=True, slots=True)
 class ConversationViewState:
     """Derived visibility and interactivity state for one conversation render."""
-
     system_log_selected     : bool
     add_contact_selected    : bool
     special_window_selected : bool
@@ -203,16 +201,11 @@ class ConversationStateMixin:
 
         # Only one embedded workflow can replace the transcript at a time.
         embedded_widget: O[QWidget]
-        if window.active_contact_settings_card is not None:
-            embedded_widget = window.active_contact_settings_card
-        elif add_contact_selected and add_contact_active:
-            embedded_widget = add_contact_dialog
-        elif key_exchange_dialog is not None:
-            embedded_widget = key_exchange_dialog
-        elif add_contact_selected and profile_selection_dialog is not None:
-            embedded_widget = profile_selection_dialog
-        else:
-            embedded_widget = group_dialog if add_contact_selected else None
+        if window.active_contact_settings_card is not None:                 embedded_widget = window.active_contact_settings_card
+        elif key_exchange_dialog is not None:                               embedded_widget = key_exchange_dialog
+        elif add_contact_selected and add_contact_active:                   embedded_widget = add_contact_dialog
+        elif add_contact_selected and profile_selection_dialog is not None: embedded_widget = profile_selection_dialog
+        else:                                                               embedded_widget = group_dialog if add_contact_selected else None
 
         empty_group_selected = window.selected_group_is_empty()
         psk_import_pending   = (selected_address is not None
@@ -232,21 +225,20 @@ class ConversationStateMixin:
         current_item    = cast(O[QListWidgetItem], window.contacts_widget.currentItem())
 
         return ConversationViewState(
-            system_log_selected     = system_log_selected,
-            add_contact_selected    = add_contact_selected,
-            special_window_selected = special_window_selected,
-            has_contact             = current_item is not None,
-            add_contact_active      = add_contact_active,
-            profile_selection_active = (profile_selection_dialog is not None
-                                        and not add_contact_active and key_exchange_dialog is None),
-            group_form_active       = group_form_active,
-            psk_disclaimer_active   = isinstance(key_exchange_dialog, PSKDisclaimerDialog),
-            psk_contact_active      = isinstance(key_exchange_dialog, PSKKeyExchangeDialog),
-            empty_group_selected    = empty_group_selected,
-            psk_import_pending      = psk_import_pending,
-            traffic_masking_blocked = traffic_masking_blocked,
-            contact_is_blocked      = contact_is_blocked,
-            embedded_widget         = embedded_widget)
+            system_log_selected      = system_log_selected,
+            add_contact_selected     = add_contact_selected,
+            special_window_selected  = special_window_selected,
+            has_contact              = current_item is not None,
+            add_contact_active       = add_contact_active,
+            profile_selection_active = (profile_selection_dialog is not None and not add_contact_active and key_exchange_dialog is None),
+            group_form_active        = group_form_active,
+            psk_disclaimer_active    = isinstance(key_exchange_dialog, PSKDisclaimerDialog),
+            psk_contact_active       = isinstance(key_exchange_dialog, PSKKeyExchangeDialog),
+            empty_group_selected     = empty_group_selected,
+            psk_import_pending       = psk_import_pending,
+            traffic_masking_blocked  = traffic_masking_blocked,
+            contact_is_blocked       = contact_is_blocked,
+            embedded_widget          = embedded_widget)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                         View Synchronization                              │
@@ -259,16 +251,11 @@ class ConversationStateMixin:
         """Show only the header actions belonging to the active embedded form."""
         actions = window.conversation_pane.embedded_workflow_header_actions
 
-        actions.set_psk_disclaimer_actions_visible(
-            view_state.psk_disclaimer_active and view_state.add_contact_selected)
-
-        actions.set_add_contact_actions_visible(
-            (view_state.add_contact_active or view_state.profile_selection_active or view_state.psk_contact_active)
-            and view_state.add_contact_selected,
-            show_submit_actions=view_state.add_contact_active or view_state.profile_selection_active)
-
-        actions.set_group_form_actions_visible(
-            view_state.group_form_active and view_state.add_contact_selected)
+        actions.set_psk_disclaimer_actions_visible(view_state.psk_disclaimer_active and view_state.add_contact_selected)
+        actions.set_add_contact_actions_visible((view_state.add_contact_active or view_state.profile_selection_active or view_state.psk_contact_active)
+                                                and view_state.add_contact_selected,
+                                                show_submit_actions=view_state.add_contact_active or view_state.profile_selection_active)
+        actions.set_group_form_actions_visible(view_state.group_form_active and view_state.add_contact_selected)
 
     def _sync_composer_controls(self,
                                 window     : 'TransmitterMainWindow',
@@ -278,15 +265,15 @@ class ConversationStateMixin:
         blocked = (view_state.empty_group_selected
                    or view_state.contact_is_blocked
                    or view_state.traffic_masking_blocked)
+
         pane = window.conversation_pane
         if window.is_editing_message and (blocked or not view_state.composer_visible or view_state.psk_import_pending):
             window.cancel_message_edit()
         if blocked:
             pane.message_input.clear()
 
-        window.set_message_input_placeholder(
-            self._message_placeholder(window, view_state),
-            muted=view_state.contact_is_blocked or view_state.psk_import_pending)
+        window.set_message_input_placeholder(self._message_placeholder(window, view_state),
+                                             muted=view_state.contact_is_blocked or view_state.psk_import_pending)
 
         for widget in (pane.composer, pane.message_input, pane.file_button, pane.send_button):
             widget.setVisible(view_state.composer_visible)
@@ -323,16 +310,11 @@ class ConversationStateMixin:
                              view_state : ConversationViewState,
                              ) -> str:
         """Return the composer placeholder explaining the current write state."""
-        if view_state.contact_is_blocked:
-            return BLOCKED_CONTACT_PLACEHOLDER
-        if view_state.empty_group_selected:
-            return 'Add members to this group first'
-        if view_state.psk_import_pending:
-            return PSK_IMPORT_PENDING_PLACEHOLDER
-        if view_state.traffic_masking_blocked:
-            return window.traffic_masking_block_message()
-        if window.is_editing_message:
-            return 'Editing message'
+        if view_state.contact_is_blocked:      return BLOCKED_CONTACT_PLACEHOLDER
+        if view_state.empty_group_selected:    return 'Add members to this group first'
+        if view_state.psk_import_pending:      return PSK_IMPORT_PENDING_PLACEHOLDER
+        if view_state.traffic_masking_blocked: return window.traffic_masking_block_message()
+        if window.is_editing_message:          return 'Editing message'
         return 'Message'
 
     def _sync_conversation_header(self,
@@ -349,18 +331,22 @@ class ConversationStateMixin:
         header.show_scheduled_messages(scheduled_recipient)
         header.conversation_menu_button.setVisible(view_state.has_contact and not view_state.special_window_selected
                                                    and view_state.embedded_widget is None)
+
         if header.conversation_menu_button.isHidden():
             header.conversation_menu.close()
             window.close_message_search()
 
         migration_button = window.conversation_pane.header.complete_migration_button
         migration_button.setVisible(False)
+
         contact = window.contact_for_address(self._conversation_state.selected_address or '')
         backend = window.backend
+
         if (view_state.has_contact and not view_state.special_window_selected
                 and contact is not None and backend is not None):
             migration_button.setVisible(backend.get_pending_migration(contact.address) is not None)
             migration_button.setEnabled(not window.traffic_masking_enabled())
+
         if migration_button.isHidden():
             window.close_complete_migration_popover()
 
@@ -435,7 +421,7 @@ class ConversationStateMixin:
         messages.setFocusPolicy(Qt.FocusPolicy.StrongFocus if interactive else Qt.FocusPolicy.NoFocus)
 
         interaction_flags = (Qt.TextInteractionFlag(Qt.TextInteractionFlag.TextSelectableByMouse.value
-                                                   | Qt.TextInteractionFlag.LinksAccessibleByMouse.value)
+                                                    | Qt.TextInteractionFlag.LinksAccessibleByMouse.value)
                              if interactive else Qt.TextInteractionFlag.NoTextInteraction)
 
         messages.setTextInteractionFlags(interaction_flags)

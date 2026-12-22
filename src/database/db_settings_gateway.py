@@ -171,8 +171,8 @@ class GatewaySettings:
         return None
 
     @staticmethod
-    def normalize_tfc_setting_key(key: str) -> TFCSettingKey:
-        """Normalize a gateway key that is shared with TFC settings."""
+    def as_tfc_setting_key(key: str) -> TFCSettingKey:
+        """Convert the shared Gateway setting name to a TFCSettingKey."""
         return TFCSettingKey(key)
 
     def get_setting_value(self, key: str) -> GatewaySettingValue:
@@ -248,9 +248,9 @@ class GatewaySettings:
 
     def to_int_setting_value(self, key: str, value: int) -> IntSettingValue:
         """Convert a raw integer to the gateway setting-specific type."""
-        normalized_key = self.normalize_tfc_setting_key(key)
-        if normalized_key == TFCSettingKey.SERIAL_BAUDRATE:         return IntSerialBaudrate(value)
-        if normalized_key == TFCSettingKey.SERIAL_ERROR_CORRECTION: return IntSerialErrorCorrection(value)
+        setting_key = self.as_tfc_setting_key(key)
+        if setting_key == TFCSettingKey.SERIAL_BAUDRATE:         return IntSerialBaudrate(value)
+        if setting_key == TFCSettingKey.SERIAL_ERROR_CORRECTION: return IntSerialErrorCorrection(value)
         raise KeyError(key)
 
     @staticmethod
@@ -260,9 +260,9 @@ class GatewaySettings:
 
     def get_int_setting_limits(self, key: str) -> IntSettingLimits:
         """Return integer bounds for the specified gateway setting."""
-        normalized_key = self.normalize_tfc_setting_key(key)
-        if normalized_key == TFCSettingKey.SERIAL_BAUDRATE:         return SettingLimitsInt.SERIAL_BAUDRATE_MIN,         SettingLimitsInt.SERIAL_BAUDRATE_MAX
-        if normalized_key == TFCSettingKey.SERIAL_ERROR_CORRECTION: return SettingLimitsInt.SERIAL_ERROR_CORRECTION_MIN, SettingLimitsInt.SERIAL_ERROR_CORRECTION_MAX
+        setting_key = self.as_tfc_setting_key(key)
+        if setting_key == TFCSettingKey.SERIAL_BAUDRATE:         return SettingLimitsInt.SERIAL_BAUDRATE_MIN,         SettingLimitsInt.SERIAL_BAUDRATE_MAX
+        if setting_key == TFCSettingKey.SERIAL_ERROR_CORRECTION: return SettingLimitsInt.SERIAL_ERROR_CORRECTION_MIN, SettingLimitsInt.SERIAL_ERROR_CORRECTION_MAX
         raise KeyError(key)
 
     def to_dict(self) -> dict[str, object]:
@@ -407,10 +407,10 @@ class GatewaySettings:
     def check_missing_settings(self, json_dict: Mapping[str, object]) -> None:
         """Check for missing JSON fields and invalid values."""
         validators: dict[str, Callable[[str, Mapping[str, object]], GatewaySettingValue]] = {
-            'serial_baudrate':           self.validate_serial_baudrate,
-            'serial_error_correction':   self.validate_serial_error_correction,
-            'use_serial_usb_adapter':    self.validate_serial_usb_adapter_value,
-            'built_in_serial_interface': self.validate_serial_interface_value,
+            'serial_baudrate'           : self.validate_serial_baudrate,
+            'serial_error_correction'   : self.validate_serial_error_correction,
+            'use_serial_usb_adapter'    : self.validate_serial_usb_adapter_value,
+            'built_in_serial_interface' : self.validate_serial_interface_value,
         }
         for key in self.key_list:
             try:

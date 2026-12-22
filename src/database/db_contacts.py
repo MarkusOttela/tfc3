@@ -28,10 +28,7 @@ from typing import cast, Iterator, Optional as O, TYPE_CHECKING
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.common.entities.contact import Contact
 from src.common.entities.nick import Nick
@@ -668,7 +665,7 @@ class ContactList:
         record represents the local contact without exposing the sender's
         KeyList database. A profile-scoped record contains:
 
-              56 bytes  local profile Onion address
+              56 bytes  local profile Onion Address
             + 1178 bytes contact fields
             + 32 bytes migration profile public key, or 32 zero bytes when absent
             + 4 bytes Relay and Receiver migration confirmation codes

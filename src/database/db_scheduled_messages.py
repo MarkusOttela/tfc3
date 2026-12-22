@@ -84,7 +84,7 @@ def _decode_message(record: object) -> tuple[ScheduledMessage, bool]:
     schedule_id = UUID(hex=schedule_id_text)
     profile_key = OnionPublicKeyProfile.from_onion_address(profile_address)
     if schedule_id.hex != schedule_id_text or profile_key.onion_address != profile_address:
-        raise ValidationError('Non-canonical scheduled message identity.')
+        raise ValidationError('Scheduled message ID or profile address did not match the stored format.')
     text.encode()  # Reject lone surrogates that cannot enter the normal UTF-8 send path.
 
     conversation_field       = 'contact' if uses_contact_address else 'window_uid'
@@ -102,11 +102,11 @@ def _decode_conversation_id(profile              : OnionPublicKeyProfile,
                             *,
                             uses_contact_address : bool,
                             ) -> WindowUID:
-    """Read a window ID or derive it from a canonical stored contact address."""
+    """Read a window ID or derive it from a stored contact address."""
     if uses_contact_address:
         contact = OnionPublicKeyContact.from_onion_address(conversation_id)
         if contact.onion_address != conversation_id:
-            raise ValidationError('Non-canonical scheduled contact address.')
+            raise ValidationError('Scheduled contact address did not match the stored format.')
         return WindowUID.for_profile_contact(profile, contact)
 
     raw_uid = b64decode(conversation_id, validate=True)
@@ -168,13 +168,13 @@ class ScheduledMessages:
 
     @staticmethod
     def _serialize(messages: dict[UUID, ScheduledMessage]) -> bytes:
-        """Encode the schedule with canonical profile and conversation identities."""
+        """Encode the schedule with the profile address and conversation ID."""
         records = [
-            {'id'        : message.schedule_id.hex,
-             'send_at'   : message.send_at,
-             'profile'   : message.profile.onion_address,
-             'window_uid': b64encode(message.window_uid.raw_bytes).decode(),
-             'text'      : message.text}
+            {'id'         : message.schedule_id.hex,
+             'send_at'    : message.send_at,
+             'profile'    : message.profile.onion_address,
+             'window_uid' : b64encode(message.window_uid.raw_bytes).decode(),
+             'text'       : message.text}
             for message in messages.values()
         ]
         return json.dumps(records, separators=(',', ':'), ensure_ascii=False).encode()

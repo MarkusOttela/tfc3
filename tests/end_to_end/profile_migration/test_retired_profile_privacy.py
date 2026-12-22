@@ -55,9 +55,9 @@ class TestRetiredProfilePrivacy(unittest.TestCase):
         retire_alice_group_profile(session, excluded=User.Chuck)
 
     def test_keep_alices_old_profile_unreachable_to_chuck_while_new_profile_is_online(self) -> None:
-        """Probe the retired root during real traffic, lifecycle changes, and restart without leaking through groups."""
+        """Check the retired address during traffic, an online state change, and restart."""
         session = self.session
-        self.check_privacy('before lifecycle changes')
+        self.check_privacy('before taking the new profile offline')
         address = json.loads((session.shared / 'alice.migration_address.json').read_text(encoding='utf-8'))['address']
         run_action(session, User.Alice, 'set_profile_online', profile='migrated', online=False)
         wait_for_profile_route(session, address, online=False)

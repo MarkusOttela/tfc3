@@ -122,7 +122,7 @@ class TestPublicKeyChunkInput(unittest.TestCase):
         QTest.mouseClick(self.input._fields[0], Qt.MouseButton.MiddleButton)
         self.assertEqual(clicked.count(), 0)
 
-    def test_silent_restore_normalizes_or_preserves_chunk_positions_as_requested(self) -> None:
+    def test_silent_restore_filters_key_text_or_preserves_chunk_positions(self) -> None:
         """Cached partial input retains holes when requested, without mistaking restored text for a user notification."""
         changed = QSignalSpy(self.input.text_changed)
         self.input.set_public_key_text('AB! 23-z')

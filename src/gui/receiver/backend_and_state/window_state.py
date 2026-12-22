@@ -265,7 +265,7 @@ class RxWindow:
 
     @property
     def message_log_selection(self) -> MessageLogSelection:
-        """Snapshot the canonical identity selected for message-log access."""
+        """Capture the selected message-log target and display name."""
         self.refresh_window_selection()
         if self.is_system_msg_window: return MessageLogSelection.for_system_messages()
         if self.contact is not None:  return MessageLogSelection.for_contact(self.contact)

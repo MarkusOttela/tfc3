@@ -22,10 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import Optional as O, Self
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR, RelayLimits
 from src.common.utils.encoding import bytes_to_int, int_to_bytes, ts_to_bytes
@@ -161,7 +158,7 @@ class DatagramFileMulticastFragment(DatagramContact):
         try:
             pub_key_contact = OnionPublicKeyContact.from_onion_address_bytes(enc_contact_address)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('File fragment contained an invalid Onion address.') from exc
+            raise ValidationError('File fragment contained an invalid Onion Address.') from exc
 
         return cls(pub_key_contact,
                    packet_number,

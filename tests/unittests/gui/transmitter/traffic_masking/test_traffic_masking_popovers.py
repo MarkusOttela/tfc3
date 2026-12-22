@@ -107,7 +107,7 @@ class TestTrafficMaskingPopovers(unittest.TestCase):
                 self.assertEqual(finished.count(), 1)
 
     def test_file_queue_and_cancel_emit_only_the_chosen_outcome(self) -> None:
-        """Confirming and cancelling attachments cannot be confused by shared button wiring."""
+        """Check that Queue accepts the attachment and Cancel rejects it."""
         for queue in (True, False):
             with self.subTest(queue=queue):
                 popover = TrafficMaskedFileConfirmationPopover(self.owner, 37, '0:03:42')

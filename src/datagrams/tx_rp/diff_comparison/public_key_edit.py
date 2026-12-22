@@ -52,20 +52,22 @@ class DatagramRelayPublicKeyEdit(DatagramRelayCommand):
         validate_bytes(profile_prefix, label='profile_prefix', is_length=self.PREFIX_LENGTH)
         validate_bytes(contact_prefix, label='contact_prefix', is_length=self.PREFIX_LENGTH)
         try:
-            normalized_encoding = PublicKeyEncoding(encoding)
+            key_encoding = PublicKeyEncoding(encoding)
         except (TypeError, ValueError) as error:
             raise ValidationError('Public-key edit had an invalid encoding.') from error
 
-        validate_bytes(text, label='public_key_edit_text', min_length=1,
-                       max_length=CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
+        validate_bytes(text,
+                       label      = 'public_key_edit_text',
+                       min_length = 1,
+                       max_length = CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
         alphabet = (b'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ234567 '
-                    if normalized_encoding is PublicKeyEncoding.BASE32
+                    if key_encoding is PublicKeyEncoding.BASE32
                     else (B58Alphabet.B58_ALPHABET + ' ').encode('ascii'))
         if any(character not in alphabet for character in text):
             raise ValidationError('Public-key edit contained invalid characters.')
 
         max_length = (CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY
-                      if normalized_encoding is PublicKeyEncoding.BASE32
+                      if key_encoding is PublicKeyEncoding.BASE32
                       else CryptoVarLength.ENCODED_B58_HYBRID_PUB_KEY)
         if type(offset) is not int or not 0 <= offset < max_length or offset + len(text) > max_length:
             raise ValidationError('Public-key edit had an invalid replacement range.')
@@ -74,7 +76,7 @@ class DatagramRelayPublicKeyEdit(DatagramRelayCommand):
 
         self.profile_prefix = profile_prefix
         self.contact_prefix = contact_prefix
-        self.encoding       = normalized_encoding
+        self.encoding       = key_encoding
         self.offset         = offset
         self.text           = text
         self._timestamp     = timestamp
@@ -96,9 +98,9 @@ class DatagramRelayPublicKeyEdit(DatagramRelayCommand):
                            ) -> Self:
         """Parse and validate one compact replacement payload."""
         validate_bytes(datagram_bytes,
-                       label='public_key_edit',
-                       min_length=cls.FIXED_LENGTH + 1,
-                       max_length=cls.FIXED_LENGTH + CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
+                       label      = 'public_key_edit',
+                       min_length = cls.FIXED_LENGTH + 1,
+                       max_length = cls.FIXED_LENGTH + CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
         return cls(datagram_bytes[:16],
                    datagram_bytes[16:32],
                    datagram_bytes[32:33],

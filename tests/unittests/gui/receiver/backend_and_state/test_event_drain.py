@@ -143,7 +143,7 @@ class TestReceiverEventDrain(unittest.TestCase):
         self.assertEqual(self.drain.drain_message_history_load_events(), [ReceiverHistoryLoadEvent(str(self.bob_uid), 7)])
 
     def test_monitor_consumes_one_signal_while_selection_drains_keep_only_latest_exact_identity(self) -> None:
-        """Lifecycle signals remain ordered; coalesced selections cannot confuse same-contact owning profiles."""
+        """Read exit and wipe in order and keep the latest selection for each profile."""
         self.assertIsNone(self.drain.drain_process_monitor_signal())
         self.queues.to_process_monitor.put(MonitorQueueSignal.EXIT)
         self.queues.to_process_monitor.put(MonitorQueueSignal.WIPE)

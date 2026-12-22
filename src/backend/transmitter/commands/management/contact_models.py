@@ -67,14 +67,14 @@ class ContactDisplay:
 
 
 def contact_display_from_contact(contact: Contact) -> ContactDisplay:
-    """Build an immutable summary from canonical contact state."""
+    """Build an immutable summary of the stored contact."""
     fingerprints_visible = contact.kex_status in PUB_KEY_AUTH_KEX_STATUSES
     uses_psk             = contact.uses_psk()
     trust_level          = KEX_STATUS_TO_TRUST_LEVEL.get(contact.kex_status, TrustLevel.COMPROMISED)
 
     return ContactDisplay(
         nick                      = contact.nick.value,
-        address= contact.onion_address,
+        address                   = contact.onion_address,
         kex_status                = contact.kex_status,
         kex_type                  = contact.kex_type,
         trust_level               = trust_level,

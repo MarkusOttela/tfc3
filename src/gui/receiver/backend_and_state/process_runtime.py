@@ -55,7 +55,7 @@ class ReceiverRuntimeBundle:
 
 
 class ReceiverProcessRuntime:
-    """Gateway, queues, and Receiver worker process lifecycle."""
+    """Receiver worker startup, shutdown, gateway, and queues."""
 
     process_list: list[Process]
 
@@ -90,8 +90,9 @@ class ReceiverProcessRuntime:
         if (launch_arguments.local_test_input is not None
                 or (not launch_arguments.local_test and not launch_arguments.qubes and not launch_arguments.test_run
                     and gateway.settings.serial_interfaces)):
-            gateway_reader = Process(name='serial_gateway_reader', target=process_serial_gateway_reader,
-                                     args=gateway_args)
+            gateway_reader = Process(name   = 'serial_gateway_reader',
+                                     target = process_serial_gateway_reader,
+                                     args   = gateway_args)
         else:
             gateway_reader = Process(target=process_gateway_reader, args=gateway_args)
 

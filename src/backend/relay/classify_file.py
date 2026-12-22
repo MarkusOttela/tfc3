@@ -31,11 +31,7 @@ from src.common.crypto.algorithms.blake2b import blake2b
 from src.common.exceptions import ValidationError
 from src.common.statics import RelayLimits
 from src.common.utils.validators import validate_bytes
-from src.datagrams.rp_rx.classify_file import (
-    DatagramClassifyCommit,
-    DatagramClassifyFileFragment,
-    validate_classified_file_name,
-)
+from src.datagrams.rp_rx.classify_file import DatagramClassifyCommit, DatagramClassifyFileFragment, validate_classified_file_name
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +64,7 @@ def read_classified_file(token: bytes, path: Path) -> ClassifyFileUpload:
     """Snapshot one regular file within the normal Relay file-size budget."""
     validate_bytes(token, label='classify file token', is_length=32)
     validate_classified_file_name(path.name)
+
     file_descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
     with os.fdopen(file_descriptor, 'rb') as selected_file:
         selected_stat = os.fstat(selected_file.fileno())
@@ -76,6 +73,8 @@ def read_classified_file(token: bytes, path: Path) -> ClassifyFileUpload:
         if selected_stat.st_size > RelayLimits.MAX_FILE_SIZE:
             raise ValidationError('Classified file exceeded the file-size limit.')
         data = selected_file.read(RelayLimits.MAX_FILE_SIZE + 1)
+
     if len(data) > RelayLimits.MAX_FILE_SIZE:
         raise ValidationError('Classified file exceeded the file-size limit.')
+
     return ClassifyFileUpload(token, path.name, data)

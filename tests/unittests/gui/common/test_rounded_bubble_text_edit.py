@@ -466,7 +466,7 @@ class TestRoundedBubbleTextEdit(unittest.TestCase):
             self.assertFalse(timer.isActive())
 
     def test_expiry_hover_stops_when_pointer_leaves_or_transcript_changes(self) -> None:
-        """Dismiss the countdown on each transcript lifecycle and hover transition."""
+        """Dismiss the countdown when the transcript closes, changes, or loses hover."""
         for transition in ('plain text', 'timestamp', 'timer pointer check', 'leave', 'hide', 'replace'):
             with self.subTest(transition=transition):
                 self.show_transcript(f'<a href="{MESSAGE_EXPIRY_LINK_PREFIX}300000">Timer</a><br>Ordinary<br>'
@@ -518,7 +518,7 @@ class TestRoundedBubbleTextEdit(unittest.TestCase):
                 menu.close()
 
     def test_forward_action_emits_exact_body_and_original_deadline(self) -> None:
-        """Forward canonical text rather than rendered labels, with or without an edit ID."""
+        """Forward the message's plain text independently of its rendered label or edit ID."""
         requested: list[tuple[str, int]] = []
         self.messages.forward_requested.connect(lambda source, delete_at: requested.append((source, delete_at)))
         text = '  First line\n<tag> & "quotes" %20 🧅  '

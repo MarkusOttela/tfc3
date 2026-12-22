@@ -22,10 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from typing import TYPE_CHECKING
 
 from src.common.crypto.algorithms.blake2b import blake2b
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.statics import DomainSeparator, WinSelectHeader
 
 if TYPE_CHECKING:

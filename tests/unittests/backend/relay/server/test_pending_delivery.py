@@ -170,7 +170,7 @@ class TestContactBufferLock(unittest.TestCase):
                     flock.assert_called_once_with(7, fcntl.LOCK_EX)
                     close.assert_called_once_with(7)
 
-    def test_lock_failure_closes_descriptor_and_propagates(self) -> None:
+    def test_lock_failure_closes_descriptor_and_raises_the_error(self) -> None:
         """Close the opened directory if acquiring its lock fails."""
         with (patch('src.backend.relay.server.pending_delivery.os.open', return_value=7),
               patch('src.backend.relay.server.pending_delivery.fcntl.flock', side_effect=OSError('lock failed')),

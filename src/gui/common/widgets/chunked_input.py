@@ -230,14 +230,14 @@ class ChunkGridInput(QWidget):
                        text         : str,
                        *,
                        emit_changed : bool = True,
-                       normalize    : bool = True,
+                       filter_input : bool = True,
                        ) -> None:
         """Set chunk fields from a contiguous string."""
         for index, field in enumerate(self._fields):
             chunk_start = index * self._chunk_size
             chunk       = text[chunk_start:chunk_start + self._chunk_size]
-            if normalize:
-                chunk = self._normalize_chunk_text(chunk)
+            if filter_input:
+                chunk = self._filter_chunk_text(chunk)
 
             self._set_field_text(field, chunk)
 
@@ -276,8 +276,8 @@ class ChunkGridInput(QWidget):
         field.setText(text)
         field.blockSignals(signals_were_blocked)
 
-    def _normalize_chunk_text(self, text: str) -> str:
-        """Normalize one chunk of input text."""
+    def _filter_chunk_text(self, text: str) -> str:
+        """Filter one chunk of input before displaying it."""
         return text
 
     def _after_chunk_text_set(self) -> None:
@@ -285,12 +285,12 @@ class ChunkGridInput(QWidget):
 
 
     def _field_edited(self, index: int, text: str) -> None:
-        """Normalize input, emit the current value, and advance between chunks."""
-        normalized = self._normalize_chunk_text(text)[:self._chunk_size]
-        if normalized != text:
+        """Filter the edited chunk, report the new value, and move focus when it fills."""
+        filtered_text = self._filter_chunk_text(text)[:self._chunk_size]
+        if filtered_text != text:
             field = self._fields[index]
-            self._set_field_text(field, normalized)
-            text = normalized
+            self._set_field_text(field, filtered_text)
+            text = filtered_text
 
         if len(text) == self._chunk_size and index + 1 < len(self._fields):
             self._fields[index + 1].setFocus()

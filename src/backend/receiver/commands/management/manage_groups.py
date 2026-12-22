@@ -29,10 +29,7 @@ from src.backend.receiver.commands.profile_group import (
     parse_group_remove_payload,
     parse_group_rename_payload,
 )
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import SoftError, ValidationError
 from src.common.utils.encoding import b58encode

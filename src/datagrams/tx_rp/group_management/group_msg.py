@@ -22,10 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import Iterator, Optional as O, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CriticalError
 from src.datagrams.datagram import DatagramShared
 

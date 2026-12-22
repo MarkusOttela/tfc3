@@ -661,7 +661,7 @@ class SearchSteps(ForwardingSteps):
         return True
 
     def search_matches(self) -> bool:
-        """Require complete matches, canonical message identities, and plain-text row widgets."""
+        """Check that all matches show the right message IDs and use plain-text widgets."""
         tx = self.window.transmitter._conversation_page
         rx = self.window.receiver._conversation_page
         tx_popover = tx._message_search_handle.popover

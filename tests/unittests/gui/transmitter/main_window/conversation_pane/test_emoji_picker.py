@@ -83,7 +83,7 @@ class TestEmojiPicker(unittest.TestCase):
                       emoji    : str,
                       favorite : bool,
                       ) -> bool:
-        """Apply a membership request to the test's canonical saved list."""
+        """Apply a membership request to the saved test list."""
         if favorite:
             self.favorites.append(emoji)
         else:

@@ -24,15 +24,12 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Optional as O, TYPE_CHECKING
+from typing import Callable, Optional as O, TYPE_CHECKING
 
 import argon2
 
 from src.backend.transmitter.commands.management.contact_backend import resolve_contact_selector
-from src.backend.transmitter.commands.profile_contact import (
-    serialize_profile_contact_identity,
-    serialize_profile_contact_keyset,
-)
+from src.backend.transmitter.commands.profile_contact import serialize_profile_contact_identity, serialize_profile_contact_keyset
 from src.backend.transmitter.key_exchanges.hybrid_key_state import PendingMLKEM1024X448Exchange
 from src.backend.transmitter.queue_packet.queue_packet import queue_command
 from src.backend.transmitter.sender.packet_tracking import queue_relay_datagram
@@ -41,10 +38,7 @@ from src.common.crypto.algorithms.blake2b import blake2b
 from src.common.crypto.algorithms.csprng import csprng
 from src.common.crypto.argon2_salt import PSKArgon2Salt
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MessageKeyContact, MessageKeyUser, PSKEncryptionKey
 from src.common.crypto.password import Password
 from src.common.crypto.psk_printable import encode_printable_psk
@@ -56,22 +50,19 @@ from src.common.entities.serialized_command import SerializedCommand
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import raise_if_traffic_masking
 from src.common.queues import TxQueue
-from src.common.statics import (
-    Argon2Literals, DomainSeparator, FieldLength, KexMethod, KexStatus, KexType, KeyDBMgmt, KeyLength,
-    PSK_MEMORY_COSTS_BY_INDEX, RxCommand,
-)
+from src.common.statics import (Argon2Literals, DomainSeparator, FieldLength, KexMethod, KexStatus, KexType,
+                                KeyDBMgmt, KeyLength, PSK_MEMORY_COSTS_BY_INDEX, RxCommand,)
 from src.common.types_custom import IntArgon2MemoryCost, IntArgon2Parallelism, IntArgon2TimeCost
 from src.common.utils.validators import validate_nick, validate_onion_addr
 from src.database.db_contacts import ContactList
 from src.database.db_groups import GroupList
-from src.database.db_keys import KeyStore
 from src.database.db_onion import OnionService
 from src.database.db_pending_keys import PendingKeys
 from src.database.db_settings import Settings
 from src.datagrams.tx_rp.command.contact_add import DatagramRelayAddContact
 
 if TYPE_CHECKING:
-    from src.database.db_masterkey import MasterKey
+    from src.database.db_keys import KeyStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,14 +103,15 @@ class PendingPSKExchange:
 
 
 class PreSharedKeyBackend:
-    """Own the staged Transmitter lifecycle for manually delivered PSKs."""
+    """Manage PSK creation, export, and confirmation on Transmitter."""
     settings      : Settings
     queues        : TxQueue
     contact_list  : ContactList
     group_list    : GroupList
     pending_keys  : PendingKeys
     onion_service : OnionService
-    master_key    : 'MasterKey'
+
+    synchronized_key_store: Callable[[], 'KeyStore']
 
     _pending_mlkem1024x448     : O[PendingMLKEM1024X448Exchange]
     _pending_psk               : O[PendingPSKExchange]
@@ -201,10 +193,10 @@ class PreSharedKeyBackend:
         """
         raise_if_traffic_masking(self.settings)
 
-        normalized_address = ''.join(address.split())
-        validate_onion_addr(normalized_address, self.onion_service.onion_addr_user)
+        address_text = ''.join(address.split())
+        validate_onion_addr(address_text, self.onion_service.onion_addr_user)
 
-        pub_key_contact = OnionPublicKeyContact.from_onion_address(normalized_address)
+        pub_key_contact = OnionPublicKeyContact.from_onion_address(address_text)
         profile_pub_key = self.onion_service.profiles.active_profile_pub_key
 
         if (not self.contact_list.has_onion_pub_key(pub_key_contact, profile_pub_key)
@@ -212,7 +204,7 @@ class PreSharedKeyBackend:
                 >= self.settings.max_number_of_contacts):
             raise RuntimeError(f'TFC settings only allow {self.settings.max_number_of_contacts} addresses.')
 
-        contact_nick_str = nick.strip() or normalized_address[:FieldLength.ONION_ADDRESS_TRUNC]
+        contact_nick_str = nick.strip() or address_text[:FieldLength.ONION_ADDRESS_TRUNC]
         validate_nick(contact_nick_str,
                       self.contact_list,
                       self.group_list,
@@ -271,7 +263,7 @@ class PreSharedKeyBackend:
         return PSKContactAddDisplay(
             contact_nick    = contact_nick.value,
             user_address    = str(self.onion_service.onion_addr_user),
-            contact_address = normalized_address,
+            contact_address = address_text,
             file_path       = file_path,
             printable_psk   = encode_printable_psk(psk_file_data))
 
@@ -415,8 +407,7 @@ class PreSharedKeyBackend:
         if not contact.uses_psk():
             raise RuntimeError(f'Error: The current key was exchanged with {KexMethod.MLKEM1024_X448}.')
 
-        # The sender process owns key persistence; read its current installed keyset.
-        key_store = KeyStore(self.master_key, self.settings, self.onion_service.profiles)
+        key_store = self.synchronized_key_store()
         if not key_store.has_keyset(contact.onion_pub_key, contact.profile_pub_key):
             raise RuntimeError('Waiting for PSK key installation. Retry the import command.')
         identifier = key_store.get_psk_identifier(contact.onion_pub_key, contact.profile_pub_key)
@@ -464,7 +455,7 @@ class PreSharedKeyBackend:
         if purp_code != c_code:
             return None
 
-        key_store = KeyStore(self.master_key, self.settings, self.onion_service.profiles)
+        key_store = self.synchronized_key_store()
         if (not key_store.has_keyset(contact.onion_pub_key, contact.profile_pub_key)
                 or key_store.get_psk_identifier(contact.onion_pub_key, contact.profile_pub_key) != identifier):
             return None

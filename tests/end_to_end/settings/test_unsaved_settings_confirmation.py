@@ -52,7 +52,7 @@ class TestUnsavedSettingsConfirmation(unittest.TestCase):
         run_action(self.session, User.Alice, 'exercise_settings_cancel', method=method)
 
     def check_saved_settings(self, *, changed: bool) -> None:
-        """Reopen settings and verify canonical Receiver values as well as displayed controls."""
+        """Reopen settings and check both the saved Receiver values and visible controls."""
         session = self.session
         timeout = 600 if changed else 0
         run_action(session, User.Alice, 'open_settings_dialog')

@@ -40,10 +40,7 @@ from src.backend.relay.response_padding import (
 )
 from src.backend.relay.server.read_from_server_buffer_file import prepare_message_chunk
 from src.common.crypto.algorithms.blake2b import blake2b
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.gateway.gateway import Gateway
 from src.common.queues import RelayQueue

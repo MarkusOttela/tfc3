@@ -218,20 +218,20 @@ class TestMasterKey(unittest.TestCase):
                          Argon2Literals.ITERATIONS_PER_CONFIG)
 
     def test_memory_cost_helpers_return_rounded_and_available_memory(self) -> None:
-        """Round to the nearest search step and expose the configured memory bound."""
+        """Round to the nearest search step and report the available memory."""
         self.assertEqual(MasterKey.round_memory_cost(midpoint=1030, step=64), 1024)
         with patch('src.database.db_masterkey.get_available_memory', side_effect=[8192, 4096]):
-            self.assertEqual(MasterKey.get_available_memory(), 5000)
+            self.assertEqual(MasterKey.get_available_memory(), 8192)
             self.assertEqual(MasterKey.get_available_memory(), 4096)
 
     def test_time_cost_search_handles_direct_and_bounded_results(self) -> None:
         """Accept direct results and find the first safely slow cost after a fast sample."""
-        cases = (([(raw_key(), 0.15)],                                               (1, 0.15)),
-                 ([(raw_key(), 0.30)],                                               (1, 0.30)),
-                 ([(raw_key(), float('nan')), (raw_key(), 0.15)],                    (1, 0.15)),
-                 ([(raw_key(), 0.05),         (raw_key(), 0.30), (raw_key(), 0.30)], (2, 0.30)),
-                 ([(raw_key(), 0.05),         (raw_key(), 0.30),
-                   (raw_key(), 0.05),         (raw_key(), 0.05)],                    (4, 0.30)))
+        cases = (([(raw_key(), 3.5)],                                                   (1, 3.5)),
+                 ([(raw_key(), 5.0)],                                                   (1, 5.0)),
+                 ([(raw_key(), float('nan')), (raw_key(), 3.5)],                        (1, 3.5)),
+                 ([(raw_key(), 1.0),          (raw_key(), 5.0), (raw_key(), 5.0)],      (2, 5.0)),
+                 ([(raw_key(), 1.0),          (raw_key(), 5.0),
+                   (raw_key(), 1.0),          (raw_key(), 1.0)],                        (4, 5.0)))
 
         progress = Mock()
         setattr(self.master_key, '_MasterKey__cost_progress_callback', progress)
@@ -254,7 +254,7 @@ class TestMasterKey(unittest.TestCase):
         salt = Argon2Salt(b's' * KeyLength.ARGON2_SALT)
         memory_cost = IntArgon2MemoryCost(1024)
         parallelism = IntArgon2Parallelism(1)
-        timings = iter((0.05, 0.30, 0.05, 0.05))
+        timings = iter((1.0, 5.0, 1.0, 1.0))
 
         def benchmark(sample_password    : Password,
                       sample_salt        : Argon2Salt,
@@ -275,7 +275,7 @@ class TestMasterKey(unittest.TestCase):
                               + int_to_bytes(memory_cost) + int_to_bytes(parallelism))
         self.master_key.replace_active_key(self.master_key.load_master_key().raw_bytes)
         self.assertTrue(self.master_key.authenticate_password('password'))
-        self.assertEqual((time_cost, elapsed), (4, 0.30))
+        self.assertEqual((time_cost, elapsed), (4, 5.0))
 
     def test_e2e_cost_context_keeps_real_derivation_and_restores_patches(self) -> None:
         """Use small persisted costs while retaining real password verification."""
@@ -303,7 +303,7 @@ class TestMasterKey(unittest.TestCase):
         progress = Mock()
         setattr(self.master_key, '_MasterKey__cost_progress_callback', progress)
 
-        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', return_value=(raw_key(b'd'), 0.15)))
+        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', return_value=(raw_key(b'd'), 3.5)))
         memory_cost, key = self.master_key.determine_memory_cost(password, salt,
                                                                  IntArgon2TimeCost(1),
                                                                  IntArgon2MemoryCost(1024),
@@ -312,18 +312,21 @@ class TestMasterKey(unittest.TestCase):
         progress.assert_called_once_with('memory', IntArgon2MemoryCost(1000))
         setattr(self.master_key, '_MasterKey__cost_progress_callback', None)
 
-        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(), 0.05),
-                                                                                                    (raw_key(), 0.30),
-                                                                                                    (raw_key(b'b'), 0.15)]))
-        memory_cost, key = self.master_key.determine_memory_cost(password, salt,
-                                                                 IntArgon2TimeCost(2),
-                                                                 IntArgon2MemoryCost(10_000),
-                                                                 IntArgon2Parallelism(1))
+        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(), 1.0),
+                                                                                                    (raw_key(), 5.0),
+                                                                                                    (raw_key(b'b'), 3.5)]))
+        with patch.object(self.master_key,
+                          'get_available_memory',
+                          return_value=IntArgon2MemoryCost(5000)):
+            memory_cost, key = self.master_key.determine_memory_cost(password, salt,
+                                                                     IntArgon2TimeCost(2),
+                                                                     IntArgon2MemoryCost(10_000),
+                                                                     IntArgon2Parallelism(1))
 
         self.assertEqual((memory_cost, key), (3000, raw_key(b'b')))
 
-        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(), 0.30),
-                                                                                                    (raw_key(b'e'), 0.15)]))
+        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(), 5.0),
+                                                                                                    (raw_key(b'e'), 3.5)]))
         with patch.object(self.master_key,
                           'get_available_memory',
                           return_value=IntArgon2MemoryCost(10_000)) as available_memory:
@@ -334,10 +337,10 @@ class TestMasterKey(unittest.TestCase):
         self.assertEqual((memory_cost, key), (5000, raw_key(b'e')))
         available_memory.assert_called_once_with()
 
-        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(),     0.30),
-                                                                                                    (raw_key(),     0.30),
-                                                                                                    (raw_key(),     0.30),
-                                                                                                    (raw_key(b'r'), 0.15)]))
+        self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(),     5.0),
+                                                                                                    (raw_key(),     5.0),
+                                                                                                    (raw_key(),     5.0),
+                                                                                                    (raw_key(b'r'), 3.5)]))
         with patch.object(self.master_key,
                           'get_available_memory',
                           return_value=IntArgon2MemoryCost(32_768)) as available_memory:
@@ -349,7 +352,7 @@ class TestMasterKey(unittest.TestCase):
         available_memory.assert_called_once_with()
 
         self.enterContext(patch.object(self.master_key, 'median_timed_key_derivation', side_effect=[(raw_key(),      float('nan')),
-                                                                                                    (raw_key(b'n'), 0.15)]))
+                                                                                                    (raw_key(b'n'), 3.5)]))
         with patch.object(self.master_key,
                           'get_available_memory',
                           return_value=IntArgon2MemoryCost(2048)) as available_memory:
@@ -374,7 +377,7 @@ class TestMasterKey(unittest.TestCase):
                 patch.object(self.master_key, 'get_available_memory', return_value=IntArgon2MemoryCost(1024)), \
                 patch('src.database.db_masterkey.multiprocessing.cpu_count', return_value=4), \
                 patch.object(self.master_key, 'determine_time_cost',
-                             return_value=(IntArgon2TimeCost(2), 0.15, raw_key(b'a'))), \
+                             return_value=(IntArgon2TimeCost(2), 3.5, raw_key(b'a'))), \
                 patch('src.database.db_masterkey.blake2b', return_value=key_hash):
             self.master_key.new_master_key()
 
@@ -394,7 +397,7 @@ class TestMasterKey(unittest.TestCase):
                 patch.object(self.master_key, 'get_available_memory', return_value=IntArgon2MemoryCost(1024)), \
                 patch('src.database.db_masterkey.multiprocessing.cpu_count', return_value=4), \
                 patch.object(self.master_key, 'determine_time_cost',
-                             return_value=(IntArgon2TimeCost(2), 0.15, raw_key(b'r'))), \
+                             return_value=(IntArgon2TimeCost(2), 3.5, raw_key(b'r'))), \
                 patch('src.database.db_masterkey.blake2b', return_value=key_hash):
             self.master_key.new_master_key(BoolReplaceDB(False))
 
@@ -512,7 +515,7 @@ class TestMasterKey(unittest.TestCase):
                 patch.object(self.master_key, 'get_available_memory', return_value=IntArgon2MemoryCost(10_000)), \
                 patch('src.database.db_masterkey.multiprocessing.cpu_count', return_value=4), \
                 patch.object(self.master_key, 'determine_time_cost',
-                             return_value=(IntArgon2TimeCost(2), 0.30, raw_key(b's'))), \
+                             return_value=(IntArgon2TimeCost(2), 5.0, raw_key(b's'))), \
                 patch.object(self.master_key, 'determine_memory_cost',
                              return_value=(IntArgon2MemoryCost(1000), raw_key(b'm'))) as memory_search:
             self.master_key.new_master_key()
@@ -529,7 +532,7 @@ class TestMasterKey(unittest.TestCase):
                 patch('src.database.db_masterkey.Argon2Salt', return_value=salt), \
                 patch.object(self.master_key, 'get_available_memory', return_value=IntArgon2MemoryCost(5000)), \
                 patch('src.database.db_masterkey.multiprocessing.cpu_count', return_value=4), \
-                patch.object(self.master_key, 'determine_time_cost', return_value=(IntArgon2TimeCost(2), 0.30, key)), \
+                patch.object(self.master_key, 'determine_time_cost', return_value=(IntArgon2TimeCost(2), 5.0, key)), \
                 patch.object(self.master_key, 'determine_memory_cost') as memory_search:
             self.master_key.new_master_key()
 

@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable, cast, Optional as O, Protocol, TYPE_CHECKING
 
+from src.backend.commands.message_search import MessageSearchCommand
 from src.backend.transmitter.commands.management.contact_backend import resolve_contact_selector
 from src.backend.transmitter.commands.security.change_master_key import wait_for_log_writer_halt
 from src.backend.transmitter.queue_packet.queue_packet import queue_command
@@ -39,7 +40,6 @@ from src.common.statics import LogWriterMgmt, RxCommand
 from src.common.types_custom import BoolExportLog, BytesMessageID, IntMsgToLoad
 from src.common.utils.encoding import int_to_bytes
 from src.database.db_logs import MessageLog
-from src.datagrams.tx_rx.message_search import MessageSearchCommand
 
 if TYPE_CHECKING:
     from multiprocessing import Process
@@ -64,13 +64,11 @@ class LogNick(Protocol):
 
 class LogContact(Protocol):
     """Contact label associated with one stored message."""
-
     nick: LogNick
 
 
 class LoggedMessage(Protocol):
     """Common stored-message fields required for transcript conversion."""
-
     timestamp         : datetime
     msg_content       : str
     is_system_message : bool
@@ -79,7 +77,6 @@ class LoggedMessage(Protocol):
 
 class ContactLoggedMessage(LoggedMessage, Protocol):
     """Contact-message fields required for transcript conversion."""
-
     contact      : LogContact
     is_event_msg : bool
     is_from_user : bool
@@ -90,8 +87,7 @@ class ContactLoggedMessage(LoggedMessage, Protocol):
 
 @dataclass(frozen=True, slots=True)
 class MessageHistoryDisplay:
-    """One canonical message-log row exposed to a presentation layer."""
-
+    """A message-log row made available to the GUI."""
     timestamp       : datetime
     sender          : str
     content         : str
@@ -113,7 +109,6 @@ class MessageHistoryDisplay:
 @dataclass(frozen=True, slots=True)
 class LogAccessDisplay:
     """Result of a local and Receiver message-log access request."""
-
     output         : str
     message        : str
     messages       : tuple[MessageHistoryDisplay, ...] = ()
@@ -122,7 +117,6 @@ class LogAccessDisplay:
 
 class MessageLogBackend:
     """Own Transmitter log access, removal, and typed transcript conversion."""
-
     settings      : 'Settings'
     queues        : 'TxQueue'
     contact_list  : 'ContactList'
@@ -158,11 +152,13 @@ class MessageLogBackend:
         selection = self.window.message_log_selection
         header    = RxCommand.LOG_EXPORT if export else RxCommand.LOG_DISPLAY
         command   = SerializedCommand(header, int_to_bytes(msg_to_load) + selection.window_uid.raw_bytes)
+
         queue_command(self.settings, self.queues, command)
 
         messages       : tuple[MessageHistoryDisplay, ...] = ()
         output         : str                               = ''
         messages_found : bool                              = True
+
         if export:
             try:
                 output = self._access_local_message_log(selection, msg_to_load, export)
@@ -198,6 +194,7 @@ class MessageLogBackend:
         if running:
             self.queues.log_writer_mgmt.put((LogWriterMgmt.WAIT_FOR_SYNC,))
             wait_for_log_writer_halt(self.queues)
+
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 try:
@@ -274,12 +271,10 @@ class MessageLogBackend:
             delete_at         = contact_message.delete_at
             message_id        = contact_message.message_id
             revisions         = contact_message.revisions
-            if is_event_message:
-                sender = 'Event'
-            elif is_from_user:
-                sender = 'You'
-            else:
-                sender = contact_message.contact.nick.value
+
+            if is_event_message: sender = 'Event'
+            elif is_from_user:   sender = 'You'
+            else:                sender = contact_message.contact.nick.value
 
         whisper = bool(message.is_whispered)
         if whisper and not is_system_message and not is_event_message:
@@ -310,16 +305,17 @@ class MessageLogBackend:
             selected_group = self.group_list.get_group_by_id(selector)
             return selected_group.profile_pub_key.public_bytes_raw + selected_group.group_id.raw_bytes
 
-        normalized_selector = selector.strip()
-        if normalized_selector == '':
+        trimmed_selector = selector.strip()
+        if trimmed_selector == '':
             raise RuntimeError('Error: No contact or group specified.')
 
         try:
-            contact = resolve_contact_selector(self.contact_list, normalized_selector,
+            contact = resolve_contact_selector(self.contact_list, trimmed_selector,
                                                self.onion_service.profiles.active_profile_pub_key)
             return contact.profile_pub_key.public_bytes_raw + contact.onion_pub_key.public_bytes_raw
+
         except RuntimeError as contact_error:
-            group = self._resolve_group_selector(normalized_selector)
+            group = self._resolve_group_selector(trimmed_selector)
             if group is not None:
                 return group.profile_pub_key.public_bytes_raw + group.group_id.raw_bytes
 

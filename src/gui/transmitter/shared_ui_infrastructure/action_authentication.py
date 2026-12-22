@@ -462,11 +462,11 @@ class ActionAuthenticationMixin:
                                    on_authenticated: Callable[[], None],
                                    arrow_edge      : ArrowEdge,
                                    arrow_alignment : ArrowAlignment,
-                                   description     : str = '',
+                                   description     : str                              = '',
                                    changes         : tuple[SettingChangePreview, ...] = (),
-                                   background      : str = POPOVER_BACKGROUND,
-                                   blocked_widget  : O[QWidget] = None,
-                                   on_rejected     : O[Callable[[], None]] = None,
+                                   background      : str                              = POPOVER_BACKGROUND,
+                                   blocked_widget  : O[QWidget]                       = None,
+                                   on_rejected     : O[Callable[[], None]]            = None,
                                    ) -> O[ActionAuthenticationPopover]:
         """Authenticate the current master password before invoking an action."""
         backend = cast('TransmitterMainWindow', cast(object, self)).backend

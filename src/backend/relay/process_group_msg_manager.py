@@ -25,16 +25,9 @@ from datetime import datetime
 from queue import Full
 from typing import cast, Optional as O, TYPE_CHECKING, TypeAlias
 
-from src.backend.relay.entities import (
-    RelayGroupDeletion,
-    RelayGroupSnapshotBegin,
-    RelayGroupSnapshotComplete,
-)
+from src.backend.relay.entities import RelayGroupDeletion, RelayGroupSnapshotBegin, RelayGroupSnapshotComplete
 from src.backend.relay.gui_events import queue_relay_gui_group_event, queue_relay_gui_log
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.group_id import GroupID
 from src.common.exceptions import CheckInputError, ignored, ValidationError
 from src.common.statics import DatagramHeader, FieldLength, ProgramID, SettingLimitsInt

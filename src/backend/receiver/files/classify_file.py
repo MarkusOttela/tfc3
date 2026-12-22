@@ -101,15 +101,20 @@ class ClassifyFileImport:
         """Validate reassembly, basename, and pinned hash before touching disk."""
         payload  = b''.join(self.fragments[number].payload_fragment for number in range(1, self.packet_total + 1))
         checksum = self.fragments[self.packet_total].payload_checksum
+
         if len(payload) > RelayLimits.MAX_FILE_SIZE + 256 or blake2b(payload) != checksum:
             raise ValidationError('Classified file reassembly checksum failed.')
+
         name_bytes, separator, file_data = payload.partition(b'\x00')
+
         if not separator or len(file_data) > RelayLimits.MAX_FILE_SIZE:
             raise ValidationError('Classified file payload was invalid.')
+
         try:
             file_name = name_bytes.decode()
         except UnicodeDecodeError as error:
             raise ValidationError('Classified file name was not valid UTF-8.') from error
+
         validate_classified_file_name(file_name)
         if blake2b(file_data) != self.file_hash:
             raise ValidationError('Classified file did not match its pinned hash.')

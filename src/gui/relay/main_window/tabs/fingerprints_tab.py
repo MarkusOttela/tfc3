@@ -68,7 +68,7 @@ def ordered_fingerprint_entries(fingerprint_export: RelayFingerprintExport) -> l
 
 
 def _fingerprint_numeric_value(fingerprint: bytes) -> int:
-    """Return the integer represented by one canonical fingerprint."""
+    """Return the integer representation of the fingerprint."""
     return int(b10encode(Fingerprint(fingerprint)))
 
 
@@ -90,7 +90,6 @@ def _format_fingerprint(fingerprint: bytes) -> str:
 
 class FingerprintExportCard(Panel):
     """Present one address-free fingerprint export with print/delete actions."""
-
     print_requested  = Signal()
     delete_requested = Signal()
 

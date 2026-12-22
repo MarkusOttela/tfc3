@@ -139,7 +139,7 @@ class TestLocalKeySetupPage(unittest.TestCase):
                 self.backend.cache_newer_pending_local_key_datagram.assert_not_called()
                 self.assert_waiting()
 
-    def test_valid_paste_normalizes_whitespace_clears_clipboard_and_imports_once(self) -> None:
+    def test_valid_paste_strips_whitespace_clears_clipboard_and_imports_once(self) -> None:
         """The local-testing paste path supplies exactly the entered LKPK, then locks accepted chunks."""
         self.start(local_testing=True)
         self.paste(' \n' + self.encoded[:21] + ' ' + self.encoded[21:] + '\t')

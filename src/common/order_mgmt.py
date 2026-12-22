@@ -30,7 +30,7 @@ from src.common.types_custom import IntOrderNo, IntOrderNoPinned
 
 
 class ConversationOrder:
-    """Keep one UID-indexed collection of canonical contact and group positions.
+    """Keep contact and group positions in one collection indexed by UID.
 
     Retain the objects themselves so database fields and runtime order cannot
     disagree. Database stores refresh their own entries after successful writes.

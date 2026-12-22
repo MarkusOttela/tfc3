@@ -19,11 +19,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from src.common.exceptions import SerialInterfaceError
 from src.common.gateway.gateway import Gateway
 from src.common.gateway.serial_interface import SerialInterfaceSettings
-from src.gui.common.serial_interface import (
-    SerialInterfaceDialog,
-    SerialInterfaceMonitor,
-    SerialInterfaceNotification,
-)
+from src.gui.common.serial_interface import SerialInterfaceDialog, SerialInterfaceMonitor, SerialInterfaceNotification
 from src.gui.common.theme.colors import TEXT_CAUTION
 from src.gui.common.theme.dark_theme import apply_dark_theme
 from src.gui.common.widgets.buttons import ActionButton

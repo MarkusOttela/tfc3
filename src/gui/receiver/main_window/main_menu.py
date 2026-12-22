@@ -51,8 +51,8 @@ class ReceiverHamburgerMenu(RoundedMenu):
                                change_password_callback,
                                icon=text_icon('***', point_size=11, y_offset=3))
         self.wipe_item = add_menu_button_action(self, 'Wipe TFC Data', wipe_callback,
-                                               icon=tinted_image_icon(WIPE_ICON_PATH, WHITE),
-                                               style=ButtonStyle.DESTRUCTIVE)
+                                               icon  = tinted_image_icon(WIPE_ICON_PATH, WHITE),
+                                               style = ButtonStyle.DESTRUCTIVE)
         self.aboutToHide.connect(clear_callback)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐

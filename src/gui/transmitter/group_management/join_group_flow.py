@@ -31,7 +31,6 @@ from src.gui.transmitter.group_management.join_group_dialog import JoinGroupDial
 
 class JoinGroupFlow:
     """Bind the embedded workflow host to joining an existing group ID."""
-
     join_existing = True
 
     # ┌───────────────────────────────────────────────────────────────────────────┐

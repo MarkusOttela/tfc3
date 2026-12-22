@@ -26,6 +26,5 @@ from datetime import datetime
 @dataclass(frozen=True, slots=True)
 class MessageRevision:
     """Text and timestamp of an original message or one accepted edit."""
-
     timestamp : datetime
     content   : str

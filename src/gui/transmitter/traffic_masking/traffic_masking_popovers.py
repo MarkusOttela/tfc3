@@ -36,7 +36,6 @@ from src.gui.common.widgets.popover import PopoverArrowEdge, PopoverBase
 
 class TrafficMaskingConfirmationPopover(PopoverBase):
     """Anchored confirmation popover for traffic masking changes."""
-
     ARROW_HEIGHT           = 12
     ARROW_WIDTH            = 22
     ARROW_MARGIN           = 42
@@ -55,9 +54,9 @@ class TrafficMaskingConfirmationPopover(PopoverBase):
                  ) -> None:
         """Create the traffic masking confirmation popover."""
         super().__init__(parent,
-                         title=title,
-                         object_name='trafficMaskingConfirmationPopover',
-                         arrow_tip_x=0)
+                         title       = title,
+                         object_name = 'trafficMaskingConfirmationPopover',
+                         arrow_tip_x = 0)
 
         # Keep the QWidget transparent while PopoverBase paints the rounded
         # bubble and arrow as one continuous surface.
@@ -121,7 +120,6 @@ class TrafficMaskingConfirmationPopover(PopoverBase):
 
 class TrafficMaskedFileConfirmationPopover(PopoverBase):
     """Confirmation popover anchored above the attachment button."""
-
     ARROW_EDGE: PopoverArrowEdge = 'bottom'
 
     ARROW_HEIGHT           = 12
@@ -141,9 +139,9 @@ class TrafficMaskedFileConfirmationPopover(PopoverBase):
                  ) -> None:
         """Create the traffic-masked attachment confirmation."""
         super().__init__(parent,
-                         title='Send file',
-                         object_name='trafficMaskedFileConfirmationPopover',
-                         arrow_tip_x=self.POPOVER_WIDTH - self.ARROW_MARGIN)
+                         title       = 'Send file',
+                         object_name = 'trafficMaskedFileConfirmationPopover',
+                         arrow_tip_x = self.POPOVER_WIDTH - self.ARROW_MARGIN)
 
         # This variant points upward from the attachment button, so reserve its
         # arrow space below the bubble instead of above it.

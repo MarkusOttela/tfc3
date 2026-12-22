@@ -116,9 +116,9 @@ def aligned_groups(source: str) -> list[AlignedGroup]:
     tokens = list(generate_tokens(StringIO(source).readline))
     colons = checked_colons(tree, tokens)
 
-    groups : list[AlignedGroup]                                 = []
+    groups : list[AlignedGroup]                                   = []
     latest : dict[tuple[str, int, tuple[int, int]], AlignedGroup] = {}
-    scopes : list[TokenInfo]                                    = []
+    scopes : list[TokenInfo]                                      = []
 
     for token in tokens:
         symbol = token.string

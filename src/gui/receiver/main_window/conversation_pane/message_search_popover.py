@@ -31,7 +31,6 @@ from src.gui.receiver.backend_and_state.display_models import MessageDisplay
 
 class ReceiverMessageSearchPopover(PopoverBase):
     """Show matching sent and received messages for a Transmitter search."""
-
     message_selected = Signal(object)
 
     POPOVER_WIDTH   = 560
@@ -102,7 +101,7 @@ class ReceiverMessageSearchPopover(PopoverBase):
         layout.addWidget(empty_label)
 
     def select_message(self, item: QListWidgetItem) -> None:
-        """Emit the selected canonical Receiver message for an exact transcript jump."""
+        """Send the selected message so the transcript can jump to it."""
         self.message_selected.emit(item.data(Qt.ItemDataRole.UserRole))
 
     def prune_expired_messages(self, now: int) -> None:

@@ -28,10 +28,10 @@ from tests.unittests.datagrams.helpers import ALICE, TIMESTAMP, unchecked, WORK
 
 
 class TestDatagramRelayClearPublicKeyInput(unittest.TestCase):
-    """Test raw identities, encoding normalization, framing, and validation."""
+    """Test raw identities, encoding markers, framing, and validation."""
 
     def test_supported_encodings_serialize_and_parse_as_enum_members(self) -> None:
-        """Normalize enum and raw markers while retaining both raw public keys."""
+        """Accept enum and byte markers and preserve both raw public keys."""
         cases = (
             (PublicKeyEncoding.BASE32, PublicKeyEncoding.BASE32),
             (b'\x58', PublicKeyEncoding.BASE58),

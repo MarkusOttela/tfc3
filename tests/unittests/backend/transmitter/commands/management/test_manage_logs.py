@@ -135,21 +135,21 @@ class TestLogAccess(unittest.TestCase):
     @patch.object(MessageLogBackend, '_access_local_message_log',
                   side_effect=RuntimeError("No logged messages for contact 'Alice'."))
     def test_empty_export_returns_explicit_absence(self, access_local: Mock, queue_command: Mock) -> None:
-        """Translate only the canonical empty-history error into a GUI result."""
+        """Translate only the expected empty-history error into a GUI result."""
         result = self.backend.access_message_log('Alice', 10, True)
         self.assertEqual(result.message, 'No message logs were found.')
         self.assertFalse(result.messages_found)
 
     @patch('src.backend.transmitter.commands.management.manage_logs.queue_command')
     @patch.object(MessageLogBackend, '_access_local_message_log', side_effect=RuntimeError('database corrupt'))
-    def test_export_propagates_unrelated_log_failures(self, access_local: Mock, queue_command: Mock) -> None:
+    def test_export_raises_other_log_errors(self, access_local: Mock, queue_command: Mock) -> None:
         """Do not disguise storage failures as an empty conversation."""
         with self.assertRaisesRegex(RuntimeError, 'database corrupt'):
             self.backend.access_message_log('Alice', 10, True)
 
 
 class TestMessageSearch(unittest.TestCase):
-    """Protect full-query commands and canonical conversation selection."""
+    """Check full-query commands and selection of the matching conversation."""
 
     @patch('src.backend.transmitter.commands.management.manage_logs.queue_command')
     def test_active_contact_and_group_queue_exact_query_and_history_flag(self, queue_command: Mock) -> None:
@@ -180,7 +180,7 @@ class TestMessageSearch(unittest.TestCase):
         backend.matches = False
 
         def select_recipient(recipient: str) -> None:
-            """Apply the canonical target selection at the recipient-selection boundary."""
+            """Apply the target selection through the recipient selector."""
             self.assertEqual(recipient, 'Cypherpunks')
             queue_command.assert_not_called()
             backend.window.message_log_selection = selection
@@ -194,7 +194,7 @@ class TestMessageSearch(unittest.TestCase):
 
     @patch('src.backend.transmitter.commands.management.manage_logs.queue_command')
     def test_failed_selection_never_queues_a_search_for_the_previous_conversation(self, queue_command: Mock) -> None:
-        """Propagate recipient-selection failure without sending a misdirected search."""
+        """Raise the selection error before queuing a search."""
         backend = Backend(MessageLogSelection.for_contact(create_contact()))
         backend.matches = False
         error = RuntimeError('Unknown conversation.')

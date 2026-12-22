@@ -35,7 +35,6 @@ from src.gui.receiver.common import CONTACT_OFFLINE_COLOR, CONTACT_ONLINE_COLOR
 
 class PassiveListWidget(QListWidget):
     """List widget that shows programmatic selection but ignores user selection."""
-
     managed_notice_requested = Signal(object, QPoint)
 
     def __init__(self) -> None:
@@ -91,7 +90,6 @@ class ReceiverConversationList(PassiveListWidget):
 
 class ReceiverProfileListDelegate(QStyledItemDelegate):
     """Render Receiver navigation rows like the Transmitter's two-line rows."""
-
     TITLE_ROLE  = Qt.ItemDataRole.UserRole + 1
     META_ROLE   = Qt.ItemDataRole.UserRole + 2
     STATUS_ROLE = Qt.ItemDataRole.UserRole + 3
@@ -135,10 +133,10 @@ class ReceiverProfileListDelegate(QStyledItemDelegate):
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         accent, _accent_highlight, accent_muted = accent_palette(self._accent_color)
-        background = (accent if selected and hovered
-                      else accent_muted if selected
-                      else BUTTON_CARD if hovered
-                      else BUTTON_CANVAS)
+        if selected:
+            background = accent      if hovered else accent_muted
+        else:
+            background = BUTTON_CARD if hovered else BUTTON_CANVAS
 
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(background))

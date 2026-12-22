@@ -86,7 +86,7 @@ class TestLKPKHash(unittest.TestCase):
         self.assertTrue( lkpk_hash != LKPK_HASH_BYTES)
 
     def test_hash_matches_wrapped_bytes_and_supports_hash_collections(self) -> None:
-        """Preserve the equality/hash invariant for dictionary and set membership."""
+        """Check that equal wrappers hash alike and match in dictionaries and sets."""
         lkpk_hash      = LKPKHash(LKPK_HASH_BYTES)
         equal_hash     = LKPKHash(LKPK_HASH_BYTES)
         different_hash = LKPKHash(OTHER_HASH_BYTES)

@@ -36,7 +36,7 @@ from src.gui.transmitter.application_shell.window_shell import TransmitterWindow
 
 def run_transmitter_program() -> int:
     """Run the Transmitter Program GUI."""
-    # Establish profile-specific paths and process semantics before creating Qt state.
+    # Parse launch arguments, set the working directory, and configure multiprocessing before starting Qt.
     launch_arguments = process_arguments_tcb(ProgramID.TX)
     setup_working_dir(launch_arguments.local_test_profile)
     configure_multiprocessing_start_method()

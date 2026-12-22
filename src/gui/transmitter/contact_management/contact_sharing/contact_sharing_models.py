@@ -29,7 +29,6 @@ from dataclasses import dataclass
 @dataclass(frozen=True, slots=True)
 class ContactShareTarget:
     """Selectable local recipient target for sharing a contact card."""
-
     selector            : str
     title               : str
     meta                : str

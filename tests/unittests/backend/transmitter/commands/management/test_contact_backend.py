@@ -31,10 +31,7 @@ from unittest.mock import Mock, patch
 
 from src.backend.transmitter.commands.management.contact_backend import ContactManagementBackend, resolve_contact_selector
 from src.backend.transmitter.commands.profile_contact import serialize_profile_contact_identity
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.entities.confirm_code import ConfirmationCode, ConfirmationCodeMigration
 from src.common.entities.contact import Contact
@@ -354,7 +351,7 @@ class TestContactChanges(unittest.TestCase):
                                                                  validate_nick : Mock,
                                                                  queue_command : Mock,
                                                                  ) -> None:
-        """Propagate save failures while retaining the old timer on both endpoints."""
+        """Keep the old timer on both endpoints and raise the save error."""
         self.alice.self_destruct_msg_timer = IntSelfDestructMsgTimer(600)
         for error in (OSError('disk full'), ValidationError('invalid contact record')):
             with self.subTest(error=type(error).__name__):
@@ -556,7 +553,7 @@ class TestContactChanges(unittest.TestCase):
                     previous_stores = self.backend.contact_list.stores
 
                     def observe_delivery(*_args: object) -> None:
-                        """Require canonical values and persistence before Receiver delivery."""
+                        """Check the stored values before Receiver delivery."""
                         self.assertEqual(self.backend.contact_list.stores, previous_stores + 1)
                         for contact in (self.alice, other):
                             self.assertEqual(getattr(contact, attribute), enabled)
@@ -618,7 +615,7 @@ class TestContactBlocking(unittest.TestCase):
     """Test persisted contact blocking and its Receiver and Relay boundaries."""
 
     def setUp(self) -> None:
-        """Create canonical contact state and isolate outgoing command queues."""
+        """Populate the contact store and isolate outgoing command queues."""
         self.contact = create_contact()
         self.other   = create_contact(profile_name='Family')
         self.backend = Backend(self.contact, self.other)
@@ -665,7 +662,7 @@ class TestContactBlocking(unittest.TestCase):
                     self.assertFalse(self.other.is_blocked)
 
     def test_repeated_state_returns_current_display_without_writes_or_delivery(self) -> None:
-        """Keep repeated requests idempotent while refreshing the selected contact."""
+        """Refresh the selected contact even when its blocking state stays the same."""
         for is_blocked in (False, True):
             with self.subTest(is_blocked=is_blocked):
                 self.contact.is_blocked = BoolContactIsBlocked(is_blocked)
@@ -1097,7 +1094,7 @@ class TestContactLogMigration(unittest.TestCase):
         self.assertEqual(self.backend.queues.log_writer_mgmt.get_nowait(), (LogWriterMgmt.RELEASE_WAIT,))
         self.assertTrue(self.backend.queues.log_writer_mgmt.empty())
 
-    def test_log_open_and_rewrite_failures_resume_writer_and_propagate_error(self) -> None:
+    def test_log_writer_resumes_before_open_or_rewrite_error_is_raised(self) -> None:
         """Resume the halted writer even when preserving the contact log fails."""
         writer = Mock(spec=Process)
         writer.name = 'log_writer'

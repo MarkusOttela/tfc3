@@ -455,12 +455,14 @@ def dispatch_receiver_packet(queues         : 'RxQueue',
                         DatagramHeader.CLASSIFY_FILE_CANCEL,
                         DatagramHeader.CLASSIFY_FILE_FRAGMENT):
             classify_datagram: DatagramClassifyCommit | DatagramClassifyFileCancel | DatagramClassifyFileFragment
+
             if header == DatagramHeader.CLASSIFY_COMMIT:
                 classify_datagram = DatagramClassifyCommit.from_rep_rxp_bytes(ts, payload)
             elif header == DatagramHeader.CLASSIFY_FILE_CANCEL:
                 classify_datagram = DatagramClassifyFileCancel.from_rep_rxp_bytes(ts, payload)
             else:
                 classify_datagram = DatagramClassifyFileFragment.from_rep_rxp_bytes(ts, payload)
+
             queues.datagram_classify_files.put_nowait(classify_datagram)
             return ts, header, payload, classify_datagram
 
@@ -473,6 +475,7 @@ def dispatch_receiver_packet(queues         : 'RxQueue',
             file_datagram    = cache_file_fragment(fragment_cache, file_fragment_datagram)
             progress_current = (file_fragment_datagram.packet_total if file_datagram is not None
                                 else len(fragment_cache.get(file_fragment_cache_key(file_fragment_datagram), [])))
+
             # Progress is advisory; a paused GUI must not stop file reception.
             try:
                 queues.receiver_file_reception_progress.put_nowait((file_fragment_datagram, progress_current))

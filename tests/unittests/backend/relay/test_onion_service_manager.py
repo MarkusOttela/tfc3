@@ -109,7 +109,7 @@ class TestMultiOnionServiceManager(unittest.TestCase):
                  self.assertRaisesRegex(ValidationError, f'Unknown Onion Service U:{address[:5]}'):
                 operation(address)
 
-    def test_publication_uses_exact_key_and_is_idempotent_while_online(self) -> None:
+    def test_publication_uses_exact_key_and_reuses_the_online_service(self) -> None:
         """Publish with the configured port/key and avoid duplicate Tor services."""
         address = self.manager.register(self.alice)
         self.controller.create_ephemeral_hidden_service.return_value = SimpleNamespace(service_id=address)
@@ -149,7 +149,7 @@ class TestMultiOnionServiceManager(unittest.TestCase):
         self.assertEqual(self.manager.status(address).state, OnionServiceState.FAILED)
 
     def test_offline_transitions_only_advance_generation_when_state_changes(self) -> None:
-        """Count one publication and one removal while making repeated stops idempotent."""
+        """Advance the generation once per state change, even after repeated stops."""
         address = self.manager.register(self.alice)
         self.controller.create_ephemeral_hidden_service.return_value = SimpleNamespace(service_id=address)
 
@@ -277,7 +277,7 @@ class TestMultiOnionServiceManager(unittest.TestCase):
         self.assertEqual(self.manager.prepare_reconnect(), ())
 
     def test_closed_control_socket_during_removal_is_tolerated(self) -> None:
-        """Treat an already-closed Tor socket as an idempotent service removal."""
+        """Mark the service offline when the Tor control socket has already closed."""
         address = self.manager.register(self.alice)
         self.controller.create_ephemeral_hidden_service.return_value = SimpleNamespace(service_id=address)
         self.manager.bring_online(address)

@@ -31,7 +31,6 @@ from src.gui.transmitter.group_management.group_form_dialog import GroupFormDial
 
 class CreateGroupFlow:
     """Bind the embedded workflow host to local group creation."""
-
     join_existing = False
 
     # ┌───────────────────────────────────────────────────────────────────────────┐

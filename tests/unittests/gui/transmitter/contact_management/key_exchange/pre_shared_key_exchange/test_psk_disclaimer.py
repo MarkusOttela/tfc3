@@ -35,7 +35,6 @@ from PySide6.QtWidgets import QApplication, QWidget
 from src.gui.transmitter.contact_management.key_exchange.pre_shared_key_exchange.psk_disclaimer import PSKDisclaimerDialog
 
 
-# noinspection PyProtectedMember
 class TestPSKDisclaimerDialog(unittest.TestCase):
     """Require readable warning text before requesting the owning PSK setup workflow."""
 
@@ -92,7 +91,7 @@ class TestPSKDisclaimerDialog(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_accept_and_escape_request_only_their_owner_transition_without_finishing(self) -> None:
-        """Proceed and Go Back are semantic workflow requests; this embedded view does not accept or close itself."""
+        """Proceed and Go Back ask the parent to change steps while this view stays open."""
         dialog = self.create_dialog(self.warning_path)
         proceeded, back, finished = (QSignalSpy(signal) for signal in
                                     (dialog.proceed_requested, dialog.go_back_requested, dialog.finished))

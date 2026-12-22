@@ -236,7 +236,7 @@ class PSKImportPasswordPopover(PopoverBase):
                    message : str,
                    color   : str = TEXT_MUTED,
                    ) -> None:
-        """Set import status text and semantic theme color."""
+        """Show import status text in the requested theme color."""
         self._status.setStyleSheet(status_label_qss(color))
         self._status.setText(message)
 

@@ -55,7 +55,7 @@ class TestSettingsCancelPopover(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_preview_preserves_literal_names_and_value_pairs(self) -> None:
-        """Show each canonical comparison without interpreting markup."""
+        """Show each settings comparison as plain text."""
         changes = (SettingChangePreview('<b>Logging</b>', 'Off', '<i>On</i>'),
                    SettingChangePreview('Serial error correction', '5', 'invalid'))
         popover = SettingsCancelPopover(self.owner, changes, ACCENT)

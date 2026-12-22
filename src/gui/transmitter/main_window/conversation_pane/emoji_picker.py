@@ -542,8 +542,10 @@ class FavoritesGrid(QWidget):
 
         item = grid.itemAt(index + 2)
         assert item is not None
+
         button = item.widget()
         assert button is not None
+
         x = button.x() - 2 if self._drop_index < count else button.geometry().right() + 2
 
         painter = QPainter(self)
@@ -851,6 +853,7 @@ class EmojiPicker(RoundedMenu):
             row += 1
             if key == Qt.Key.Key_Right:
                 column = 0
+
         button = rows[row][min(column, len(rows[row]) - 1)]
         self._select_emoji(button)
         self.emoji_scroll.ensureWidgetVisible(button)
@@ -865,6 +868,7 @@ class EmojiPicker(RoundedMenu):
         if popup is not self and variant_button is None:
             return False
         key = event.key()
+
         # QMenu treats a bare Alt as menu navigation, including the Alt in Alt+Enter.
         if key == Qt.Key.Key_Alt:
             return True

@@ -195,7 +195,7 @@ def exercise_selected_faults(journey : 'RedundantSerialJourney',
 
 
 # noinspection PyProtectedMember
-def exercise_simulator_lifecycle(journey: 'RedundantSerialJourney') -> None:
+def check_simulator_settings_after_diode_changes(journey: 'RedundantSerialJourney') -> None:
     """Keep independent lane settings across selection, cancellation, disabling, removal, and re-addition."""
     path   = Path(DIODE_SETTINGS_FILE_NAME)
     before = path.read_bytes() if path.exists() else None

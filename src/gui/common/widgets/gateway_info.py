@@ -35,7 +35,6 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class InfoLine:
     """One row in a program information dialog."""
-
     label : str
     value : str
 
@@ -43,7 +42,6 @@ class InfoLine:
 @dataclass(frozen=True, slots=True)
 class InfoNotice:
     """Colored footer notice in a program information dialog."""
-
     text  : str
     color : str
 

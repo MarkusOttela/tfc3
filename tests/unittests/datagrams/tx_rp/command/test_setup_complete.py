@@ -23,10 +23,7 @@ import unittest
 
 from src.common.exceptions import ValidationError
 from src.common.statics import DatagramHeader, RelayCommand
-from src.datagrams.tx_rp.command.setup_complete import (
-    DatagramRelaySetupComplete,
-    DatagramRelaySetupConfirmation,
-)
+from src.datagrams.tx_rp.command.setup_complete import DatagramRelaySetupComplete, DatagramRelaySetupConfirmation
 from tests.unittests.datagrams.helpers import TIMESTAMP, unchecked
 
 

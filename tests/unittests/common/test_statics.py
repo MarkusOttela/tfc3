@@ -57,7 +57,7 @@ class TestProtocolRelationships(unittest.TestCase):
     """Keep related constants compatible across protocol consumers."""
 
     def test_contact_and_group_log_selectors_have_different_lengths(self) -> None:
-        """Log normalization distinguishes raw keys and group IDs by length, also within a profile."""
+        """Distinguish raw keys and group IDs by length, including profile-scoped forms."""
         self.assertNotEqual(FieldLength.GROUP_ID, CryptoVarLength.ONION_SERVICE_PUBLIC_KEY)
 
     def test_group_management_headers_fit_the_datagram_framing_field(self) -> None:

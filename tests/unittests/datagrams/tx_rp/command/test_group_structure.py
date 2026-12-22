@@ -122,8 +122,8 @@ class TestDatagramRelayGroupStructure(unittest.TestCase):
                 TIMESTAMP, bytes(32) + GroupID(b'grp!').raw_bytes)
 
     def test_parser_translates_invalid_member_address(self) -> None:
-        """Normalize malformed member accounts at the group command boundary."""
+        """Report malformed member accounts as group-command errors."""
         payload = WORK.public_bytes_raw + GroupID(b'addr').raw_bytes + b'a' * FieldLength.ONION_ADDRESS
 
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayGroupStructure.from_txp_rep_bytes(TIMESTAMP, payload)

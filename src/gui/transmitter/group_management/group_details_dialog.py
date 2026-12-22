@@ -38,7 +38,6 @@ from src.gui.transmitter.statics import NICK_MAX_LENGTH
 
 class GroupDetailDialog(PopoverBase):
     """Popover for editing or removing an existing group."""
-
     remove_requested = Signal(str)
     save_requested   = Signal()
 
@@ -64,9 +63,8 @@ class GroupDetailDialog(PopoverBase):
                  accent_color : str = ACCENT,
                  ) -> None:
         """Create the group-management popover."""
-        super().__init__(parent,
-                         title='Group Details',
-                         object_name='groupDetailsPopover')
+        super().__init__(parent, title='Group Details', object_name='groupDetailsPopover')
+
         self._backend            : TransmitterBackend = backend
         self._group              : GroupDisplay       = group
         self._selected_addresses : set[str]           = set(group.member_addresses)
@@ -241,11 +239,11 @@ class GroupDetailDialog(PopoverBase):
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(4)
 
-        # Retain canonical address-to-nickname labels for authentication previews.
+        # Keep the nickname for each address so authentication previews can show it.
         contacts = self._backend.list_contacts()
         self._contact_names_by_address = {contact.address: contact.nick for contact in contacts}
 
-        # Restore current membership while wiring each card to the selection set.
+        # Preselect current members and connect each card to the selection handler.
         for contact in contacts:
             card = GroupMemberCard(contact,
                                    selected     =contact.address in self._selected_addresses,
@@ -325,13 +323,13 @@ class GroupDetailDialog(PopoverBase):
         changes: list[SettingChangePreview] = []
 
         # Describe a changed local name before membership and preference changes.
-        normalized_name = self._name.text().strip()
-        if normalized_name != self._group.name:
+        trimmed_name = self._name.text().strip()
+        if trimmed_name != self._group.name:
             changes.append(SettingChangePreview(name     = 'Group name',
                                                 previous = self._group.name,
-                                                new      = normalized_name))
+                                                new      = trimmed_name))
 
-        # Summarize added and removed addresses with their canonical contact names.
+        # Show the saved contact names for added and removed addresses.
         original_members = set(self._group.member_addresses)
         additions = self._selected_addresses - original_members
         if additions:

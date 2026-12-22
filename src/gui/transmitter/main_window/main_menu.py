@@ -55,28 +55,23 @@ class HamburgerMenu(RoundedMenu):
         super().__init__(parent)
 
         # Place configuration, key-management, and help destinations first.
-        self.settings_item      = add_menu_button_action(self, 'Settings', settings_callback, icon=text_icon('⚙'))
-        self.onion_service_item = add_menu_button_action(self, 'Relay Setup', onion_service_callback,
-                                                        icon=onion_menu_icon())
-        self.new_local_key_item = add_menu_button_action(self, 'New Local Key', new_local_key_callback,
-                                                        icon=key_icon())
-        self.keyboard_item = add_menu_button_action(self, 'On-Screen Keyboard', keyboard_callback, icon=text_icon('⌨'))
-        self.change_master_password_item = add_menu_button_action(
-            self, 'Change Master Password', change_master_password_callback,
-            icon=text_icon('***', point_size=11, y_offset=3))
-        self.help_item = add_menu_button_action(self, 'Help', help_callback, icon=help_cutout_icon())
+        self.settings_item               = add_menu_button_action(self, 'Settings',               settings_callback,               icon=text_icon('⚙'))
+        self.onion_service_item          = add_menu_button_action(self, 'Relay Setup',            onion_service_callback,          icon=onion_menu_icon())
+        self.new_local_key_item          = add_menu_button_action(self, 'New Local Key',          new_local_key_callback,          icon=key_icon())
+        self.keyboard_item               = add_menu_button_action(self, 'On-Screen Keyboard',     keyboard_callback,               icon=text_icon('⌨'))
+        self.change_master_password_item = add_menu_button_action(self, 'Change Master Password', change_master_password_callback, icon=text_icon('***', point_size=11, y_offset=3))
+        self.help_item                   = add_menu_button_action(self, 'Help',                   help_callback,                   icon=help_cutout_icon())
+        self.classify_item               = add_menu_button_action(self, 'Classify',               classify_callback,               icon=text_icon('↙'))
 
-        self.classify_item = add_menu_button_action(self, 'Classify', classify_callback, icon=text_icon('↙'))
         self.classify_item.setProperty('variant', 'caution')
-        self.declassify_item = add_menu_button_action(self, 'Declassify', declassify_callback,
-                                                     icon=text_icon('↗'), style=ButtonStyle.DESTRUCTIVE)
 
+        self.declassify_item  = add_menu_button_action(self, 'Declassify',  declassify_callback,  icon=text_icon('↗'), style=ButtonStyle.DESTRUCTIVE)
         self.passthrough_item = add_menu_button_action(self, 'Passthrough', passthrough_callback, icon=text_icon('→'))
 
         # Keep the irreversible wipe action last.
         self.wipe_item = add_menu_button_action(self, 'Wipe TFC Data', wipe_callback,
-                                               icon=tinted_image_icon(WIPE_ICON_PATH, WHITE),
-                                               style=ButtonStyle.DESTRUCTIVE)
+                                               icon  = tinted_image_icon(WIPE_ICON_PATH, WHITE),
+                                               style = ButtonStyle.DESTRUCTIVE)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                  GUI interaction / state transitions                      │

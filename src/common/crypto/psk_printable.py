@@ -39,16 +39,16 @@ def encode_printable_psk(psk_data: bytes) -> str:
 
 def decode_printable_psk(encoded_psk: str) -> bytes:
     """Return printable PSK payload after Base32 and checksum validation."""
-    normalized_psk = normalize_printable_psk(encoded_psk)
-    padding = '=' * ((8 - len(normalized_psk) % 8) % 8)
+    psk_text = clean_printed_psk_text(encoded_psk)
+    padding  = '=' * ((8 - len(psk_text) % 8) % 8)
 
     try:
-        checked_data = base64.b32decode(normalized_psk + padding, casefold=True)
+        checked_data = base64.b32decode(psk_text + padding, casefold=True)
     except (binascii.Error, ValueError) as exc:
         raise ValueError('Invalid printed PSK encoding.') from exc
 
     # Base32 decoding ignores unused tail bits; reject alternate spellings of the same bytes.
-    if base64.b32encode(checked_data).decode().rstrip('=') != normalized_psk:
+    if base64.b32encode(checked_data).decode().rstrip('=') != psk_text:
         raise ValueError('Invalid printed PSK encoding.')
 
     if len(checked_data) <= PRINTABLE_PSK_CHECKSUM_SIZE:
@@ -64,13 +64,13 @@ def decode_printable_psk(encoded_psk: str) -> bytes:
     return psk_data
 
 
-def normalize_printable_psk(encoded_psk: str) -> str:
+def clean_printed_psk_text(encoded_psk: str) -> str:
     """Return uppercase printed PSK text without grouping whitespace."""
-    normalized = ''.join(char.upper() for char in encoded_psk if not char.isspace() and char != '-')
-    if any(char not in PRINTABLE_PSK_ALPHABET for char in normalized):
+    psk_text = ''.join(char.upper() for char in encoded_psk if not char.isspace() and char != '-')
+    if any(char not in PRINTABLE_PSK_ALPHABET for char in psk_text):
         raise ValueError('Printed PSK contains invalid Base32 characters.')
 
-    return normalized
+    return psk_text
 
 
 def printable_psk_encoded_length(data_length: int) -> int:

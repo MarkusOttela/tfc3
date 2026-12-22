@@ -52,8 +52,10 @@ class TestGeneratedMasterPassword(unittest.TestCase):
     """Register fresh Transmitter and Receiver accounts with generated passwords."""
 
     def test_accepting_a_new_generated_password_creates_an_address_i_can_reopen(self) -> None:
-        """Cancel and regenerate, then reopen after deriving keys with real Argon2 costs."""
-        session = self.enterContext(FunctionalitySession((User.Alice,), initial_setup=True, real_argon2=True))
+        """Cancel, regenerate, and reopen using Argon2 at its minimum cost."""
+        session = self.enterContext(FunctionalitySession((User.Alice,),
+                                                         initial_setup         = True,
+                                                         minimum_argon2_memory = True))
         run_action(session, User.Alice, 'register_with_generated_password')
         session.restart()
 

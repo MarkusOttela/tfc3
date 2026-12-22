@@ -34,12 +34,7 @@ import requests
 from requests.models import Response
 
 from src.backend.relay.client.get_files import check_for_files, load_bounded_response_bytes
-from src.backend.relay.delivery_receipt import (
-    DELIVERY_OVERHEAD,
-    DELIVERY_TIMEOUT,
-    FIRST_DELETE_TOKEN,
-    verify_delivery_response,
-)
+from src.backend.relay.delivery_receipt import DELIVERY_OVERHEAD, DELIVERY_TIMEOUT, FIRST_DELETE_TOKEN, verify_delivery_response
 from src.common.crypto.algorithms.blake2b import blake2b
 from src.common.exceptions import SoftError, ValidationError
 from src.common.queues import RelayQueue

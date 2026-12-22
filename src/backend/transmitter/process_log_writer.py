@@ -206,8 +206,8 @@ def process_log_packet(queues          : 'TxQueue',
                                contact_pub_key,
                                message_log,
                                Origin.USER,
-                               timestamp_bytes=timestamp,
-                               delete_at=delete_at)
+                               timestamp_bytes = timestamp,
+                               delete_at       = delete_at)
 
     return traffic_masking, logfile_masking, log_this_packet
 

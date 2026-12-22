@@ -23,7 +23,7 @@ INSTALL_LAUNCHERS_SUBDIR="${INSTALL_SUBDIR}/launchers"
 URL_REPOSITORY="http://192.168.1.8:5002/maqp/tfc.git"
 URL_WIKI_BUNDLE="${URL_REPOSITORY%.git}.wiki.git/wiki-bundle.tar"
 # Public-key digest for the deliberately insecure LAN wiki fixture.
-WIKI_KEY_DIGEST='cce6629c7d4499fbbd2c1098ee2e88a639632d00242723acb639dfa4b4cc3a69a9bd7220a675832158a4dea80ffe78ddfd527632fce6ef3a758fedaf57150682'
+WIKI_KEY_DIGEST='0c5b248c91d2a74354eb6b42018a299e8c9fcfbd4098627e5070b8d3cbb48aab9dc559eb9c1d081db2ef0d75afce6331ad90de3b11bbd3933276131c94b0c480'
 UNATTENDED=false
 TCB_ROLE=''
 
@@ -54,7 +54,7 @@ UV_BIN=''
 # │ TFC source files │
 # └──────────────────┘
 PINNED_HASHES_FILE="${INSTALL_SUBDIR}/pinned_hashes.txt"
-PINNED_HASHES_DIGEST='b5d1aa1037608b3f3de08240c8c4282173dc549de7e6a40e84f84740434afc926699b210c8bc01c0ccf967d3ab70eac42f1bf228dd3a01f39070316d4b3c14fe'
+PINNED_HASHES_DIGEST='e7f546275da5627b41f5d53574c7501f4d2dcf0ce40f358420dd5e23d21c4a2dc5a23ac957c8901acb68eafb5cee446dae9b4e1c1b21c5d1f21854096dbb90f3'
 declare -A tfc_file_hashes
 pinned_hashes_loaded=false
 
@@ -434,14 +434,14 @@ function render_installed_wiki {
 # │                           Package manager utils                           │
 # └───────────────────────────────────────────────────────────────────────────┘
 
-function get_distribution_id {
-    # Read the distribution's own ID, even when it also declares parent distributions.
+function get_os_release_field {
+    local field="$1"
     local release_file='/etc/os-release'
     if [[ ! -r "${release_file}" ]]; then
         release_file='/usr/lib/os-release'
     fi
     if [[ -r "${release_file}" ]]; then
-        sed -nE "s/^ID=['\"]?([a-z0-9._-]+)['\"]?$/\1/p" "${release_file}" | tail -n 1
+        sed -nE "s/^${field}=['\"]?([a-z0-9._-]+)['\"]?$/\1/p" "${release_file}" | tail -n 1
     fi
 }
 
@@ -621,10 +621,10 @@ function install_config_arg_error {
     clear
     echo -e "\nUsage: bash install_dev.sh CONFIGURATION [--unattended] [--transmitter|--receiver]\n"
     echo    "Mandatory arguments"
-    echo    "  tcb      Install Transmitter/Receiver Program (Arch Linux, Debian/Ubuntu, Fedora, CentOS)"
-    echo    "  relay    Install Relay Program                (Arch Linux, Debian/Ubuntu, Fedora, CentOS, Tails)"
-    echo    "  local    Install insecure local testing mode  (Arch Linux, Debian/Ubuntu, Fedora, CentOS)"
-    echo -e "  dev      Install development configuration    (Arch Linux, Debian/Ubuntu, Fedora, CentOS)\n"
+    echo    "  tcb      Install Transmitter/Receiver Program (Arch Linux, Debian/Ubuntu, PureOS Dawn, Fedora, CentOS)"
+    echo    "  relay    Install Relay Program                (Arch Linux, Debian/Ubuntu, PureOS Dawn, Fedora, CentOS, Tails)"
+    echo    "  local    Install insecure local testing mode  (Arch Linux, Debian/Ubuntu, PureOS Dawn, Fedora, CentOS)"
+    echo -e "  dev      Install development configuration    (Arch Linux, Debian/Ubuntu, PureOS Dawn, Fedora, CentOS)\n"
     echo    "  qsrc     Install Transmitter Program          (Qubes)"
     echo    "  qdst     Install Receiver Program             (Qubes)"
     echo -e "  qnet     Install Relay Program                (Qubes)\n"
@@ -634,7 +634,7 @@ function install_config_arg_error {
 }
 
 function unsupported_system_error {
-    exit_with_message "Unsupported system. Supported systems: Arch Linux, Debian/Ubuntu, Fedora, and CentOS."
+    exit_with_message 'Unsupported system. Supported systems are Arch Linux, Debian/Ubuntu, PureOS Dawn, Fedora, and CentOS.'
 }
 
 function select_tcb_computer_role {
@@ -728,7 +728,7 @@ function ensure_pacman_bootstrap_packages {
 
 function ensure_dnf_bootstrap_packages {
     # Ensure Tor bootstrap tools are installed for dnf.
-    if [[ "$(get_distribution_id)" == centos ]] && ! rpm -q epel-release >/dev/null 2>&1; then
+    if [[ "$(get_os_release_field ID)" == centos ]] && ! rpm -q epel-release >/dev/null 2>&1; then
         sudo dnf -y install epel-release
     fi
 
@@ -1046,6 +1046,7 @@ function remove_unused_files {
     $1 rm -f  /opt/install.sh
     $1 rm -f  /opt/install.sh.asc
     $1 rm -f  /opt/pubkey.asc
+    $1 rm -f  /opt/pubkey.gpg
 }
 
 
@@ -1539,6 +1540,7 @@ function install_tfc_configuration_developer {
     sudo rm -f "/opt/install.sh"
     sudo rm -f "/opt/install.sh.asc"
     sudo rm -f "/opt/pubkey.asc"
+    sudo rm -f "/opt/pubkey.gpg"
 
     add_serial_permissions
 
@@ -1665,8 +1667,8 @@ if [[ "${INSTALL_CONFIGURATION}" == "test" ]]; then
     exit 0
 fi
 
-if [[ "$(get_distribution_id)" == pureos ]]; then
-    exit_with_message 'PureOS support is currently paused.'
+if [[ "$(get_os_release_field ID)" == pureos && "$(get_os_release_field VERSION_CODENAME)" != dawn ]]; then
+    exit_with_message 'PureOS support requires the Dawn release.'
 fi
 
 root_check

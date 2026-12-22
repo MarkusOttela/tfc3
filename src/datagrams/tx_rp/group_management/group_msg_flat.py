@@ -26,10 +26,7 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.group_id import GroupID
 from src.common.exceptions import ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength
@@ -128,20 +125,17 @@ class DatagramGroupMessageFlat(DatagramGroupMessage):
 
 class DatagramGroupInvite(DatagramGroupMessageFlat):
     """Announce a group invitation to each profile-scoped recipient."""
-
     GROUP_DATAGRAM_HEADER = DatagramHeader.GROUP_INVITE
     DATAGRAM_TYPE_HR      = DatagramTypeHR.GROUP_INVITE
 
 
 class DatagramGroupJoin(DatagramGroupMessageFlat):
     """Announce a group join to each profile-scoped recipient."""
-
     GROUP_DATAGRAM_HEADER = DatagramHeader.GROUP_JOIN
     DATAGRAM_TYPE_HR      = DatagramTypeHR.GROUP_JOIN
 
 
 class DatagramGroupExit(DatagramGroupMessageFlat):
     """Announce a group exit to each profile-scoped recipient."""
-
     GROUP_DATAGRAM_HEADER = DatagramHeader.GROUP_EXIT_GROUP
     DATAGRAM_TYPE_HR      = DatagramTypeHR.GROUP_EXIT

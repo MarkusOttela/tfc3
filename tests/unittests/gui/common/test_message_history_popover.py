@@ -22,7 +22,7 @@ from src.gui.common.theme.colors import TEXT_CAUTION
 
 
 class TestMessageHistoryPopover(unittest.TestCase):
-    """Observe real notice content and the timer/lifecycle boundary."""
+    """Check notice content and how showing or closing it affects its timer."""
 
     @classmethod
     def setUpClass(cls) -> None:

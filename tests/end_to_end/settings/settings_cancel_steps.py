@@ -36,8 +36,8 @@ EXPECTED_CHANGES = {
 }
 
 
-def check_canonical_settings(window: LocalTestMainWindow, *, changed: bool) -> None:
-    """Check both endpoint owners rather than treating a retained editor as a saved value."""
+def check_saved_settings(window: LocalTestMainWindow, *, changed: bool) -> None:
+    """Check the saved settings on both endpoints."""
     expected = (600, True, False) if changed else (0, False, True)
     for backend in (window.transmitter.backend, window.receiver.backend):
         if backend is None:
@@ -93,7 +93,7 @@ def exercise_settings_cancel(window: LocalTestMainWindow, method: str) -> None:
         raise AssertionError('Unsaved settings coverage requires the open Settings dialog')
     if method in ('check-original', 'check-saved'):
         changed = method == 'check-saved'
-        check_canonical_settings(window, changed=changed)
+        check_saved_settings(window, changed=changed)
         expected = 'nothing' if changed else 'deselect_contact'
         backend = tx.backend
         if backend is None:
@@ -102,7 +102,7 @@ def exercise_settings_cancel(window: LocalTestMainWindow, method: str) -> None:
                 or backend.settings.double_space_action != expected):
             raise AssertionError('Reopened settings displayed an unsaved composer behavior')
         return
-    check_canonical_settings(window, changed=False)
+    check_saved_settings(window, changed=False)
     if method in ('cancel', 'escape', 'unchanged', 'invalid'):
         if method == 'invalid':
             _, control = dialog._controls['serial_error_correction']

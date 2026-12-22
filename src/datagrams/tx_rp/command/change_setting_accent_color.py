@@ -34,18 +34,18 @@ LOWERCASE_HEX_DIGITS = frozenset('0123456789abcdef')
 
 
 def _validate_accent_color(accent_color: str) -> StrAccentColor:
-    """Return one canonical #rrggbb color or reject the boundary value."""
+    """Require a color in lowercase #rrggbb format."""
     if not isinstance(accent_color, str):
         raise ValidationError('Accent color had an invalid type.')
     if (len(accent_color) != ACCENT_COLOR_LENGTH
             or accent_color[0] != '#'
             or any(character not in LOWERCASE_HEX_DIGITS for character in accent_color[1:])):
-        raise ValidationError('Accent color was not canonical #rrggbb.')
+        raise ValidationError('Accent color must use lowercase #rrggbb.')
     return StrAccentColor(accent_color)
 
 
 class DatagramSetAccentColor(DatagramRelayCommand):
-    """Carry one canonical GUI accent color from Transmitter to Relay."""
+    """Send a lowercase #rrggbb accent color from Transmitter to Relay."""
 
     def __init__(self,
                  accent_color : str,
@@ -60,7 +60,7 @@ class DatagramSetAccentColor(DatagramRelayCommand):
 
     @property
     def accent_color(self) -> StrAccentColor:
-        """Return the canonical accent color."""
+        """Return the accent color in lowercase #rrggbb format."""
         return self.__accent_color
 
     def to_txp_rep_bytes(self) -> bytes:

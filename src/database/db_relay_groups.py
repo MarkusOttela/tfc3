@@ -52,7 +52,7 @@ class RelayGroupStructures:
     so contacts cannot consume capacity reserved for Source-authored groups.
 
     The database uses the current JSON layout only. Group IDs, actors, and members
-    must already be canonical, and malformed records are rejected instead of
+    must match their stored formats. Reject records that would need to be
     skipped, coerced, de-duplicated, or otherwise repaired.
     """
 
@@ -338,7 +338,7 @@ class RelayGroupStructures:
 
     @staticmethod
     def _parse_group_id(group_id: str) -> GroupID:
-        """Parse a canonical printable group ID without changing it."""
+        """Parse a group ID in its printable form."""
         if not isinstance(group_id, str):
             raise ValidationError('Relay group ID was not a string.')
 
@@ -348,7 +348,7 @@ class RelayGroupStructures:
             raise ValidationError('Relay group ID was invalid.') from exc
 
         if group_identity.hr_value != group_id:
-            raise ValidationError('Relay group ID was not canonical.')
+            raise ValidationError('Relay group ID did not match its printable format.')
 
         return group_identity
 
@@ -367,7 +367,7 @@ class RelayGroupStructures:
 
     @staticmethod
     def _validate_members(members: RelayGroupMembers) -> None:
-        """Validate a canonical tuple of unique group-member addresses."""
+        """Check that the tuple contains valid, unique group-member addresses."""
         if not isinstance(members, tuple):
             raise ValidationError('Relay group members were not provided as a tuple.')
         if len(members) > SettingLimitsInt.MAX_NUMBER_OF_GROUP_MEMBERS_MAX:

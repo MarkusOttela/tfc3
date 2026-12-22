@@ -24,15 +24,12 @@ import unittest
 from src.common.exceptions import ValidationError
 from src.common.statics import DatagramHeader, RelayCommand, SettingLimitsInt, TFCSettingKey
 from src.common.types_custom import StrSettingValue
-from src.datagrams.tx_rp.command.change_setting import (
-    DatagramRelayChangeSetting,
-    DatagramRelayRuntimeSettings,
-)
+from src.datagrams.tx_rp.command.change_setting import DatagramRelayChangeSetting, DatagramRelayRuntimeSettings
 from tests.unittests.datagrams.helpers import TIMESTAMP, unchecked
 
 
 class TestDatagramRelayChangeSetting(unittest.TestCase):
-    """Test persistent setting mappings, canonical values, and accessors."""
+    """Test persistent setting mappings, value formats, and accessors."""
 
     def test_all_settings_use_their_explicit_command_mapping(self) -> None:
         """Preserve each setting discriminator at the unusual parser boundary."""
@@ -63,7 +60,7 @@ class TestDatagramRelayChangeSetting(unittest.TestCase):
                     self.assertEqual(restored.integer_value, decoded)
 
     def test_text_and_boundary_integer_values_are_accepted(self) -> None:
-        """Canonicalize ASCII text and accept every supported numeric boundary."""
+        """Encode ASCII text and accept every supported numeric boundary."""
         cases = (
             (TFCSettingKey.SERIAL_ERROR_CORRECTION, str(SettingLimitsInt.SERIAL_ERROR_CORRECTION_MIN)),
             (TFCSettingKey.SERIAL_ERROR_CORRECTION, str(SettingLimitsInt.SERIAL_ERROR_CORRECTION_MAX)),
@@ -96,15 +93,15 @@ class TestDatagramRelayChangeSetting(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'invalid timestamp'):
             DatagramRelayChangeSetting(TFCSettingKey.SERIAL_BAUDRATE, b'9600', unchecked(0))
 
-    def test_boolean_settings_reject_noncanonical_values(self) -> None:
+    def test_boolean_settings_reject_values_other_than_zero_and_one(self) -> None:
         """Accept only binary zero and one, excluding textual lookalikes."""
         for value in (b'\x02', b'0', b'1', b'true', b'false', '0', '1'):
             with self.subTest(value=value):
                 with self.assertRaises(ValidationError):
                     DatagramRelayChangeSetting(TFCSettingKey.ALLOW_CONTACT_REQUESTS, unchecked(value))
 
-    def test_integer_settings_reject_noncanonical_and_out_of_range_values(self) -> None:
-        """Reject unsupported numbers and noncanonical decimal ASCII."""
+    def test_integer_settings_reject_bad_decimal_format_and_out_of_range_values(self) -> None:
+        """Reject out-of-range integers and alternate decimal ASCII spellings."""
         cases = (
             (TFCSettingKey.SERIAL_ERROR_CORRECTION, b'0'),
             (TFCSettingKey.SERIAL_ERROR_CORRECTION, b'128'),
@@ -191,13 +188,13 @@ class TestDatagramRelayRuntimeSettings(unittest.TestCase):
             with self.subTest(count=count):
                 self.assertEqual(DatagramRelayRuntimeSettings(True, False, count).autoreplay_times, count)
 
-    def test_parser_rejects_wrong_lengths_and_each_noncanonical_boolean(self) -> None:
-        """Require three bytes and canonical zero-or-one values at all boolean positions."""
+    def test_parser_rejects_wrong_lengths_and_invalid_boolean_bytes(self) -> None:
+        """Require three bytes and allow only 0 or 1 at each boolean position."""
         for payload in (b'', b'\x00\x01', b'\x00\x01\x01\x00', b'\x00\x01\x01\x00x'):
             with self.subTest(length=len(payload)):
                 with self.assertRaisesRegex(ValidationError, 'relay_runtime_settings'):
                     DatagramRelayRuntimeSettings.from_txp_rep_bytes(TIMESTAMP, payload)
         for payload in (b'\x02\x01\x01', b'\x00\x02\x01'):
             with self.subTest(payload=payload):
-                with self.assertRaisesRegex(ValidationError, 'non-canonical boolean'):
+                with self.assertRaisesRegex(ValidationError, 'requires boolean bytes of 0x00 or 0x01'):
                     DatagramRelayRuntimeSettings.from_txp_rep_bytes(TIMESTAMP, payload)

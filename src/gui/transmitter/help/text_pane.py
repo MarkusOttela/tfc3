@@ -162,7 +162,7 @@ class TextPane(QTextBrowser):
                   ) -> str:
         """Render an article and jump to its heading fragment when one is supplied."""
         url  = QUrl(relative_path)
-        page = self._help_files.normalized_page(url.path())
+        page = self._help_files.relative_page_path(url.path())
         try:
             path = self._help_files.resolve_path(page)
         except ValueError:
@@ -586,7 +586,7 @@ class TextPane(QTextBrowser):
             return False
 
         # Resolve and validate the target before exposing it as overlay navigation.
-        page = self._help_files.normalized_page(relative_path)
+        page = self._help_files.relative_page_path(relative_path)
         try:
             path = self._help_files.resolve_path(page)
         except ValueError:

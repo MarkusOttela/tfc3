@@ -83,7 +83,7 @@ class TestReceiverPrintedPSKImportView(unittest.TestCase):
         self.view.set_accent_color('#123abc')
         self.assertIn('#123abc', self.view._psk_scroll_area.styleSheet())
 
-    def test_status_is_literal_and_can_be_hidden_or_reset_to_default_semantic_color(self) -> None:
+    def test_status_is_literal_and_can_be_hidden_or_reset_to_default_color(self) -> None:
         """Untrusted backend status markup cannot become a link or formatted trust indicator."""
         self.view.set_status('<b>Invalid & unsafe</b>', TEXT_CAUTION)
         self.assertEqual(self.view._status.textFormat(), Qt.TextFormat.PlainText)
@@ -142,8 +142,8 @@ class TestReceiverPrintedPSKImportView(unittest.TestCase):
                 QTest.keyClick(self.view._password, Qt.Key.Key_Return)
                 self.assertEqual(self.requested.count(), 0)
 
-    def test_bulk_input_normalizes_grouping_filters_invalid_characters_and_bounds_length(self) -> None:
-        """Grouped/lowercase text yields one canonical aggregate update without retaining excess characters."""
+    def test_bulk_input_removes_grouping_filters_characters_and_limits_length(self) -> None:
+        """Send one combined update from grouped or lowercase input and discard excess characters."""
         changed = QSignalSpy(self.input.text_changed)
         grouped = '- \n'.join(self.valid[index:index + 5].lower() for index in range(0, len(self.valid), 5))
         self.input.set_printed_psk_text(grouped)
@@ -155,7 +155,7 @@ class TestReceiverPrintedPSKImportView(unittest.TestCase):
         self.assertEqual(changed.count(), 2)
 
     def test_first_field_full_paste_and_real_chunk_edits_preserve_navigation(self) -> None:
-        """Whole-value paste distributes PSK data while ordinary edits normalize locally and focus advances."""
+        """Spread pasted PSK text across fields and filter typed chunks before advancing focus."""
         QApplication.clipboard().setText(self.valid.lower())
         self.fields[0].paste()
         self.assertEqual(self.view.printed_psk, self.valid)

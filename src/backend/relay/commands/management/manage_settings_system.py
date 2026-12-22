@@ -28,10 +28,7 @@ from src.common.types_custom import BoolRequireResends, IntAutoreplayTimes, IntS
 if TYPE_CHECKING:
     from src.common.gateway.gateway import Gateway
     from src.common.queues import RelayQueue
-    from src.datagrams.tx_rp.command.change_setting import (
-        DatagramRelayChangeSetting,
-        DatagramRelayRuntimeSettings,
-    )
+    from src.datagrams.tx_rp.command.change_setting import DatagramRelayChangeSetting, DatagramRelayRuntimeSettings
 
 
 def queue_relay_status_message(queues  : 'RelayQueue',
@@ -111,13 +108,15 @@ def change_runtime_settings(queues   : 'RelayQueue',
     autoreplay_times       = IntAutoreplayTimes(datagram.autoreplay_times)
 
     queues.serial_replay_count.value = int(autoreplay_times)
+
     queues.from_rec_to_crm_accept_requests_setting.put(allow_contact_requests)
-    queues.from_gwr_to_rpe_relay_runtime_settings.put((TFCSettingKey.REQUIRE_RESENDS,  require_resends))
-    queues.relay_runtime_settings_to_dst         .put((TFCSettingKey.REQUIRE_RESENDS,  require_resends))
-    queues.relay_runtime_settings_to_dst         .put((TFCSettingKey.AUTOREPLAY_TIMES, autoreplay_times))
+    queues.from_gwr_to_rpe_relay_runtime_settings .put((TFCSettingKey.REQUIRE_RESENDS,  require_resends))
+    queues.relay_runtime_settings_to_dst          .put((TFCSettingKey.REQUIRE_RESENDS,  require_resends))
+    queues.relay_runtime_settings_to_dst          .put((TFCSettingKey.AUTOREPLAY_TIMES, autoreplay_times))
 
     contact_state = 'enabled' if allow_contact_requests else 'disabled'
     resend_state  = 'enabled' if require_resends        else 'disabled'
+
     queue_relay_status_message(queues, f'Contact requests have been {contact_state}.')
     queue_relay_status_message(queues, f'Resend tracking has been {resend_state}.')
     queue_relay_status_message(queues, f'Relay autoreplay count set to {autoreplay_times}.')

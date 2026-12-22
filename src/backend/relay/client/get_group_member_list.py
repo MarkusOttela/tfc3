@@ -29,10 +29,7 @@ from requests.models import Response
 
 from src.backend.relay.delivery_receipt import DELIVERY_TIMEOUT
 from src.backend.relay.gui_events import queue_relay_gui_group_refresh_event, queue_relay_gui_log
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.group_id import GroupID
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, FieldLength

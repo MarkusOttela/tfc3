@@ -252,7 +252,7 @@ class ProfileMigrationJourney(GroupJourney):
                     raise AssertionError(f'{self.expected_method} {name} changed original migration message metadata')
             return True
 
-        self.wait('migration history retained at its canonical identity', matches, self.finish_command)
+        self.wait('migration history retained under the expected identity', matches, self.finish_command)
 
     def export_migration_history(self) -> None:
         """Export through authenticated /export and require one ordered copy of each selected marker."""
@@ -284,7 +284,7 @@ class ProfileMigrationJourney(GroupJourney):
         self.wait('both migrated history exports written', exported, self.finish_command)
 
     def select_migration_contact(self) -> None:
-        """Select the canonical contact under the old or new migrator account."""
+        """Select the stored contact under the old or new migrator account."""
         kind = 'migration_address' if self.expected_profile == 'new' else 'address'
 
         own_kind  = kind if self.side == self.migrator else 'address'
@@ -352,7 +352,7 @@ class ProfileMigrationJourney(GroupJourney):
         rx = self.window.receiver._conversation_page
 
         def matches() -> bool:
-            """Observe every profile's canonical contacts after both confirmations finish."""
+            """Check each profile's stored contacts after both confirmations finish."""
             for kind, peers in (('address', self.expected_members), ('migration_address', self.migration_peers)):
                 address = self.required_record(self.side, kind)['address']
                 profile = OnionPublicKeyProfile.from_onion_address(address)
@@ -915,7 +915,7 @@ class ProfileMigrationJourney(GroupJourney):
             return self.expected_online
         if response.status_code != 503:
             raise AssertionError(f'Unexpected onion root status: {response.status_code}')
-        if response.reason == 'Onion address is offline':
+        if response.reason == 'Onion Address is offline':
             return not self.expected_online
 
         # Relay stops the profile server before withdrawing its route.

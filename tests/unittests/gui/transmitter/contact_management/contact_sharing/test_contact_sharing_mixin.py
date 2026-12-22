@@ -50,13 +50,13 @@ from tests.factories import create_contact, nick_to_profile_pub_key
 
 
 class TestContactSharingMixin(unittest.TestCase):
-    """Keep canonical identities through menu selection and backend dispatch."""
+    """Preserve the selected account IDs from the menu through the backend call."""
 
     app: ClassVar[QApplication]
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Retain the application throughout window lifecycle tests."""
+        """Keep Qt running while the test windows open and close."""
         app = QApplication.instance() or QApplication([])
         assert isinstance(app, QApplication)
         cls.app = app
@@ -295,7 +295,7 @@ class TestContactSharingMixin(unittest.TestCase):
         self.backend.share_contact_card.assert_not_called()
 
     def test_open_selects_the_source_contact_and_stops_if_selection_fails(self) -> None:
-        """A picker must remain tied to the requested canonical source account."""
+        """Keep the picker tied to the requested source account."""
         self.window.set_selected_recipient(self.bob.address)
         # noinspection PyUnresolvedReferences
         with patch.object(self.window, 'select_contact_address', return_value=False) as select:

@@ -400,7 +400,7 @@ class TestLogPacketProcessing(unittest.TestCase):
     @patch.object(MessageLog, 'write_log_entry')
     @patch('src.backend.transmitter.process_log_writer.AssemblyPacket.from_bytes')
     def test_masked_placeholder_replaces_sensitive_packet(self, assembly_type: Mock, write: Mock) -> None:
-        """Store canonical padding instead of whisper or file packet contents."""
+        """Store padding in place of whisper or file packet contents."""
         queues      = make_queues()
         original    = packet()
         placeholder = Mock()

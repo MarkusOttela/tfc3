@@ -84,7 +84,7 @@ class TestMigratedChatOrder(unittest.TestCase):
                    order=['peer'], normal=['peer'], pinned=[])
 
     def check_orders(self) -> None:
-        """Require exact canonical positions, visible sections, and profile-owned Receiver identities."""
+        """Check saved positions, visible sections, and which profile owns each Receiver identity."""
         session = self.session
         run_action(session, User.Alice, 'select_navigation_contact', profile='migrated', which='peer')
         run_action(session, User.Alice, 'check_navigation_order', setting='conversations', profile='migrated',

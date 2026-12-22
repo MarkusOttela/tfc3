@@ -93,7 +93,7 @@ def _cwd_within(directory: Path) -> bool:
 
 
 def shred_databases(software_operation: ProgramID) -> None:
-    """Shred local TFC data and remove its directories, propagating failures."""
+    """Shred local TFC data, remove its directories, and raise any cleanup errors."""
     if software_operation == ProgramID.RX:
         _shred_receiver_data()
         return

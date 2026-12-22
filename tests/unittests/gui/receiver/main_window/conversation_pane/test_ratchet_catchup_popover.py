@@ -30,10 +30,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QProgressBar, QPushButton, Q
 
 from src.backend.receiver.messages.ratchet_catchup import RatchetCatchupRequest
 from src.gui.common.theme.colors import TEXT_CAUTION, TEXT_NORMAL
-from src.gui.receiver.main_window.conversation_pane.ratchet_catchup_popover import (
-    RatchetCatchupPopover,
-    format_catchup_duration,
-)
+from src.gui.receiver.main_window.conversation_pane.ratchet_catchup_popover import RatchetCatchupPopover, format_catchup_duration
 
 
 class TestCatchupDuration(unittest.TestCase):

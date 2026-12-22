@@ -25,10 +25,7 @@ from src.common.launch_args import LaunchArgumentsTCB
 from src.common.statics import MAX_PASSWORD_INPUT_LENGTH, ProgramID, ProgramName
 from src.common.types_custom import BoolDataDiodeSockets, BoolLocalTest, BoolQubes
 from src.database.db_masterkey import MasterKey
-from src.gui.common.master_key_login import (
-    MasterKeyLoginPageBase,
-    MasterKeyLoginWorker,
-)
+from src.gui.common.master_key_login import MasterKeyLoginPageBase, MasterKeyLoginWorker
 from src.gui.common.registration_popovers import EmptyPasswordPopover, GeneratedPasswordPopover
 from src.gui.common.widgets.chrome import ClickableLabel
 

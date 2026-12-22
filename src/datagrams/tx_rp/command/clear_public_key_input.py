@@ -28,10 +28,7 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, PublicKeyEncoding, RelayCommand
 from src.common.utils.validators import validate_bytes
@@ -53,7 +50,7 @@ class DatagramRelayClearPublicKeyInput(DatagramRelayCommand):
         if not isinstance(contact_pub_key, OnionPublicKeyContact):
             raise ValidationError('Public-key input clear command had an invalid contact key.')
         try:
-            normalized_encoding = PublicKeyEncoding(encoding)
+            key_encoding = PublicKeyEncoding(encoding)
         except (TypeError, ValueError) as exc:
             raise ValidationError('Public-key input clear command had an invalid encoding.') from exc
         if timestamp is not None and not isinstance(timestamp, datetime):
@@ -61,7 +58,7 @@ class DatagramRelayClearPublicKeyInput(DatagramRelayCommand):
 
         self.__profile_pub_key = profile_pub_key
         self.__contact_pub_key = contact_pub_key
-        self.__encoding = normalized_encoding
+        self.__encoding = key_encoding
         self._timestamp = timestamp
 
     @property

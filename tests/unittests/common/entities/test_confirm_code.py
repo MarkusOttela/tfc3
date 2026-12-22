@@ -105,7 +105,7 @@ class TestConfirmationCode(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_from_hex_accepts_whitespace_and_empty_input(self) -> None:
-        """Normalize display formatting and preserve a blank confirmation code."""
+        """Remove whitespace from the code and preserve a blank entry."""
         self.assertEqual(ConfirmationCode.from_hex(' ab\n').raw_bytes, CONFIRM_CODE)
         self.assertEqual(str(ConfirmationCode.from_hex(' \t')), '')
 

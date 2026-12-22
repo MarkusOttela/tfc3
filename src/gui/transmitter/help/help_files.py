@@ -229,16 +229,15 @@ HelpEntry: TypeAlias = HelpPage | HelpSection
 
 class HelpFiles:
     """Installed wiki and bundled help documents."""
-
     root         : Path                     = TRANSMITTER_HELP_ARTICLES_ROOT
     wiki_root    : Path                     = TFC_PROJECT_ROOT / 'wiki'
     toc          : O[tuple[HelpEntry, ...]] = None
     general_page : str                      = TRANSMITTER_HELP_GENERAL_PAGE
 
     @classmethod
-    def normalized_page(cls, relative_path: str) -> str:
-        """Return a canonical help page path relative to the transmitter help directory."""
-        # Normalize separators and remove application-level help path prefixes.
+    def relative_page_path(cls, relative_path: str) -> str:
+        """Return the page path relative to the Transmitter help directory."""
+        # Use forward slashes and remove application-level help path prefixes.
         page = str(relative_path).strip().lstrip('/').replace('\\', '/')
         if not page:
             return cls.general_page
@@ -295,7 +294,7 @@ class HelpFiles:
         """Resolve a help page while rejecting paths outside the article root."""
         # Resolve both paths before comparison so traversal and symlink escapes fail closed.
         root = cls.root.resolve()
-        page = cls.normalized_page(relative_path)
+        page = cls.relative_page_path(relative_path)
         path = (root / BUNDLED_HELP_ARTICLES.get(page, page)).resolve()
         if not path.is_relative_to(root):
             raise ValueError('Help page resolves outside the article directory.')
@@ -305,7 +304,7 @@ class HelpFiles:
     @classmethod
     def read_page(cls, relative_path: str) -> str:
         """Return Markdown for the requested help page."""
-        page = cls.normalized_page(relative_path)
+        page = cls.relative_page_path(relative_path)
         try:
             path = cls.resolve_path(page)
             return path.read_text(encoding='utf-8').strip()

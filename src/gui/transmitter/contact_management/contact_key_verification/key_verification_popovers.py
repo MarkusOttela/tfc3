@@ -68,7 +68,6 @@ from src.gui.transmitter.statics import PRINTED_FINGERPRINT_VERIFICATION_PROMPT,
 
 class PrintedFingerprintReminderPopover(PopoverBase):
     """Anchored reminder shown before closing after Relay export."""
-
     confirmed = Signal()
     forgotten = Signal()
 
@@ -86,9 +85,9 @@ class PrintedFingerprintReminderPopover(PopoverBase):
     def __init__(self, parent: QWidget, accent_color: str = ACCENT) -> None:
         """Create the printed-fingerprint reminder popover."""
         super().__init__(parent,
-                         title='Verify Printed Fingerprint',
-                         object_name='printedFingerprintReminderPopover',
-                         arrow_tip_x=self.POPOVER_WIDTH - self.ARROW_MARGIN)
+                         title       = 'Verify Printed Fingerprint',
+                         object_name = 'printedFingerprintReminderPopover',
+                         arrow_tip_x = self.POPOVER_WIDTH - self.ARROW_MARGIN)
         self.setFixedWidth(self.POPOVER_WIDTH)
         self.set_accent_color(accent_color)
 
@@ -170,7 +169,6 @@ class PrintedFingerprintReminderPopover(PopoverBase):
 
 class KeyVerificationPopover(PopoverBase):
     """Contact key trust-level popover."""
-
     export_requested     = Signal(str)
     help_requested       = Signal(str)
     psk_import_requested = Signal(str)
@@ -200,11 +198,10 @@ class KeyVerificationPopover(PopoverBase):
                  accent_color : str = ACCENT,
                  ) -> None:
         """Create a key verification popover."""
-        super().__init__(parent,
-                         object_name='keyVerificationPopover',
-                         arrow_tip_x=0)
+        super().__init__(parent, object_name='keyVerificationPopover', arrow_tip_x=0)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setMinimumSize(0, 0)
+
         self._header         : QWidget
         self._header_spacer  : QWidget
         self._title          : QLabel
@@ -429,10 +426,8 @@ class KeyVerificationPopover(PopoverBase):
         """Add the trust-level selector for the current key-exchange type."""
         status_by_level: dict[TrustLevel, KexStatus]
         if self._uses_psk:
-            status_by_level = {level: status
-                               for level, status in PSK_SELECTABLE_TRUST_LEVEL_TO_KEX_STATUS.items()}
-            tooltip_by_level: dict[TrustLevel, str] = {
-                level: tooltip for level, tooltip in PSK_TRUST_LEVEL_TOOLTIPS.items()
+            status_by_level                         = {level: status  for level, status  in PSK_SELECTABLE_TRUST_LEVEL_TO_KEX_STATUS.items()}
+            tooltip_by_level: dict[TrustLevel, str] = {level: tooltip for level, tooltip in PSK_TRUST_LEVEL_TOOLTIPS.items()
             }
             label_prefix = ''
             self._content_layout.setSpacing(8)

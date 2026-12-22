@@ -16,15 +16,20 @@
 # You should have received a copy of the GNU General Public License
 # along with TFC. If not, see <https://www.gnu.org/licenses/>.
 #
-# ---
-#
-# Prepare and check TFC locally before publishing to the Dulwich-based LAN Git server.
-#
+# Check TFC locally before publishing to the LAN server. The GitHub release
+# script also loads the shared setup and check functions from this file.
 
+# Stop on unexpected command failures or unset variables.
 set -euo pipefail
 
+# Find the project even when the script is run from another folder.
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
+
+# ┌───────────────────────┐
+# │ Release configuration │
+# └───────────────────────┘
+
 BOOTSTRAP_PYTHON="${TFC_DEPLOY_PYTHON:-/usr/bin/python3}"
 
 UV_VERSION='0.14.0'
@@ -35,8 +40,49 @@ declare -A uv_archive_hashes=(
 UV_BIN=''
 
 
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                                  Helpers                                  │
+# └───────────────────────────────────────────────────────────────────────────┘
+
+print_step() {
+    # Print a heading for the current release step.
+
+    printf '\n== %s ==\n' "$*"
+}
+
+schedule_directory_cleanup() {
+    # Remove a temporary folder when the current step ends, even on failure.
+
+    local cleanup_command
+    printf -v cleanup_command 'rm -rf -- %q' "$1"
+    trap "${cleanup_command}" EXIT
+}
+
+schedule_release_environment_cleanup() {
+    # Clean up the release folder on exit, including when the checks are stopped.
+
+    schedule_directory_cleanup "$1"
+    # Keep the exit codes for Ctrl+C and termination.
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+}
+
+check_bootstrap_python() {
+    # Check that the selected Python can be run before creating any environments.
+
+    if [[ ! -x "${BOOTSTRAP_PYTHON}" ]]; then
+        echo "Python interpreter not found: ${BOOTSTRAP_PYTHON}" >&2
+        return 1
+    fi
+}
+
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                            Set up Python and uv                           │
+# └───────────────────────────────────────────────────────────────────────────┘
+
 download_uv() (
-    # Download uv, verify the archive checksum, and unpack it into the chosen directory.
+    # Download uv, check the archive hash, and unpack it into the given folder.
 
     set -euo pipefail
     local uv_root="$1"
@@ -56,7 +102,7 @@ download_uv() (
     archive_url="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${archive_name}"
     expected_hash="${uv_archive_hashes[${archive_name}]}"
     temporary_directory="$(mktemp -d -t tfc-uv.XXXXXXXX)" || return
-    trap 'rm -rf -- "${temporary_directory}"' EXIT
+    schedule_directory_cleanup "${temporary_directory}"
     archive_path="${temporary_directory}/${archive_name}"
 
     curl --fail --location --silent --show-error --output "${archive_path}" "${archive_url}" || return
@@ -69,7 +115,7 @@ download_uv() (
 )
 
 ensure_uv() {
-    # Use uv from PATH or the cache, downloading the pinned version if needed.
+    # Use the installed or cached uv command, or download the version listed above.
 
     local uv_root="$1"
 
@@ -83,22 +129,8 @@ ensure_uv() {
     fi
 }
 
-print_step() {
-    # Print a heading for the current release step.
-
-    printf '\n== %s ==\n' "$*"
-}
-
-cleanup_release_workdir() {
-    # Remove the temporary release directory if it exists.
-
-    if [[ -n "${RELEASE_WORKDIR}" && -d "${RELEASE_WORKDIR}" ]]; then
-        rm -rf -- "${RELEASE_WORKDIR}"
-    fi
-}
-
 create_virtualenv() {
-    # Create a virtual environment with the chosen Python interpreter.
+    # Create a separate Python environment using the selected Python installation.
 
     local env_dir="$1"
 
@@ -107,17 +139,13 @@ create_virtualenv() {
 }
 
 create_release_environment() {
-    # Set up a temporary workspace and a Python environment for release tools.
+    # Set up a temporary folder and a Python environment for the release tools.
 
-    if [[ ! -x "${BOOTSTRAP_PYTHON}" ]]; then
-        echo "Python interpreter not found: ${BOOTSTRAP_PYTHON}" >&2
-        return 1
-    fi
-    # Each check gets its own parent directory so every environment is named venv.
+    check_bootstrap_python || return
     RELEASE_WORKDIR="$(mktemp -d -t tfc-release.XXXXXXXX)"
-    trap cleanup_release_workdir EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
+    schedule_release_environment_cleanup "${RELEASE_WORKDIR}"
+
+    # Keep Python's cache in the temporary folder and ignore user Python settings.
     export PYTHONPYCACHEPREFIX="${RELEASE_WORKDIR}/pycache"
     export PYTHONNOUSERSITE=1
     unset PYTHONHOME PYTHONPATH
@@ -126,25 +154,10 @@ create_release_environment() {
     AUTOMATION_PYTHON="${RELEASE_WORKDIR}/automation/venv/bin/python"
 }
 
-update_dependencies() {
-    # Refresh the Python requirements, uv pins, and Rust dependencies.
 
-    print_step 'Updating dependencies'
-    "${AUTOMATION_PYTHON}" "${SCRIPT_DIR}/update_requirements_files.py"
-    "${AUTOMATION_PYTHON}" "${SCRIPT_DIR}/update_uv_pins.py"
-    update_rust_dependencies
-}
-
-update_rust_dependencies() {
-    # Refresh the Reed-Solomon crate constraints and lockfile.
-
-    if cargo upgrade --help >/dev/null 2>&1; then
-        cargo upgrade --manifest-path "${PROJECT_ROOT}/reed_solomon/Cargo.toml"
-    else
-        echo 'cargo upgrade unavailable; keeping Cargo.toml version constraints.'
-    fi
-    cargo update --manifest-path "${PROJECT_ROOT}/reed_solomon/Cargo.toml"
-}
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                        Check the installer packages                       │
+# └───────────────────────────────────────────────────────────────────────────┘
 
 check_runtime_startup() {
     # Check that the required modules load and Qt starts without a display.
@@ -173,7 +186,7 @@ PY
 }
 
 check_requirement_environment() {
-    # Install from the pinned requirements, then check dependencies and startup.
+    # Install the recorded packages and check that they load for this setup.
 
     local role="$1"
     shift
@@ -196,7 +209,7 @@ check_requirement_environment() {
 }
 
 test_requirement_files_with_pinned_hashes() {
-    # Check the pinned requirements for endpoint, relay, and local installs.
+    # Check the Python packages for endpoint, relay, and local installs.
 
     check_requirement_environment endpoint install/requirements_files/requirements.txt
     check_requirement_environment relay install/requirements_files/requirements-relay.txt
@@ -205,17 +218,28 @@ test_requirement_files_with_pinned_hashes() {
         install/requirements_files/requirements.txt install/requirements_files/requirements-relay.txt
 }
 
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                             Run the unit tests                            │
+# └───────────────────────────────────────────────────────────────────────────┘
+
+write_runtime_constraints() {
+    # Write the installers' exact package versions so the tests use them too.
+
+    local constraints="$1"
+    awk '/^[[:alnum:]_.-]+==/ {print $1}' \
+        "${PROJECT_ROOT}/install/requirements_files/requirements.txt" \
+        "${PROJECT_ROOT}/install/requirements_files/requirements-relay.txt" | sort -u > "${constraints}"
+}
+
 create_development_environment() {
-    # Install development tools with the same runtime versions the installers use.
+    # Install the development tools with the package versions the installers use.
 
     local env_dir="$1"
     local env_python="${env_dir}/bin/python"
     local constraints="${RELEASE_WORKDIR}/runtime-constraints.txt"
 
-    # Test the installer versions even though development requirements use >=.
-    awk '/^[[:alnum:]_.-]+==/ {print $1}' \
-        "${PROJECT_ROOT}/install/requirements_files/requirements.txt" \
-        "${PROJECT_ROOT}/install/requirements_files/requirements-relay.txt" | sort -u > "${constraints}"
+    write_runtime_constraints "${constraints}"
     create_virtualenv "${env_dir}"
     "${UV_BIN}" pip install --python "${env_python}" --no-managed-python --no-python-downloads -c "${constraints}" \
         -r "${PROJECT_ROOT}/install/requirements_files/requirements-dev.txt"
@@ -236,8 +260,13 @@ run_unit_tests() {
         -o "cache_dir=${RELEASE_WORKDIR}/pytest-cache" tests/unittests
 }
 
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                      Update and check the installers                      │
+# └───────────────────────────────────────────────────────────────────────────┘
+
 update_installer_digests() {
-    # Update the pinned file hashes and verify both installers.
+    # Update the file hashes and check both the production and test installers.
 
     print_step 'Updating installer pinned BLAKE2b hashes'
     "${AUTOMATION_PYTHON}" "${SCRIPT_DIR}/update_pinned_hashes.py" \
@@ -247,26 +276,66 @@ update_installer_digests() {
     bash "${PROJECT_ROOT}/dev/install_dev.sh" test
 }
 
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                           Optional release tasks                          │
+# └───────────────────────────────────────────────────────────────────────────┘
+
+# ┌─────────────────────┐
+# │ Update dependencies │
+# └─────────────────────┘
+
+update_rust_dependencies() {
+    # Update the Rust dependency versions and the lockfile for Reed-Solomon.
+
+    if cargo upgrade --help >/dev/null 2>&1; then
+        cargo upgrade --manifest-path "${PROJECT_ROOT}/reed_solomon/Cargo.toml"
+    else
+        echo 'cargo upgrade unavailable; keeping Cargo.toml version constraints.'
+    fi
+    cargo update --manifest-path "${PROJECT_ROOT}/reed_solomon/Cargo.toml"
+}
+
+update_dependencies() {
+    # Refresh Python dependencies, the pinned uv download, and Rust dependencies.
+    # Run this separately when you want to update the recorded versions.
+
+    print_step 'Updating dependencies'
+    "${AUTOMATION_PYTHON}" "${SCRIPT_DIR}/update_requirements_files.py"
+    "${AUTOMATION_PYTHON}" "${SCRIPT_DIR}/update_uv_pins.py"
+    update_rust_dependencies
+}
+
+# ┌───────────────────────────────┐
+# │ Sign the installer separately │
+# └───────────────────────────────┘
+
 sign_the_installer() {
-    # Create a separate GPG signature for the production installer.
+    # Sign the production installer when this function is called separately.
 
     print_step 'Signing production installer'
     gpg --detach-sign --armor "${PROJECT_ROOT}/install/install.sh"
 }
 
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                        Run the local release checks                       │
+# └───────────────────────────────────────────────────────────────────────────┘
+
 main() (
-    # Run the selected release steps in a subshell so callers keep their shell settings.
+    # Check the installer packages, run unit tests, and refresh the file hashes.
 
     cd "${PROJECT_ROOT}"
     ensure_uv "${HOME}/.cache/tfc/uv-bin"
     create_release_environment
-    # update_dependencies
+#    update_dependencies
     test_requirement_files_with_pinned_hashes
     run_unit_tests
     update_installer_digests
     print_step 'Local release preparation completed successfully'
 )
 
+# Run the checks when invoked directly. The GitHub release loads the functions.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     main
 fi

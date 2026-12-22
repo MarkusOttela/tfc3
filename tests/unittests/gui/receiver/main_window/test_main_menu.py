@@ -20,7 +20,7 @@ from src.gui.receiver.main_window.main_menu import ReceiverHamburgerMenu
 
 
 class TestReceiverHamburgerMenu(unittest.TestCase):
-    """Keep the actual menu/button wiring and mock only its owning page's workflows."""
+    """Click the real menu buttons and check which page callbacks they call."""
 
     @classmethod
     def setUpClass(cls) -> None:

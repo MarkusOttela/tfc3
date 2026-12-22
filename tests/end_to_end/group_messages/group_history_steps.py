@@ -537,7 +537,7 @@ class GroupHistorySteps(FunctionalityJourney):
         self.check_group_draft()
 
     def check_group_draft(self) -> None:
-        """Require the exact unsent message and the canonical group on both endpoints."""
+        """Check the exact unsent message and the group ID on both endpoints."""
         tx = self.window.transmitter._conversation_page
         rx = self.window.receiver._conversation_page
         if (tx.selected_address != tx.group_selector(self.target_group_id())

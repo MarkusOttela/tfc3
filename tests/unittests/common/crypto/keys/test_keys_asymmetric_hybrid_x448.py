@@ -88,7 +88,7 @@ class TestX448PubKey(unittest.TestCase):
         self.assertEqual(reconstructed.public_bytes_raw(), ALICE_PUBLIC_BYTES)
 
     def test_equality_hash_and_pickle_use_the_immutable_public_bytes(self) -> None:
-        """Give equal serialized keys value semantics and multiprocessing safety."""
+        """Use public key bytes for equality, hashing, and serialization across processes."""
         original  = X448PubKey(X448PublicKey.from_public_bytes(ALICE_PUBLIC_BYTES))
         same      = X448PubKey._from_public_bytes(ALICE_PUBLIC_BYTES)
         different = X448PubKey._from_public_bytes(BOB_PUBLIC_BYTES)
@@ -159,7 +159,7 @@ class TestX448PrivKey(unittest.TestCase):
                 self.assertEqual(  private_key.x448_pub_key.x448_public_key.public_bytes_raw(), ALICE_PUBLIC_BYTES)
 
     def test_equality_and_hash_use_the_immutable_private_bytes(self) -> None:
-        """Give equal private-key snapshots value semantics without cross-type equality."""
+        """Compare private keys by their bytes and distinguish them from other types."""
         original  = X448PrivKey.from_private_bytes(ALICE_PRIVATE_BYTES)
         same      = X448PrivKey._from_private_bytes(ALICE_PRIVATE_BYTES)
         different = X448PrivKey.from_private_bytes(BOB_PRIVATE_BYTES)

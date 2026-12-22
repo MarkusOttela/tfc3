@@ -188,7 +188,7 @@ class TestRelayGroupStructures(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_existing_database_round_trips_sorted_claims(self) -> None:
-        """Load canonical JSON and expose claims sorted by group then actor."""
+        """Load stored JSON and expose claims sorted by group then actor."""
         groups, database = self.build()
         groups.apply_event(self.group_two, self.bob, DatagramHeader.GROUP_STRUCTURE, (self.charlie,))
         groups.apply_event(self.group_one, self.bob, DatagramHeader.GROUP_STRUCTURE, (self.alice,))
@@ -329,14 +329,14 @@ class TestRelayGroupStructures(unittest.TestCase):
                     with self.assertRaisesRegex(ValidationError, message):
                         self.build(json.dumps({'groups': claims}).encode())
 
-    def test_group_id_parser_rejects_a_decoded_noncanonical_representation(self) -> None:
-        """Keep the explicit canonical-form check at the GroupID parser boundary."""
-        noncanonical_identity = type('NoncanonicalGroupID', (), {'hr_value': 'canonical'})()
-        with patch('src.database.db_relay_groups.GroupID.from_string', return_value=noncanonical_identity):
-            with self.assertRaisesRegex(ValidationError, 'not canonical'):
-                RelayGroupStructures._parse_group_id('noncanonical')
+    def test_group_id_parser_rejects_text_that_differs_from_its_printable_format(self) -> None:
+        """Reject an input that differs from the decoded group ID's printable form."""
+        decoded_identity = type('DecodedGroupID', (), {'hr_value': 'expected'})()
+        with patch('src.database.db_relay_groups.GroupID.from_string', return_value=decoded_identity):
+            with self.assertRaisesRegex(ValidationError, 'did not match its printable format'):
+                RelayGroupStructures._parse_group_id('alternate')
 
-    def test_load_rejects_duplicate_semantic_group_ids(self) -> None:
+    def test_load_rejects_distinct_keys_that_decode_to_the_same_group_id(self) -> None:
         """Reject two JSON keys when the GroupID parser resolves them to one identity."""
         class CollidingGroupID:
             """Model two textual inputs resolving to the same validated group identity."""

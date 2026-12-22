@@ -18,98 +18,159 @@
 #
 # Publish a development release to the TFC LAN Git server.
 #
-# This file should have a .bashrc alias such as
+# Add this alias to ~/.bashrc to run the release as deploy_tfc.
 # alias deploy_tfc='"$HOME/PycharmProjects/tfc/dev/release_automation/release_to_lan_server.sh"'
 
+# Stop on unexpected command failures, including a failed step in a pipe.
+set -euo pipefail
 
-PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)" || exit 1
+# Find the project even when the script is run from another folder.
+PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
-get_tfc_release_items() {
-    # List the checkout paths to clear and sync on the server.
+# ┌───────────────────────┐
+# │ Release configuration │
+# └───────────────────────┘
 
-    printf '%s\n' \
-        assets \
-        dev \
-        install \
-        reed_solomon \
-        src \
-        tests \
-        scripts \
-        .gitignore \
-        .mypy.ini \
-        pytest.ini \
-        README.md \
-        DEV-ONE-LINERS.md \
-        LICENSE-3RD-PARTY.md \
-        LICENSE.md \
-        tfc-local-test.py \
-        tfc-transmitter.py \
-        tfc-relay.py \
-        tfc-receiver.py
+LAN_SERVER='maqp@192.168.1.8'
+LAN_SOURCE_DIR='/home/maqp/tfc_dev_server/tfc_rsynced'
+LAN_SERVER_DIR='/home/maqp/tfc_dev_server/git_server'
+
+# Use the same SSH command for running commands and copying files.
+# -F /dev/null tells SSH to ignore local configuration files.
+LAN_SSH=(ssh -F /dev/null)
+
+# Replace only these paths in the server's copy of the project.
+LAN_RELEASE_PATHS=(
+    assets
+    dev
+    install
+    reed_solomon
+    src
+    tests
+    scripts
+    .gitignore
+    .mypy.ini
+    pytest.ini
+    README.md
+    DEV-ONE-LINERS.md
+    LICENSE-3RD-PARTY.md
+    LICENSE.md
+    tfc-local-test.py
+    tfc-transmitter.py
+    tfc-relay.py
+    tfc-receiver.py
+)
+
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                                  Helpers                                  │
+# └───────────────────────────────────────────────────────────────────────────┘
+
+run_on_lan_server() {
+    # Run a shell command on the LAN server over SSH.
+    "${LAN_SSH[@]}" "${LAN_SERVER}" "$1"
 }
 
-delete_tfc_files() {
-    # Clear the release paths from the server's staging checkout.
 
-    local remote_root="/home/maqp/tfc_dev_server/tfc_rsynced"
-    local remote_command='rm -rf'
-    local item
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                          Prepare the LAN release                          │
+# └───────────────────────────────────────────────────────────────────────────┘
 
-    # Remove retired release paths from existing staging checkouts.
-    remote_command+=" $(printf '%q' "${remote_root}/qubes")"
-    remote_command+=" $(printf '%q' "${remote_root}/DEVELOPMENT-ONE-LINERS.md")"
-    while IFS= read -r item; do
-        remote_command+=" $(printf '%q' "${remote_root}/${item}")"
-    done < <(get_tfc_release_items)
-
-    ssh -F /dev/null maqp@192.168.1.8 "${remote_command}"
+publish_lan_wiki() {
+    # Build the wiki from the sibling folder, then sign and upload it.
+    bash "${PROJECT_ROOT}_wiki/deploy_wiki.sh"
+    bash "${PROJECT_ROOT}/dev/lan_server/local/sign_wiki.sh" "${LAN_SERVER}"
 }
 
-update_tfc_files() {
-    # Sync the selected paths to the server's staging checkout.
+run_lan_release_checks() (
+    # Run the local checks from the project folder before sending the source.
+    cd "${PROJECT_ROOT}"
+    bash dev/release_automation/run_pre_release_checks.sh
+)
 
-    local remote_root="maqp@192.168.1.8:/home/maqp/tfc_dev_server/tfc_rsynced/"
 
-    ssh -F /dev/null maqp@192.168.1.8 'mkdir -p /home/maqp/tfc_dev_server/tfc_rsynced' || return 1
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                       Copy the project to the server                      │
+# └───────────────────────────────────────────────────────────────────────────┘
 
-    get_tfc_release_items \
-        | rsync -e 'ssh -F /dev/null' -avzr --progress --delete \
+clear_lan_release_paths() {
+    # Remove the old release files before copying the new ones.
+    local quoted_paths
+    local path
+
+    # Include two paths used by older releases. Leave the root .git folder alone.
+    local -a old_paths=("${LAN_SOURCE_DIR}/qubes" "${LAN_SOURCE_DIR}/DEVELOPMENT-ONE-LINERS.md")
+    for path in "${LAN_RELEASE_PATHS[@]}"; do
+        old_paths+=("${LAN_SOURCE_DIR}/${path}")
+    done
+
+    # Quote each path for the shell SSH starts on the server.
+    printf -v quoted_paths '%q ' "${old_paths[@]}"
+    run_on_lan_server "rm -rf -- ${quoted_paths}"
+}
+
+create_lan_source_directory() {
+    # Create the folder where the server puts the uploaded project files.
+    local remote_command
+    printf -v remote_command 'mkdir -p -- %q' "${LAN_SOURCE_DIR}"
+    run_on_lan_server "${remote_command}"
+}
+
+copy_lan_release_paths() {
+    # Send the selected paths, leaving build output and local signing files behind.
+    local destination="${LAN_SERVER}:${LAN_SOURCE_DIR}/"
+
+    # Pass the list of paths to rsync on standard input.
+    printf '%s\n' "${LAN_RELEASE_PATHS[@]}" \
+        | rsync --rsh="${LAN_SSH[*]}" --archive --verbose --compress --recursive --progress --delete \
             --exclude='reed_solomon/target/' \
             --exclude='__pycache__/' \
             --exclude='*.pyc' \
             --exclude='.git/' \
             --exclude='dev/install_dev.sh.asc' \
-            --exclude='dev/pubkey.asc' \
-            --files-from=- "${PROJECT_ROOT}/" "${remote_root}"
+            --exclude='dev/pubkey.gpg' \
+            --exclude='/dev/lan_server/local/wiki-test-signing-key.asc' \
+            --files-from=- "${PROJECT_ROOT}/" "${destination}"
 }
 
-run_pre_release_checks() (
-    # Run the local pre-release checks from the checkout root.
-
-    cd "${PROJECT_ROOT}" || return 1
-    bash dev/release_automation/run_pre_release_checks.sh
-)
-
-push_to_tfc_repo() {
-    # Commit, sign, and push on the server after the source files have been synced.
-
-    ssh -F /dev/null maqp@192.168.1.8 '
-        set -e
-        install -m 644 /home/maqp/tfc_dev_server/tfc_rsynced/dev/dev_server/publish_release.sh \
-            /home/maqp/tfc_dev_server/git_server/publish_release.sh
-        bash /home/maqp/tfc_dev_server/git_server/publish_release.sh
-    '
+sync_lan_release_source() {
+    # Replace the server's release files with the checked local copies.
+    clear_lan_release_paths
+    create_lan_source_directory
+    copy_lan_release_paths
 }
+
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                         Publish the test installer                        │
+# └───────────────────────────────────────────────────────────────────────────┘
+
+publish_lan_installer() {
+    # Update the publisher and let the server commit, sign, and publish the release.
+    local uploaded_publisher="${LAN_SOURCE_DIR}/dev/lan_server/remote/publish_inside_remote.sh"
+    local server_publisher="${LAN_SERVER_DIR}/publish_inside_remote.sh"
+    local remote_command
+
+    # Run the publisher only if the server copied the new script into place.
+    printf -v remote_command 'install -m 644 -- %q %q && bash %q' \
+        "${uploaded_publisher}" "${server_publisher}" "${server_publisher}"
+    run_on_lan_server "${remote_command}"
+}
+
+
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │                            Run the LAN release                            │
+# └───────────────────────────────────────────────────────────────────────────┘
 
 deploy_tfc() {
-    # Generate and sign the wiki before publishing the development release.
-
-    bash "${PROJECT_ROOT}_wiki/deploy_wiki.sh" || return 1
-    bash "${PROJECT_ROOT}/dev/dev_server/sign_wiki.sh" maqp@192.168.1.8 || return 1
-    run_pre_release_checks || return 1
-    delete_tfc_files || return 1
-    update_tfc_files || return 1
-    push_to_tfc_repo || return 1
+    # Publish the wiki, check and copy the project, then publish the test installer.
+    publish_lan_wiki
+    run_lan_release_checks
+    sync_lan_release_source
+    publish_lan_installer
 }
 
-deploy_tfc
+# Start the release only when the file is run directly.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    deploy_tfc
+fi

@@ -32,11 +32,7 @@ from src.common.crypto.pt_ct import (
 )
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import CompoundFieldLength, DatagramHeader, DatagramTypeHR, Origin
-from src.datagrams.tx_rx.message import (
-    DatagramIncomingMessage,
-    DatagramIncomingNoiseMessage,
-    DatagramOutgoingMessage,
-)
+from src.datagrams.tx_rx.message import DatagramIncomingMessage, DatagramIncomingNoiseMessage, DatagramOutgoingMessage
 from tests.unittests.datagrams.helpers import ALICE, TIMESTAMP, TIMESTAMP_BYTES, unchecked, WORK
 
 

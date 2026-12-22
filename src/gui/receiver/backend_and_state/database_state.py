@@ -43,7 +43,6 @@ from src.database.rekeying import lock_database_snapshot
 @dataclass(frozen=True, slots=True)
 class ReceiverDatabaseBundle:
     """Receiver databases opened against one active master key."""
-
     settings     : Settings
     contact_list : ContactList
     key_store    : KeyStore
@@ -55,7 +54,6 @@ class ReceiverDatabaseBundle:
 
 class ReceiverDatabaseState:
     """Receiver database object creation and reloads."""
-
     launch_arguments : LaunchArgumentsTCB
     master_key       : MasterKey
     settings         : Settings

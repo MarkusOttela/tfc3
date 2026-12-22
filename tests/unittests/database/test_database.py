@@ -216,7 +216,7 @@ class TestTFCUnencryptedDatabase(unittest.TestCase):
         self.database = TFCUnencryptedDatabase('login', ProgramID.RX)
 
     def test_protect_appends_the_expected_blake2_digest(self) -> None:
-        """Append the canonical 256-bit BLAKE2 digest to plaintext."""
+        """Append a 256-bit BLAKE2 digest to plaintext."""
         plaintext = b'login data'
         digest    = hashlib.blake2b(plaintext, digest_size=CryptoVarLength.BLAKE2_DIGEST).digest()
 

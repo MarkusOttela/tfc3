@@ -30,10 +30,7 @@ from src.backend.transmitter.commands.security.exit_wipe import exit_tfc, wipe
 from src.common.gateway.gateway import Gateway
 from src.common.statics import Delay, MonitorQueueSignal, RxCommand
 from src.database.db_settings import Settings
-from src.datagrams.tx_rp.command.command_security import (
-    DatagramRelayCommandExitTFC,
-    DatagramRelayCommandWipeSystem,
-)
+from src.datagrams.tx_rp.command.command_security import DatagramRelayCommandExitTFC, DatagramRelayCommandWipeSystem
 
 
 def queues_with_stale_packets() -> Any:

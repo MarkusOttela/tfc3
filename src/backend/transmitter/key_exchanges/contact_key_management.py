@@ -56,7 +56,6 @@ BeginHybridExchange = Callable[..., MLKEM1024X448PublicKeyDisplay]
 
 class ContactKeyManagementBackend:
     """Own replacement exchanges and authentication state for existing contacts."""
-
     settings      : Settings
     queues        : TxQueue
     contact_list  : ContactList
@@ -78,10 +77,11 @@ class ContactKeyManagementBackend:
                                            address,
                                            self.onion_service.profiles.active_profile_pub_key)
 
-        pub_key_contact = contact.onion_pub_key
+
         contact.cached_x448_private_key = None
-        contact.tx_fingerprint = FingerprintUser(bytes(CryptoVarLength.FINGERPRINT))
-        contact.rx_fingerprint = FingerprintContact(bytes(CryptoVarLength.FINGERPRINT))
+        contact.tx_fingerprint          = FingerprintUser(bytes(CryptoVarLength.FINGERPRINT))
+        contact.rx_fingerprint          = FingerprintContact(bytes(CryptoVarLength.FINGERPRINT))
+
         contact.kex_status = KexStatus.PUB_KEY_PENDING
         self.contact_list.store_contacts()
         self.pending_keys.remove(contact.onion_address, contact.profile_pub_key)
@@ -90,13 +90,11 @@ class ContactKeyManagementBackend:
                                         contact.onion_pub_key,
                                         contact.profile_pub_key))
 
-        if (self._pending_mlkem1024x448 is not None
-                and self._pending_mlkem1024x448.pub_key_contact == pub_key_contact):
-            self._pending_mlkem1024x448 = None
-        if self._pending_psk is not None and self._pending_psk.pub_key_contact == pub_key_contact:
-            self._pending_psk = None
-        if self.window.contact is not None and self.window.contact.onion_pub_key == pub_key_contact:
-            self.window.contact = contact
+        pub_key_contact = contact.onion_pub_key
+
+        if self._pending_mlkem1024x448 is not None and self._pending_mlkem1024x448.pub_key_contact == pub_key_contact: self._pending_mlkem1024x448 = None
+        if self._pending_psk           is not None and self._pending_psk.pub_key_contact           == pub_key_contact: self._pending_psk           = None
+        if self.window.contact         is not None and self.window.contact.onion_pub_key           == pub_key_contact: self.window.contact         = contact
 
         return self.begin_mlkem1024x448_contact_add(
             contact.onion_address,

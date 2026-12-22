@@ -346,7 +346,7 @@ class TestTextPane(unittest.TestCase):
         self.assertNotIn('Alice article', self.pane.toPlainText())
 
     def test_existing_relative_and_absolute_articles_request_exact_internal_page_once(self) -> None:
-        """Internal links emit canonical article identities and do not also launch the desktop handler."""
+        """Send the article paths for internal links without launching the desktop handler."""
         selected = QSignalSpy(self.pane.internal_page_requested)
         with patch('src.gui.transmitter.help.text_pane.QDesktopServices.openUrl') as desktop:
             self.pane.anchorClicked.emit(QUrl('nested/second.md'))
@@ -413,7 +413,7 @@ class TestTextPane(unittest.TestCase):
             desktop.assert_called_once_with(url)
             self.assertEqual(selected.count(), 0)
 
-    def test_wiki_uses_canonical_page_ids_and_trims_only_trailing_list_breaks(self) -> None:
+    def test_wiki_uses_resolved_page_ids_and_trims_only_trailing_list_breaks(self) -> None:
         """Render the installed HTML and retain line breaks within items and prose."""
         article = self.wiki / 'use_guide.html'
         article.write_text('<ul><li>First<br>continued<br></li><li>Second</li></ul>'

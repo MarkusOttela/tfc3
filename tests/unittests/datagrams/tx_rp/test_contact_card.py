@@ -26,11 +26,7 @@ from unittest.mock import patch
 
 from src.common.exceptions import CriticalError, ValidationError
 from src.common.statics import DatagramHeader
-from src.datagrams.tx_rp.contact_card import (
-    CONTACT_CARD_SERVER_B85_LENGTH,
-    DatagramRelayContactCard,
-    MAX_CONTACT_CARD_RECIPIENTS,
-)
+from src.datagrams.tx_rp.contact_card import CONTACT_CARD_SERVER_B85_LENGTH, DatagramRelayContactCard, MAX_CONTACT_CARD_RECIPIENTS
 from tests.unittests.datagrams.helpers import ALICE, BOB, contact, TIMESTAMP, unchecked, WORK
 
 
@@ -133,7 +129,7 @@ class TestDatagramRelayContactCard(unittest.TestCase):
                 _ = restored.pub_key_contact
 
     def test_local_parser_rejects_framing_profile_and_addresses(self) -> None:
-        """Validate profile framing and translate malformed Onion addresses."""
+        """Validate profile framing and translate malformed Onion Addresses."""
         profiled = (WORK.public_bytes_raw + ALICE.serialize() + BOB.serialize())
 
         for payload in (b'', ALICE.serialize(), ALICE.serialize() + BOB.serialize() + b'x'):
@@ -144,7 +140,7 @@ class TestDatagramRelayContactCard(unittest.TestCase):
             DatagramRelayContactCard.from_txp_rep_bytes(TIMESTAMP, b'\x01' + profiled)
         with self.assertRaises(ValidationError):
             DatagramRelayContactCard.from_txp_rep_bytes(TIMESTAMP, bytes(32) + profiled[32:])
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayContactCard.from_txp_rep_bytes(TIMESTAMP, profiled[:32] + b'a' * 56 + BOB.serialize())
 
     def test_local_parser_rejects_recipient_count_above_bound(self) -> None:
@@ -156,7 +152,7 @@ class TestDatagramRelayContactCard(unittest.TestCase):
             DatagramRelayContactCard.from_txp_rep_bytes(TIMESTAMP, payload)
 
     def test_server_parser_rejects_bad_length_encoding_and_address(self) -> None:
-        """Validate fixed Base85 framing and normalize decoded account failures."""
+        """Reject incorrect Base85 framing and invalid decoded addresses."""
         for payload in (b'', b'x' * (CONTACT_CARD_SERVER_B85_LENGTH - 1),
                         b'x' * (CONTACT_CARD_SERVER_B85_LENGTH + 1)):
             with self.subTest(length=len(payload)):
@@ -164,5 +160,5 @@ class TestDatagramRelayContactCard(unittest.TestCase):
                     DatagramRelayContactCard.from_server_b85(TIMESTAMP, payload)
         with self.assertRaisesRegex(ValidationError, 'not valid Base85'):
             DatagramRelayContactCard.from_server_b85(TIMESTAMP, b'~' * CONTACT_CARD_SERVER_B85_LENGTH)
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayContactCard.from_server_b85(TIMESTAMP, base64.b85encode(b'a' * 56))

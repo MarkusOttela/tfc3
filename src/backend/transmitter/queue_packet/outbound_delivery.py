@@ -56,7 +56,6 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class MessageSendDisplay:
     """Result of queueing one plaintext message."""
-
     cancel_batch_id : str            = ''
     delete_at       : int            = 0
     message_id      : BytesMessageID = BytesMessageID(b'')
@@ -89,7 +88,6 @@ def queue_text_message(settings  : 'Settings',
 @dataclass(frozen=True, slots=True)
 class FileSendDisplay:
     """Result of queueing one file delivery."""
-
     file_name       : str
     file_size       : str
     cancel_batch_id : str = ''
@@ -98,7 +96,6 @@ class FileSendDisplay:
 @dataclass(frozen=True, slots=True)
 class TrafficMaskedFilePreparation:
     """Prepared masked file and the estimates shown before queueing."""
-
     recipient               : str | GroupID
     path                    : Path
     packet_count            : int
@@ -108,7 +105,6 @@ class TrafficMaskedFilePreparation:
 
 class OutboundDeliveryBackend:
     """Own high-level message and file queueing for a selected conversation."""
-
     settings : 'Settings'
     queues   : 'TxQueue'
     window   : PacketWindow

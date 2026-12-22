@@ -23,7 +23,7 @@ from PySide6.QtCore import QPointF, QRectF, QRegularExpression, Qt, Signal
 from PySide6.QtGui import QCloseEvent, QColor, QImage, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen, QRegularExpressionValidator
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QWidget
 
-from src.gui.common.theme.colors import ACCENT, BG_INSET, CARD_INPUT, CARD_OUTLINE, normalize_hex_color, POPOVER_BACKGROUND, TEXT_NORMAL, WHITE
+from src.gui.common.theme.colors import ACCENT, BG_INSET, CARD_INPUT, CARD_OUTLINE, parse_hex_color, POPOVER_BACKGROUND, TEXT_NORMAL, WHITE
 from src.gui.common.widgets.popover import PopoverBase
 from src.gui.transmitter.common import validated_accent_color
 
@@ -34,7 +34,6 @@ from src.gui.transmitter.common import validated_accent_color
 
 class SaturationValuePicker(QWidget):
     """Square saturation/value color selector."""
-
     colorChanged = Signal(QColor)
 
     PICKER_SIZE = 180
@@ -139,7 +138,6 @@ class SaturationValuePicker(QWidget):
 
 class HuePicker(QWidget):
     """Vertical rainbow hue selector."""
-
     hueChanged = Signal(float)
 
     PICKER_WIDTH  = 22
@@ -163,11 +161,11 @@ class HuePicker(QWidget):
 
     def set_hue(self, hue: float, *, emit: bool = True) -> None:
         """Set selected hue."""
-        normalized_hue = max(0.0, min(float(hue), 1.0))
-        if abs(self._hue - normalized_hue) < 1e-9:
+        clamped_hue = max(0.0, min(float(hue), 1.0))
+        if abs(self._hue - clamped_hue) < 1e-9:
             return
 
-        self._hue = normalized_hue
+        self._hue = clamped_hue
         self.update()
         if emit:
             self.hueChanged.emit(self._hue)
@@ -222,7 +220,6 @@ class HuePicker(QWidget):
 
 class AccentColorPickerPopover(PopoverBase):
     """Anchored accent color picker popover."""
-
     colorChanged = Signal(str)
     closed       = Signal()
 
@@ -326,7 +323,7 @@ class AccentColorPickerPopover(PopoverBase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def _connect_signals(self) -> None:
-        """Synchronize visual pickers and text fields through the canonical color."""
+        """Keep the visual pickers and text fields in sync with the current color."""
         self._sv_picker.colorChanged.connect(self._sv_color_changed)
         self._hue_picker.hueChanged.connect(self._hue_changed)
         for field in (self._red, self._green, self._blue):
@@ -364,33 +361,33 @@ class AccentColorPickerPopover(PopoverBase):
 
     def _hex_field_changed(self) -> None:
         """Apply hex field edits."""
-        color = normalize_hex_color(self._hex.text(), self._color.name())
+        color = parse_hex_color(self._hex.text(), self._color.name())
         self._set_color(QColor(color), emit=True)
 
     def _set_color(self, color: QColor, *, emit: bool) -> None:
         """Set selected color and update controls."""
-        normalized_color = QColor(validated_accent_color(color.name(), ACCENT))
-        changed = normalized_color.name() != self._color.name()
+        accent_color = QColor(validated_accent_color(color.name(), ACCENT))
+        changed      = accent_color.name() != self._color.name()
 
-        self._color = normalized_color
+        self._color = accent_color
 
         # Silent picker updates and setText do not emit the connected editingFinished signals.
-        self._sv_picker.set_color(normalized_color, emit=False)
-        self._hue_picker.set_color(normalized_color, emit=False)
+        self._sv_picker.set_color(accent_color, emit=False)
+        self._hue_picker.set_color(accent_color, emit=False)
 
-        red   = normalized_color.red()
-        green = normalized_color.green()
-        blue  = normalized_color.blue()
+        red   = accent_color.red()
+        green = accent_color.green()
+        blue  = accent_color.blue()
         self._red.setText(str(red))
         self._green.setText(str(green))
         self._blue.setText(str(blue))
-        self._hex.setText(normalized_color.name().lstrip('#'))
+        self._hex.setText(accent_color.name().lstrip('#'))
         self._preview.setStyleSheet(
-            f'background: {normalized_color.name()}; border: 1px solid {BG_INSET};')
+            f'background: {accent_color.name()}; border: 1px solid {BG_INSET};')
 
         # Notify the owning selector only for a user-visible color change.
         if emit and changed:
-            self.colorChanged.emit(normalized_color.name())
+            self.colorChanged.emit(accent_color.name())
 
     @staticmethod
     def _component_value(field: QLineEdit) -> int:

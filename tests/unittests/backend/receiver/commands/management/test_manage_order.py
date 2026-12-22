@@ -64,7 +64,7 @@ class TestParseOrder(unittest.TestCase):
 
 
 class TestOrderCommands(unittest.TestCase):
-    """Test authenticated orders against canonical contact, group, and profile stores."""
+    """Test authenticated ordering updates against the contact, group, and profile stores."""
 
     def setUp(self) -> None:
         """Create isolated databases with two profiles and a mixed conversation list."""

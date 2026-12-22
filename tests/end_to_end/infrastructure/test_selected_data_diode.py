@@ -63,7 +63,7 @@ class TestSelectedDataDiode(unittest.TestCase):
 
     def test_each_diode_keeps_its_settings_until_restart_without_changing_other_lanes(self) -> None:
         """Cancel edits, disable and re-enable, remove and re-add, then restart with clean local-test lanes."""
-        run_action(self.session, User.Alice, 'exercise_simulator', method='lifecycle')
+        run_action(self.session, User.Alice, 'exercise_simulator', method='settings_persistence')
         run_action(self.session, User.Alice, 'send_message', text='Chat works after editing individual diodes')
         run_action(self.session, User.Bob, 'check_message',
                    text='Chat works after editing individual diodes', direction=MsgDir.Incoming)

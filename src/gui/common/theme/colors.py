@@ -50,10 +50,10 @@ def hex_to_rgb(color: str) -> RGBColor:
             int(hex_color[4:6], 16))
 
 
-def normalize_hex_color(color   : object,
-                        default : O[str] = None,
-                        ) -> O[str]:
-    """Return normalized #rrggbb color or default when invalid."""
+def parse_hex_color(color   : object,
+                    default : O[str] = None,
+                    ) -> O[str]:
+    """Return a lowercase #rrggbb color or the default for invalid input."""
     if not isinstance(color, str):
         return default
 
@@ -72,11 +72,11 @@ def mix_color(color  : str,
     color_rgb  = hex_to_rgb(color)
     target_rgb = hex_to_rgb(target)
 
-    normalized_ratio = min(max(ratio, 0.0), 1.0)
+    clamped_ratio = min(max(ratio, 0.0), 1.0)
 
-    red   = _mix_channel(color_rgb[0], target_rgb[0], normalized_ratio)
-    green = _mix_channel(color_rgb[1], target_rgb[1], normalized_ratio)
-    blue  = _mix_channel(color_rgb[2], target_rgb[2], normalized_ratio)
+    red   = _mix_channel(color_rgb[0], target_rgb[0], clamped_ratio)
+    green = _mix_channel(color_rgb[1], target_rgb[1], clamped_ratio)
+    blue  = _mix_channel(color_rgb[2], target_rgb[2], clamped_ratio)
     return rgb((red, green, blue))
 
 
@@ -92,22 +92,22 @@ def contrast_color(slider_value     : int,
                    background_color : str | RGBColor,
                    ) -> str:
     """Return a color between the given background color and white."""
-    normalized_value = min(max(slider_value, 0), 100)
+    clamped_value = min(max(slider_value, 0), 100)
     if isinstance(background_color, str):
         background_rgb = hex_to_rgb(background_color)
     else:
         background_rgb = background_color
 
     red, green, blue = background_rgb
-    return rgb((red + round((255 - red) * normalized_value / 100),
-                green + round((255 - green) * normalized_value / 100),
-                blue + round((255 - blue) * normalized_value / 100)))
+    return rgb((red   + round((255 - red)   * clamped_value / 100),
+                green + round((255 - green) * clamped_value / 100),
+                blue  + round((255 - blue)  * clamped_value / 100)))
 
 
 def grayscale_contrast_color(slider_value: int, background_gray: int) -> str:
     """Return a grayscale color between the background shade and white."""
-    normalized_value = min(max(slider_value, 0), 100)
-    shade = background_gray + round((255 - background_gray) * normalized_value / 100)
+    clamped_value = min(max(slider_value, 0), 100)
+    shade         = background_gray + round((255 - background_gray) * clamped_value / 100)
     return rgb((shade, shade, shade))
 
 
@@ -122,7 +122,7 @@ def scrollbar_colors(background  : str,
     Measure both steps against the original RGB channels so equal ratios give
     equal jumps, up to the channel limits.
     """
-    background_hex = normalize_hex_color(background)
+    background_hex = parse_hex_color(background)
     if background_hex is None:
         raise ValueError('Background must be a six-digit RGB hex color.')
     if not (0 <= groove_step <= 1 and 0 <= handle_step <= 1):
@@ -300,8 +300,8 @@ DOCS_HIGHLIGHT_COLOR = '#953bbc'
 
 def accent_palette(accent_color: O[str] = None) -> tuple[str, str, str]:
     """Return accent, highlighted accent, and muted accent colors."""
-    # A valid fallback means normalization always returns a color string.
-    accent = cast(str, normalize_hex_color(accent_color, ACCENT))
+    # The given fallback guarantees a color string.
+    accent = cast(str, parse_hex_color(accent_color, ACCENT))
     if accent == ACCENT:
         return ACCENT, ACCENT_HIGHLIGHT, ACCENT_MUTED
 

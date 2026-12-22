@@ -81,7 +81,7 @@ class TestTransmitterWindowState(unittest.TestCase):
                 self.assertEqual(str(raised.exception), error)
                 self.assertIn(error, exit_program.call_args.args[0])
 
-    def test_contact_selection_exports_canonical_identity_and_logging(self) -> None:
+    def test_contact_selection_exports_address_and_logging_setting(self) -> None:
         """Use the contact's profile, public key and policy without inferring identity from its name."""
         self.window.contact = self.alice
         self.assertEqual(len(self.window), 1)

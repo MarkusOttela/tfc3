@@ -52,7 +52,7 @@ def onion_service_setup_status(percent: int, service_count: int) -> str:
 
 
 def _profile_log_prefix(profile_address: str) -> str:
-    """Return a non-semantic, truncated local-account discriminator for unified logs."""
+    """Use a short local account address to identify the profile in the shared log."""
     return (f'for U:{profile_address[:FieldLength.ONION_ADDRESS_TRUNC]} '
             if profile_address else '')
 
