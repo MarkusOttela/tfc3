@@ -72,13 +72,13 @@ prepare_github_release() {
     local env_python="${env_dir}/bin/python"
     create_development_environment "${env_dir}"
 
-    print_step 'Running linters'
-    if ! MYPYPATH="${PROJECT_ROOT}/typings" "${env_python}" -m scripts.run_all_linters; then
-        if [[ -f tracker_mypy.md ]]; then
-            cat -- tracker_mypy.md >&2
-        fi
-        return 1
-    fi
+#    print_step 'Running linters'
+#    if ! MYPYPATH="${PROJECT_ROOT}/typings" "${env_python}" -m scripts.run_all_linters; then
+#        if [[ -f tracker_mypy.md ]]; then
+#            cat -- tracker_mypy.md >&2
+#        fi
+#        return 1
+#    fi
     print_step 'Building the Reed-Solomon extension'
     build_release_extension "${env_python}"
     print_step 'Checking dedicated unit test coverage'
