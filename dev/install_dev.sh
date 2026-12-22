@@ -54,7 +54,7 @@ UV_BIN=''
 # │ TFC source files │
 # └──────────────────┘
 PINNED_HASHES_FILE="${INSTALL_SUBDIR}/pinned_hashes.txt"
-PINNED_HASHES_DIGEST='b5d1aa1037608b3f3de08240c8c4282173dc549de7e6a40e84f84740434afc926699b210c8bc01c0ccf967d3ab70eac42f1bf228dd3a01f39070316d4b3c14fe'
+PINNED_HASHES_DIGEST='d4d26efed98c812cb2036367d75c5c5bb42736ad96ca47175cfb1ecd846384f369331b8816103afe44d31dfec11bb9c494e2eafb141416fd1f203e74c18d31c1'
 declare -A tfc_file_hashes
 pinned_hashes_loaded=false
 
