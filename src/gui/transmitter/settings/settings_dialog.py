@@ -104,7 +104,6 @@ ACCESS_CONTROL_TOGGLES_ON_LEFT : bool = False
 
 class SettingsDialog(PopoverBase):
     """Application-wide settings popover."""
-
     ARROW_HEIGHT      = 12
     ARROW_WIDTH       = 22
     BORDER_RADIUS     = 8
@@ -248,7 +247,7 @@ class SettingsDialog(PopoverBase):
         self._display_settings : GuiDisplaySettings                              = display_settings
         self._controls         : dict[str, tuple[SystemSettingDisplay, QWidget]] = {}
 
-        # Track child popovers whose geometry and lifecycle follow this dialog.
+        # Track child popovers so they follow the settings dialog and close with it.
         self._accent_color_selector           : O[AccentColorSelector]           = None
         self._settings_authentication_popover : O[SettingsAuthenticationPopover] = None
         self._settings_cancel_popover         : O[SettingsCancelPopover]         = None
@@ -525,7 +524,7 @@ class SettingsDialog(PopoverBase):
         """Return the edited GUI display settings."""
         accent_selector = cast(AccentColorSelector, self._accent_color_selector)
 
-        # Convert every editor value into the canonical GUI settings model.
+        # Convert the editor values to the types used by the GUI settings model.
         return GuiDisplaySettings(
             show_truncated_profile_address_in = ProfileAddressVisibility(self._show_truncated_profile_address_in.currentData()),
             show_truncated_address_in         = SecondaryIdentifierVisibility(self._show_truncated_address_in.currentData()),
@@ -728,7 +727,7 @@ class SettingsDialog(PopoverBase):
                                          'Choose the interface accent color.',
                                          selector)
 
-        # Remaining entries in SETTINGS_GROUPS are canonical backend setting keys.
+        # The remaining entries in SETTINGS_GROUPS are backend setting keys.
         setting = settings_by_key.get(cast(TFCSettingKey, item))
         return self._setting_row(setting) if setting is not None else None
 
@@ -1036,9 +1035,9 @@ class SettingsDialog(PopoverBase):
         # Summarize only backend changes covered by the privileged-setting policy.
         previews = [
             SettingChangePreview(
-                name=self._setting_label(setting.key),
-                previous=self._display_setting_value(setting, cast(SettingScalar, setting.value)),
-                new=self._display_setting_value(setting, new_value),
+                name     = self._setting_label(setting.key),
+                previous = self._display_setting_value(setting, cast(SettingScalar, setting.value)),
+                new      = self._display_setting_value(setting, new_value),
             )
             for setting, new_value in changes
             if setting.key in protected_keys
@@ -1053,9 +1052,9 @@ class SettingsDialog(PopoverBase):
                 self._display_settings.double_space_action,
             )
             previews.append(SettingChangePreview(
-                name=self._setting_label(GUI_SETTING_DOUBLE_SPACE_ACTION),
-                previous=previous_label,
-                new=self._double_space_action.currentText(),
+                name     = self._setting_label(GUI_SETTING_DOUBLE_SPACE_ACTION),
+                previous = previous_label,
+                new      = self._double_space_action.currentText(),
             ))
 
         return tuple(previews)

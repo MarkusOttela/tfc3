@@ -25,9 +25,7 @@ from typing import Optional as O, cast
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSignalBlocker, QSize, Qt
 from PySide6.QtGui import QFocusEvent, QHideEvent, QKeyEvent, QTextCursor
-from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QPlainTextEdit, QListWidget, QListWidgetItem, QSizePolicy, QWidget,
-)
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPlainTextEdit, QListWidget, QListWidgetItem, QSizePolicy, QWidget
 
 from src.common.emoji_data import emoji_dict
 from src.gui.transmitter.main_window.conversation_pane.emoji_picker import EmojiButton
@@ -53,7 +51,7 @@ class EmojiSuggestions(QListWidget):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setStyleSheet('QListWidget::item { padding: 0; min-height: 52px; }'
-                          'QWidget#emojiSuggestionRow, QLabel { background: transparent; }')
+                           'QWidget#emojiSuggestionRow, QLabel { background: transparent; }')
         self.setAccessibleName('Emoji suggestions')
         self.setToolTip('Up/Down to choose; Enter or Tab to insert; Escape to dismiss')
         self.itemClicked.connect(self._choose_item)
@@ -158,8 +156,8 @@ class EmojiSuggestions(QListWidget):
         position = message_input.mapToGlobal(QPoint(0, -self.height() - 4))
         if position.y() < screen.top():
             position = message_input.mapToGlobal(QPoint(0, message_input.height() + 4))
-        position.setX(max(screen.left(), min(position.x(), screen.right() - self.width() + 1)))
-        position.setY(max(screen.top(), min(position.y(), screen.bottom() - self.height() + 1)))
+        position.setX(max(screen.left(), min(position.x(), screen.right()  - self.width() + 1)))
+        position.setY(max(screen.top(),  min(position.y(), screen.bottom() - self.height() + 1)))
         self.move(position)
         message_input.window().installEventFilter(self)
 

@@ -16,11 +16,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 from src.common.crypto.keys.keys_symmetric import LocalKeyProtectionKey
 from src.gui.common.theme.colors import ACCENT, contrast_color, grayscale_contrast_color
-from src.gui.receiver.common import (
-    LOCAL_KEY_CHUNK_BACKGROUND_GRAY,
-    LOCAL_KEY_CHUNK_LETTERS,
-    LOCAL_KEY_CHUNK_PLACEHOLDER,
-)
+from src.gui.receiver.common import LOCAL_KEY_CHUNK_BACKGROUND_GRAY, LOCAL_KEY_CHUNK_LETTERS, LOCAL_KEY_CHUNK_PLACEHOLDER
 from src.gui.receiver.local_key_setup.local_key_input import LocalKeyChunkInput
 
 

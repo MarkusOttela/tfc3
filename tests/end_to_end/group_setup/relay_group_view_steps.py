@@ -242,7 +242,7 @@ def request_list_whois(journey : 'GroupJourney',
                         address : str,
                         owner   : str,
                         ) -> None:
-    """Click the list's inline WHOIS and require the canonical contact's real Receiver notification."""
+    """Click WHOIS in the list and check the Receiver notification for that contact."""
     tree = page._member_list
     tree.scrollToItem(item)
     QTest.qWait(25)

@@ -24,10 +24,7 @@ import unittest
 from datetime import datetime
 from typing import cast, Optional as O
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, RelayCommand
 from src.datagrams.tx_rp.command.contact_address_change import DatagramRelayChangeContactAddress
@@ -126,7 +123,7 @@ class TestDatagramRelayChangeContactAddress(unittest.TestCase):
                     DatagramRelayChangeContactAddress.from_txp_rep_bytes(TIMESTAMP, cast(bytes, malformed))
 
     def test_parser_translates_invalid_addresses_in_each_identity_field(self) -> None:
-        """Retain the cause of decoding, checksum and canonical-address failures."""
+        """Keep the original errors for invalid encoding, checksums, and address spelling."""
         profile = WORK.onion_address.encode('ascii')
         old     = ALICE.onion_address.encode('ascii')
         new     = BOB.onion_address.encode('ascii')

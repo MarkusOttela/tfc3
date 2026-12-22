@@ -238,7 +238,7 @@ class TestTrustLevelSelector(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_each_public_key_level_keeps_number_status_explanation_and_color_paired(self) -> None:
-        """Every canonical level displays its own domain status without borrowing another selector's state."""
+        """Show the status for each trust level independently of the other selectors."""
         first = TrustLevelSelector(TrustLevel.COMPROMISED, PUB_KEY_TRUST_LEVEL_TO_KEX_STATUS,
                                    tooltip_parent=self.owner)
         second = TrustLevelSelector(TrustLevel.FACE_TO_FACE, PUB_KEY_TRUST_LEVEL_TO_KEX_STATUS,

@@ -77,18 +77,12 @@ def find_top_level_assignment_eq_index(line: str) -> O[int]:
             if ch == "#":
                 return None
 
-            if ch == "(":
-                paren += 1
-            elif ch == ")":
-                paren = max(paren - 1, 0)
-            elif ch == "[":
-                bracket += 1
-            elif ch == "]":
-                bracket = max(bracket - 1, 0)
-            elif ch == "{":
-                brace += 1
-            elif ch == "}":
-                brace = max(brace - 1, 0)
+            if   ch == '(': paren   += 1
+            elif ch == ')': paren    = max(paren - 1, 0)
+            elif ch == '[': bracket += 1
+            elif ch == ']': bracket  = max(bracket - 1, 0)
+            elif ch == '{': brace   += 1
+            elif ch == '}': brace    = max(brace - 1, 0)
             elif ch in ("'", '"'):
                 if i + 2 < n and line[i + 1] == ch and line[i + 2] == ch:
                     in_str = ch
@@ -97,14 +91,14 @@ def find_top_level_assignment_eq_index(line: str) -> O[int]:
                 else:
                     in_str = ch
                     triple = False
-            elif ch == "=" and paren == 0 and bracket == 0 and brace == 0:
-                prev = line[i - 1] if i > 0 else ""
-                nxt  = line[i + 1] if i + 1 < n else ""
+            elif ch == '=' and paren == 0 and bracket == 0 and brace == 0:
+                prev = line[i - 1] if i > 0     else ''
+                nxt  = line[i + 1] if i + 1 < n else ''
 
-                if prev == ":":
+                if prev == ':':
                     i += 1
                     continue
-                if nxt == "=":
+                if nxt == '=':
                     i += 1
                     continue
                 if prev in NON_ASSIGN_LEFT_CHARS:
@@ -115,7 +109,7 @@ def find_top_level_assignment_eq_index(line: str) -> O[int]:
         else:
             if escaped:
                 escaped = False
-            elif ch == "\\":
+            elif ch == '\\':
                 escaped = True
             else:
                 if triple:
@@ -136,13 +130,44 @@ def find_top_level_assignment_eq_index(line: str) -> O[int]:
     return None
 
 
-class AssignmentScopeVisitor(ast.NodeVisitor):
-    """Map assignment lines to local-runtime or declaration scope."""
+def unaligned_keyword_lines(call: ast.Call, lines: list[str]) -> set[int]:
+    """Find misaligned equals signs when a call's keywords span several rows."""
+    if len(call.keywords) < 2:
+        return set()
 
-    def __init__(self) -> None:
-        """Create an empty assignment-scope map."""
+    keyword_lines  : set[int] = set()
+    equals_columns : set[int] = set()
+
+    for keyword in call.keywords:
+        if keyword.arg is None:
+            continue
+
+        # AST columns count UTF-8 bytes. Alignment uses character columns.
+        line   = lines[keyword.lineno - 1].encode()
+        prefix = line[:keyword.col_offset].decode()
+        name, equals, _ = line[keyword.col_offset:].decode().partition('=')
+
+        # The delimiter may start on a later line, after a comment or line break.
+        if not equals or not name.rstrip().isidentifier():
+            continue
+
+        keyword_lines.add(keyword.lineno)
+        equals_columns.add(len((prefix + name).expandtabs(TABSIZE)))
+
+    if len(keyword_lines) > 1 and len(equals_columns) > 1:
+        return keyword_lines
+    return set()
+
+
+class EqualsLayoutVisitor(ast.NodeVisitor):
+    """Collect assignment scopes and misaligned keyword argument lines."""
+
+    def __init__(self, lines: list[str]) -> None:
+        """Create empty maps for the source layout."""
         self.assignment_scopes          : dict[int, str] = {}
         self.annotated_assignment_lines : set[int]       = set()
+        self.unaligned_keywords         : set[int]       = set()
+        self._lines                                      = lines
         self._scope_stack               : list[str]      = []
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
@@ -174,22 +199,27 @@ class AssignmentScopeVisitor(ast.NodeVisitor):
         self.annotated_assignment_lines.add(node.lineno)
         self.generic_visit(node)
 
+    def visit_Call(self, node: ast.Call) -> None:
+        """Check each call's keyword arguments independently of nested calls."""
+        self.unaligned_keywords.update(unaligned_keyword_lines(node, self._lines))
+        self.generic_visit(node)
+
     def _record_assignment(self, line_number: int) -> None:
         """Record whether an assignment is local or a module/class declaration."""
         scope = self._scope_stack[-1] if self._scope_stack else DECLARATION
         self.assignment_scopes[line_number] = scope
 
 
-def collect_assignment_layout(source: str) -> tuple[dict[int, str], set[int]]:
-    """Return assignment scopes and annotated-assignment source lines."""
+def collect_equals_layout(source: str, lines: list[str]) -> EqualsLayoutVisitor:
+    """Collect equals sign layout from a Python source file."""
+    visitor = EqualsLayoutVisitor(lines)
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return {}, set()
+        return visitor
 
-    visitor = AssignmentScopeVisitor()
     visitor.visit(tree)
-    return visitor.assignment_scopes, visitor.annotated_assignment_lines
+    return visitor
 
 
 def natural_assignment_eq_column(line: str, eq_index: int) -> int:
@@ -199,17 +229,10 @@ def natural_assignment_eq_column(line: str, eq_index: int) -> int:
 
 
 def lint_unaligned_equals(root: Path) -> int:
-    """Report assignment alignment findings and whitelist entries missing from source."""
+    """Report equals sign alignment findings and missing whitelist entries."""
     findings = 0
 
     missing_whitelist = dict(WHITELIST)
-
-    def report(py_file_: Path, line_no_: int) -> None:
-        """Print a finding unless its source line has been whitelisted for this file."""
-        nonlocal findings
-        if lines[line_no_ - 1].strip() not in whitelisted_lines:
-            findings += 1
-            print(f'{py_file_}:{line_no_}')
 
     for py_file in root.rglob("*.py"):
         try:
@@ -217,14 +240,15 @@ def lint_unaligned_equals(root: Path) -> int:
         except OSError:
             continue
 
-        lines = source.splitlines()
+        lines = source.split('\n')
 
         relative_path     = py_file.relative_to(root).as_posix()
         whitelisted_lines = WHITELIST.get(relative_path, set())
         if whitelisted_lines:
             missing_whitelist[relative_path] = whitelisted_lines - {line.strip() for line in lines}
 
-        assignment_scopes, annotated_lines = collect_assignment_layout(source)
+        layout        = collect_equals_layout(source, lines)
+        file_findings = set(layout.unaligned_keywords)
 
         run       : list[tuple[int, int, int, bool]] = []
         run_scope : O[str]                           = None
@@ -238,12 +262,12 @@ def lint_unaligned_equals(root: Path) -> int:
                 line_no_, actual, natural, _annotated = run[0]
 
                 if actual != natural:
-                    report(py_file, line_no_)
+                    file_findings.add(line_no_)
 
                 run.clear()
                 return
 
-            actual_columns  = [actual for _, actual, _, _ in run]
+            actual_columns  = [actual  for _, actual, _, _  in run]
             natural_columns = [natural for _, _, natural, _ in run]
 
             aligned_grid   = len(set(actual_columns)) == 1
@@ -259,19 +283,19 @@ def lint_unaligned_equals(root: Path) -> int:
             # form an alignment grid.
             if natural_spread <= MAX_DIFF:
                 for line_no_, _, _, _ in run:
-                    report(py_file, line_no_)
+                    file_findings.add(line_no_)
 
             # Widely differing assignments should use normal single-space
             # formatting instead of partial or inconsistent alignment.
             else:
                 for line_no_, actual, natural, _ in run:
                     if actual != natural:
-                        report(py_file, line_no_)
+                        file_findings.add(line_no_)
 
             run.clear()
 
         for line_no, raw_line in enumerate(lines, start=1):
-            scope = assignment_scopes.get(line_no)
+            scope = layout.assignment_scopes.get(line_no)
 
             if scope is None:
                 flush_run()
@@ -290,12 +314,17 @@ def lint_unaligned_equals(root: Path) -> int:
 
             actual_column  = len(raw_line[:eq_index].expandtabs(TABSIZE))
             natural_column = natural_assignment_eq_column(raw_line, eq_index)
-            annotated      = line_no in annotated_lines
+            annotated      = line_no in layout.annotated_assignment_lines
 
             run.append((line_no, actual_column, natural_column, annotated))
             run_scope = scope
 
         flush_run()
+
+        for line_no in sorted(file_findings):
+            if lines[line_no - 1].strip() not in whitelisted_lines:
+                findings += 1
+                print(f'{py_file}:{line_no}')
 
     for relative_path, missing_lines in sorted(missing_whitelist.items()):
         for content in sorted(missing_lines):
@@ -311,6 +340,7 @@ def run_linter_align_equals() -> int:
     """Run the linter."""
     project_root = Path(__file__).resolve().parents[1]
     return int(lint_unaligned_equals(project_root / 'src') != 0)
+
 
 if __name__ == '__main__':
     raise SystemExit(run_linter_align_equals())

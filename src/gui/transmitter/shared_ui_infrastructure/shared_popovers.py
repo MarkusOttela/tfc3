@@ -52,10 +52,10 @@ def _as_transmitter_window(mixin: 'PopoverMixin') -> 'TransmitterMainWindow':
 
 
 class PopoverMixin:
-    """Own Transmitter menu, settings, help, and About popover lifecycles."""
+    """Manage Transmitter menu, settings, help, and About popovers."""
 
     def __init__(self) -> None:
-        """Declare the lifecycle state owned by shared popovers."""
+        """Initialize references to the shared popovers."""
         super().__init__()
         self._first_launch_help_checked : bool                      = False
         self._settings_dialog           : O[SettingsDialog]         = None
@@ -119,7 +119,7 @@ class PopoverMixin:
         return window.mapFromGlobal(button.mapToGlobal(QPoint(button.width() // 2, button.height())))
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                         GUI interaction / lifecycle                       │
+    # │                        Opening and Closing Popovers                       │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def open_about(self) -> None:
@@ -172,16 +172,15 @@ class PopoverMixin:
         if backend is None:
             window.set_status('Transmitter backend is not ready')
             return
+
         if backend.settings.auth_classify:
-            window.open_action_authentication(
-                owner            = window,
-                anchor           = window.main_menu_button,
-                on_authenticated = self._authorize_classified_file,
-                arrow_edge       = 'top',
-                arrow_alignment  = 'right',
-                description      = 'Authorize one file import from Relay to Receiver.',
-                on_rejected      = partial(window.set_status, 'File classification canceled.'),
-            )
+            window.open_action_authentication(owner            = window,
+                                              anchor           = window.main_menu_button,
+                                              on_authenticated = self._authorize_classified_file,
+                                              arrow_edge       = 'top',
+                                              arrow_alignment  = 'right',
+                                              description      = 'Authorize one file import from Relay to Receiver.',
+                                              on_rejected      = partial(window.set_status, 'File classification canceled.'))
             return
 
         self._authorize_classified_file()
@@ -214,13 +213,12 @@ class PopoverMixin:
             self._select_declassified_file()
             return
 
-        window.open_action_authentication(
-            owner            = window,
-            anchor           = window.main_menu_button,
-            on_authenticated = self._select_declassified_file,
-            arrow_edge       = 'top',
-            arrow_alignment  = 'right',
-            description      = 'Authenticate to declassify a file to Networked Computer.')
+        window.open_action_authentication(owner            = window,
+                                          anchor           = window.main_menu_button,
+                                          on_authenticated = self._select_declassified_file,
+                                          arrow_edge       = 'top',
+                                          arrow_alignment  = 'right',
+                                          description      = 'Authenticate to declassify a file to Networked Computer.')
 
     def _select_declassified_file(self) -> None:
         """Select one file and warn before requesting its plaintext export."""
@@ -255,10 +253,13 @@ class PopoverMixin:
 
             layout = popover.layout()
             assert isinstance(layout, QVBoxLayout)
+
             title_item = layout.takeAt(0)
             assert title_item is not None
+
             title_label = title_item.widget()
             assert title_label is not None
+
             header = QHBoxLayout()
             header.addWidget(title_label, 1)
             header.addWidget(help_button)
@@ -289,17 +290,18 @@ class PopoverMixin:
         if backend is None:
             window.set_status('Transmitter backend is not ready')
             return
+
         if window.traffic_masking_enabled():
             window.set_status('Passthrough is disabled during Traffic Masking.')
             return
+
         if backend.settings.auth_passthrough:
-            window.open_action_authentication(
-                owner            = window,
-                anchor           = window.main_menu_button,
-                on_authenticated = self._select_passthrough_file,
-                arrow_edge       = 'top',
-                arrow_alignment  = 'right',
-                description      = 'Authenticate to send a file to Destination Computer.')
+            window.open_action_authentication(owner            = window,
+                                              anchor           = window.main_menu_button,
+                                              on_authenticated = self._select_passthrough_file,
+                                              arrow_edge       = 'top',
+                                              arrow_alignment  = 'right',
+                                              description      = 'Authenticate to send a file to Destination Computer.')
             return
 
         self._select_passthrough_file()
@@ -313,15 +315,14 @@ class PopoverMixin:
                 return
 
             path = Path(selected_path)
-            window.open_action_confirmation(
-                owner           = window,
-                anchor          = window.main_menu_button,
-                on_confirmed    = partial(self._send_passthrough_file, path),
-                title           = 'Passthrough',
-                description     = f'Send a copy of file {path.name} to Destination Computer?',
-                confirm_text    = 'Yes',
-                arrow_edge      = 'top',
-                arrow_alignment = 'right')
+            window.open_action_confirmation(owner           = window,
+                                            anchor          = window.main_menu_button,
+                                            on_confirmed    = partial(self._send_passthrough_file, path),
+                                            title           = 'Passthrough',
+                                            description     = f'Send a copy of file {path.name} to Destination Computer?',
+                                            confirm_text    = 'Yes',
+                                            arrow_edge      = 'top',
+                                            arrow_alignment = 'right')
         except (OSError, RuntimeError, SoftError, ValidationError) as error:
             window.set_status(str(error))
 
@@ -430,6 +431,7 @@ class PopoverMixin:
         if self._settings_dialog is not None:
             self._settings_dialog.reject()
             return
+
         window.scheduled_messages.close()
         dialog = SettingsDialog(window, backend, window.display_settings)
         dialog.setWindowFlags(Qt.WindowType.Widget)
@@ -496,14 +498,18 @@ class PopoverMixin:
         """Require the active backend's authentication or explicit confirmation policy."""
         window  = _as_transmitter_window(self)
         backend = window.backend
+
         if backend is None:
             window.set_status('Transmitter backend is not ready')
             return
+
         if window.traffic_masking_enabled():
             window.set_status('Local key exchange is disabled during Traffic Masking.')
             return
+
         anchor = window.conversation_title if from_composer else window.main_menu_button
         arrow_alignment: Literal['left', 'right'] = 'left' if from_composer else 'right'
+
         if backend.settings.auth_new_local_key:
             window.open_action_authentication(owner            = window,
                                               anchor           = anchor,

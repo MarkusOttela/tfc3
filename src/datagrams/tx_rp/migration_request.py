@@ -25,10 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional as O, Self
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR, FieldLength, SettingLimitsInt
@@ -86,7 +83,7 @@ class MigrationRequestRecord:
             contacts         = tuple(OnionPublicKeyContact.from_onion_address_bytes(address)
                                      for address in split_byte_string(contact_addresses, address_length))
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as error:
-            raise ValidationError('Migration request contained an invalid Onion address.') from error
+            raise ValidationError('Migration request contained an invalid Onion Address.') from error
         return cls(existing_profile, new_profile, contacts)
 
 
@@ -97,8 +94,8 @@ class DatagramMigrationRequest(DatagramUser):
 
     def __init__(self,
                  migration_request : MigrationRequestRecord,
-                 recipient         : O[OnionPublicKeyContact] = None,
-                 timestamp         : O[datetime]              = None,
+                 recipient         : O[OnionPublicKeyContact]     = None,
+                 timestamp         : O[datetime]                  = None,
                  *,
                  confirmation_code : O[ConfirmationCodeMigration] = None,
                  ) -> None:

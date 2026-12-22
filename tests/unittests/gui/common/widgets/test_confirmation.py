@@ -18,10 +18,7 @@ from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.gui.common.theme.colors import WHITE
-from src.gui.common.widgets.confirmation import (
-    ConfirmationCodeInput,
-    ConfirmationCodeLabel,
-)
+from src.gui.common.widgets.confirmation import ConfirmationCodeInput, ConfirmationCodeLabel
 
 
 class TestConfirmationCodes(unittest.TestCase):

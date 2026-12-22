@@ -47,10 +47,10 @@ class ThemeQueues:
 
 
 class TestAccentColor(unittest.TestCase):
-    """Test strict hexadecimal accent-color normalization."""
+    """Test hexadecimal accent-color input validation."""
 
-    def test_valid_color_is_normalized_to_lowercase(self) -> None:
-        """Queue a canonical color after validating exact framing."""
+    def test_valid_color_is_converted_to_lowercase(self) -> None:
+        """Validate the exact framing and queue the accent color."""
         queues = ThemeQueues()
         set_accent_color(SerializedCommand(RxCommand.SET_ACCENT_COLOR, b'#Aa22Ff'),
                          cast(RxQueue, cast(object, queues)))

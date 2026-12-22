@@ -35,8 +35,7 @@ from src.gui.common.widgets.popover import PopoverBase
 
 class ClassifyFilePopover(PopoverBase):
     """Ask for explicit approval before uploading a selected file to Destination."""
-
-    BUBBLE_BORDER = CARD_OUTLINE
+    BUBBLE_BORDER          = CARD_OUTLINE
     EMIT_REJECTED_ON_CLOSE = True
 
     def __init__(self,
@@ -57,10 +56,13 @@ class ClassifyFilePopover(PopoverBase):
 
         actions = QHBoxLayout()
         actions.addStretch(1)
+
         no_button  = ActionButton('No')
         yes_button = ActionButton('Yes')
+
         no_button.clicked.connect(self.reject)
         yes_button.clicked.connect(self.accept)
+
         actions.addWidget(no_button)
         actions.addWidget(yes_button)
         layout.addLayout(actions)

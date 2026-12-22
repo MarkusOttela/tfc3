@@ -23,10 +23,7 @@ from datetime import datetime
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength
@@ -127,7 +124,7 @@ class DatagramContactOnlineStatus(Datagram):
         contact_pub_key = OnionPublicKeyContact.from_onion_address_bytes(address_bytes)
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(profile_id_bytes))
 
-        # Reject non-canonical booleans instead of coercing arbitrary status bytes.
+        # Accept only 0x00 and 0x01 as online status bytes.
         validate_bytes(status_byte, is_length=CONTACT_STATUS_ONLINE_LENGTH, label='online_status')
         if status_byte not in (b'\x00', b'\x01'):
             raise ValidationError('Contact online status byte must be 0x00 or 0x01.')

@@ -28,9 +28,9 @@ from tests.unittests.datagrams.helpers import TIMESTAMP, unchecked
 
 
 class TestDatagramSetAccentColor(unittest.TestCase):
-    """Test canonical accent colors, exact framing, and boundary validation."""
+    """Test lowercase hex accent colors, exact framing, and validation."""
 
-    def test_canonical_colors_have_exact_wire_format_and_parse(self) -> None:
+    def test_lowercase_hex_colors_round_trip_with_exact_wire_format(self) -> None:
         """Accept lowercase black, white, and a mixed hexadecimal color."""
         for color in ('#000000', '#ffffff', '#1a2b3c'):
             with self.subTest(color=color):
@@ -43,14 +43,14 @@ class TestDatagramSetAccentColor(unittest.TestCase):
                 self.assertEqual(restored.accent_color, color)
                 self.assertIs(restored.ts, TIMESTAMP)
 
-    def test_constructor_rejects_noncanonical_colors_and_metadata(self) -> None:
+    def test_constructor_rejects_wrong_color_format_and_metadata(self) -> None:
         """Reject wrong types, shapes, case, and characters before serialization."""
         cases = ((unchecked(b'#123456'), None,         'invalid type'),
-                 ('123456',              None,         'canonical'),
-                 ('#12345',              None,         'canonical'),
-                 ('#1234567',            None,         'canonical'),
-                 ('#ABCDEF',             None,         'canonical'),
-                 ('#12gg34',             None,         'canonical'),
+                 ('123456',              None,         'must use lowercase #rrggbb'),
+                 ('#12345',              None,         'must use lowercase #rrggbb'),
+                 ('#1234567',            None,         'must use lowercase #rrggbb'),
+                 ('#ABCDEF',             None,         'must use lowercase #rrggbb'),
+                 ('#12gg34',             None,         'must use lowercase #rrggbb'),
                  ('#123456',             unchecked(0), 'invalid timestamp'))
 
         for color, timestamp, message in cases:

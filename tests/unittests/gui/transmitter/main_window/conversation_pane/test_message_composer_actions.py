@@ -173,7 +173,7 @@ class TestComposerActions(unittest.TestCase):
         self.backend.send_message.assert_not_called()
 
     def test_whisper_menu_sends_once_and_stale_hide_cannot_clear_replacement(self) -> None:
-        """Forward whisper intent through the real action and preserve the active menu's lifecycle."""
+        """Request whisper mode through the menu and check when the menu closes."""
         self.window.message_input.setPlainText(' Exact secret ')
         self.window.message_input.moveCursor(QTextCursor.MoveOperation.End)
         self.window._open_send_context_menu(QPoint())
@@ -760,7 +760,7 @@ class TestComposerActions(unittest.TestCase):
         self.backend.send_message.assert_called_once_with(self.alice.address, 'Secret', whisper=True)
         self.assertEqual(self.window.message_input.toPlainText(), 'Next draft')
 
-    def test_group_message_and_file_prompts_use_the_canonical_group_name(self) -> None:
+    def test_group_message_and_file_prompts_use_the_saved_group_name(self) -> None:
         """Name known groups in prompts and retain the selector for a removed group."""
         group = GroupDisplay('Friends', GroupID(b'abcd').hr_value, (self.alice.address,), True, False)
         selector = self.window.group_selector(group.group_id)

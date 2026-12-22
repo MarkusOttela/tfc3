@@ -76,7 +76,7 @@ class TestReceiverProfileCatalog(unittest.TestCase):
                     self.catalog.select_profile_from_transmitter(raw_key)
         self.profiles.select_profile.assert_not_called()
 
-    def test_unknown_selection_propagates_directory_rejection(self) -> None:
+    def test_unknown_profile_selection_raises_directory_error(self) -> None:
         """A missing authenticated profile must not silently select another identity."""
         unknown = nick_to_profile_pub_key('Unknown')
         self.profiles.select_profile.side_effect = KeyError('unknown profile')

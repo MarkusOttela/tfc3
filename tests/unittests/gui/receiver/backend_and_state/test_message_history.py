@@ -77,7 +77,7 @@ class TestReceiverMessageHistory(unittest.TestCase):
         self.assertEqual(self.group_list.get_group_by_window_uid.call_args_list,
                          [call(selections[2].window_uid), call(selections[3].window_uid)])
 
-    def test_default_system_history_uses_canonical_selection_without_contact_queries(self) -> None:
+    def test_default_system_history_uses_system_selection_without_contact_queries(self) -> None:
         """System history has no contact/group/profile identity and uses the default unlimited count."""
         self.assertEqual(self.loader.load_message_history(str(WindowUID.system_messages())), [])
         self.message_log.collect_logs.assert_called_once_with(self.contact_list,

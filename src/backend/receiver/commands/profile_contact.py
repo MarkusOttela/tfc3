@@ -23,10 +23,7 @@ from dataclasses import dataclass
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MessageKeyContact, MessageKeyUser
 from src.common.entities.confirm_code import ConfirmationCode, ConfirmationCodeMigration
 from src.common.entities.nick import Nick
@@ -65,7 +62,7 @@ def parse_profile_contact_identity(payload: bytes) -> tuple[OnionPublicKeyProfil
     """Parse the local-profile and remote-contact keys carried by a command."""
     validate_bytes(payload, is_length=PROFILE_CONTACT_IDENTITY_LENGTH)
     profile_pub_key, contact_pub_key, remainder = _parse_profile_contact_identity_prefix(payload)
-    if remainder:  # pragma: no cover - exact framing above documents this invariant
+    if remainder:  # pragma: no cover - the exact payload length leaves no trailing bytes
         raise ValidationError('Trailing profile contact command data.')
     return profile_pub_key, contact_pub_key
 
@@ -102,7 +99,7 @@ def parse_contact_address_change(payload: bytes,
 
 
 def parse_contact_migration(payload: bytes) -> tuple[MigrationRequestRecord, ConfirmationCodeMigration]:
-    """Parse three canonical addresses and the 12-bit Receiver confirmation code."""
+    """Parse three Onion Addresses and the 12-bit Receiver confirmation code."""
     code_length = FieldLength.MIGRATION_CONFIRM_CODE
     validate_bytes(payload, is_length=3 * FieldLength.ONION_ADDRESS + code_length)
     migration = MigrationRequestRecord.deserialize(payload[:-code_length])
@@ -111,7 +108,7 @@ def parse_contact_migration(payload: bytes) -> tuple[MigrationRequestRecord, Con
 
 
 def parse_pending_profile_contact(payload: bytes) -> ParsedPendingProfileContact:
-    """Parse a pending contact with one canonical fixed-width nickname."""
+    """Parse a pending contact with a padded, fixed-width nickname."""
     expected_length = PROFILE_CONTACT_IDENTITY_LENGTH + FieldLength.PADDED_UTF32_STR
     validate_bytes(payload, is_length=expected_length)
     profile_pub_key, contact_pub_key, nick_bytes = _parse_profile_contact_identity_prefix(payload)
@@ -172,12 +169,12 @@ def _parse_profile_contact_identity_prefix(payload: bytes) -> tuple[OnionPublicK
     try:
         contact_key = OnionPublicKeyContact.from_onion_address_bytes(payload[profile_end:contact_end])
     except (CheckInputError, UnicodeError, ValidationError) as exc:
-        raise ValidationError('Profile contact command had an invalid Onion address.') from exc
+        raise ValidationError('Profile contact command had an invalid Onion Address.') from exc
     return profile_pub_key, contact_key, payload[contact_end:]
 
 
 def _parse_padded_nick(nick_bytes: bytes) -> Nick:
-    """Decode and verify the canonical 1024-byte UTF-32 nickname representation."""
+    """Decode a 1024-byte UTF-32 nickname and verify its padding and encoding."""
     validate_bytes(nick_bytes, is_length=FieldLength.PADDED_UTF32_STR)
     try:
         padded_nick = nick_bytes.decode('utf-32')
@@ -190,11 +187,11 @@ def _parse_padded_nick(nick_bytes: bytes) -> Nick:
     if (padding_length < 1
             or padding_length > len(padded_nick)
             or padded_nick[-padding_length:] != chr(padding_length) * padding_length):
-        raise ValidationError('Profile contact nickname used non-canonical padding.')
+        raise ValidationError('Profile contact nickname used invalid padding.')
 
     nick = _validated_nick(padded_nick[:-padding_length])
     if nick.nick_bytes != nick_bytes:
-        raise ValidationError('Profile contact nickname used a non-canonical encoding.')
+        raise ValidationError('Profile contact nickname did not match the wire UTF-32 format.')
     return nick
 
 

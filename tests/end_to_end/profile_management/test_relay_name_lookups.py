@@ -54,7 +54,7 @@ class TestRelayNameLookups(unittest.TestCase):
                        text=f'{owner.title()} Work Group')
 
     def test_look_up_relay_group_and_member_names_while_viewing_another_profile(self) -> None:
-        """Retain Work selection and all histories while each lookup resolves Main's canonical local name."""
+        """Keep Work selected and preserve histories while each lookup returns Main's saved name."""
         for side, peer in ((User.Alice, User.Bob), (User.Bob, User.Alice)):
             for method in ('member', 'group'):
                 with self.subTest(viewer=side, lookup=method):

@@ -25,10 +25,7 @@ from collections import deque
 from typing import TYPE_CHECKING, TypeAlias
 
 from src.backend.relay.gui_events import queue_relay_gui_contact_request
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ignored, ValidationError
 from src.common.statics import QueueSignal, RelayLimits
 from src.common.types_custom import BoolUnitTesting

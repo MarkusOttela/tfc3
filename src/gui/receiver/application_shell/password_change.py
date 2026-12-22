@@ -34,7 +34,6 @@ from src.gui.receiver.backend_and_state.receiver_backend import ReceiverBackend
 @dataclass(frozen=True, slots=True)
 class ReceiverPasswordChangeFailure:
     """Backend state available after a Receiver password-change failure."""
-
     message    : str
     master_key : MasterKey
     backend    : O[ReceiverBackend]
@@ -46,7 +45,6 @@ class ReceiverPasswordChangeFailure:
 
 class ReceiverMasterPasswordChangeFlow(QObject):
     """Rekey Receiver databases without blocking the Qt event loop."""
-
     completed = Signal(object, object)
     failed    = Signal(object)
     progress  = Signal(str)

@@ -48,8 +48,8 @@ class TestTransmitterStatics(unittest.TestCase):
     # │                           Styling / presentation                          │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_trust_colors_cover_every_canonical_level_with_semantic_theme_roles(self) -> None:
-        """Compromise and authentication assurance retain their distinct canonical display roles."""
+    def test_trust_colors_match_theme_roles(self) -> None:
+        """Use distinct display colors for compromise and authentication assurance."""
         expected = {
             TrustLevel.COMPROMISED: TRUST_COMPROMISED,
             TrustLevel.TOFU: TRUST_TOFU,
@@ -169,7 +169,7 @@ class TestTransmitterStatics(unittest.TestCase):
         self.assertIn(TFCSettingKey.AUTH_GROUP_MEMBERS, access_keys)
 
     def test_navigation_sentinels_are_distinct_from_contact_addresses_and_group_selectors(self) -> None:
-        """Synthetic windows and link actions cannot collide with canonical account text or each other."""
+        """Keep synthetic window and link identifiers separate from account addresses and each other."""
         self.assertNotEqual(statics.SYSTEM_LOG_ACCOUNT, statics.ADD_CONTACT_PLACEHOLDER_ACCOUNT)
         for sentinel in (statics.SYSTEM_LOG_ACCOUNT, statics.ADD_CONTACT_PLACEHOLDER_ACCOUNT):
             self.assertTrue(sentinel.startswith('__'))

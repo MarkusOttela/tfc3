@@ -26,10 +26,7 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.pt_ct import (
     MessageAssemblyPacketContactCT,
     MessageAssemblyPacketUserCT,
@@ -119,8 +116,8 @@ class DatagramOutgoingMessage(DatagramUser):
         """
         profile_end = CryptoVarLength.ONION_SERVICE_PUBLIC_KEY
         validate_bytes(datagram_bytes,
-                       label='datagram_bytes',
-                       is_length=profile_end + CompoundFieldLength.MESSAGE_DATAGRAM_PAYLOAD)
+                       label     = 'datagram_bytes',
+                       is_length = profile_end + CompoundFieldLength.MESSAGE_DATAGRAM_PAYLOAD)
 
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(datagram_bytes[:profile_end]))
         datagram_bytes  = datagram_bytes[profile_end:]
@@ -255,8 +252,8 @@ class DatagramIncomingMessage(DatagramContact):
         """Deserialize the datagram from `Relay Program to Receiver Program` bytes."""
         profile_end = CryptoVarLength.ONION_SERVICE_PUBLIC_KEY
         validate_bytes(datagram_bytes,
-                       label='datagram_bytes',
-                       is_length=profile_end + CompoundFieldLength.MESSAGE_RECEIVER_PAYLOAD)
+                       label     = 'datagram_bytes',
+                       is_length = profile_end + CompoundFieldLength.MESSAGE_RECEIVER_PAYLOAD)
 
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(datagram_bytes[:profile_end]))
         datagram_bytes  = datagram_bytes[profile_end:]

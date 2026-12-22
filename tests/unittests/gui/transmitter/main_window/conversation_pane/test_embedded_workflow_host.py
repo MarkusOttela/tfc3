@@ -103,7 +103,7 @@ class TestEmbeddedWorkflowHost(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def profiles(self) -> list[ProfileDisplay]:
-        """Return backend snapshots with one active canonical profile."""
+        """Return backend snapshots with one active profile."""
         return [ProfileDisplay(key, name, '', '', key == self.active_profile, True, True, 'UTC', ())
                 for key, name in self.profile_names.items()]
 
@@ -410,7 +410,7 @@ class TestEmbeddedWorkflowHost(unittest.TestCase):
         """The backend's contact account determines selection even when the sidebar shows another contact."""
         self.backend.list_contacts.return_value = [self.bob]
         def begin_contact(_address: str, _nick: str, _kex: str) -> MLKEM1024X448PublicKeyDisplay:
-            """Publish the accepted new contact before returning its canonical key projection."""
+            """Publish the accepted new contact before returning its public key for display."""
             self.backend.list_contacts.return_value = [self.alice, self.bob]
             return self.public_key(self.alice.address)
         self.backend.begin_mlkem1024x448_contact_add.side_effect = begin_contact

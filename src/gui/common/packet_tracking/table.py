@@ -24,15 +24,7 @@ from typing import cast, Optional as O
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QResizeEvent
-from PySide6.QtWidgets import (
-    QAbstractItemView,
-    QHBoxLayout,
-    QHeaderView,
-    QPushButton,
-    QSizePolicy,
-    QTableView,
-    QWidget,
-)
+from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QPushButton, QSizePolicy, QTableView, QWidget
 
 from src.common.packet_tracking import PacketTrackingEvent
 from src.gui.common.packet_tracking.models import DEFAULT_PACKET_HISTORY_LIMIT, group_packet_errors, packet_tracking_row_from_event, PacketTrackingRow
@@ -63,8 +55,7 @@ class PacketTrackingTableModel(QAbstractTableModel):
         self._max_rows            : int                     = max_rows
         self._show_resend         : bool                    = show_resend
         self._columns             : list[str]               = _table_columns(show_nick, show_resend)
-        self._headers             : tuple[str, ...]         = tuple(
-            _column_header(column, src_dst_header) for column in self._columns)
+        self._headers             : tuple[str, ...]         = tuple(_column_header(column, src_dst_header) for column in self._columns)
         self._accent_color        : str                     = ACCENT
         self._highlighted_row     : O[int]                  = None
         self._live_events_started : bool                    = False
@@ -103,10 +94,11 @@ class PacketTrackingTableModel(QAbstractTableModel):
     def set_rows(self, rows: list[PacketTrackingRow]) -> None:
         """Replace table rows."""
         self.beginResetModel()
-        self._rows = rows[-self._max_rows:]
+        self._rows                = rows[-self._max_rows:]
         self._row_correlation_ids = [None] * len(self._rows)
-        self._highlighted_row = None
+        self._highlighted_row     = None
         self._live_events_started = False
+
         self._packet_index.clear()
         self._correlation_index.clear()
         self._rebuild_display_rows()
@@ -115,16 +107,16 @@ class PacketTrackingTableModel(QAbstractTableModel):
     def set_live_rows(self, rows: list[PacketTrackingRow]) -> None:
         """Replace table rows with restored live packet history."""
         self.beginResetModel()
-        self._rows = rows[-self._max_rows:]
+        self._rows                = rows[-self._max_rows:]
         self._row_correlation_ids = [None] * len(self._rows)
-        self._highlighted_row = None
+        self._highlighted_row     = None
         self._live_events_started = bool(rows)
         self._rebuild_indices()
         self._rebuild_display_rows()
         self.endResetModel()
 
     def has_live_events(self) -> bool:
-        """Return True once this model has switched from mocks to live events."""
+        """Return True if the model has received events or restored history."""
         return self._live_events_started
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -139,9 +131,9 @@ class PacketTrackingTableModel(QAbstractTableModel):
         # Reset the Qt model once for the complete event batch.
         self.beginResetModel()
         if not self._live_events_started:
-            self._rows = []
+            self._rows                = []
             self._row_correlation_ids = []
-            self._highlighted_row = None
+            self._highlighted_row     = None
             self._packet_index.clear()
             self._correlation_index.clear()
             self._live_events_started = True
@@ -288,18 +280,12 @@ class PacketTrackingTableModel(QAbstractTableModel):
             if row.shadow_row:
                 return ''
             return row.timestamp.strftime('%y-%m-%d %H:%M:%S.%f')[:-3]
-        if field == 'packet_type':
-            return row.packet_type
-        if field == 'direction':
-            return row.direction
-        if field == 'nick':
-            return row.nick
-        if field == 'src_dst':
-            return row.src_dst
-        if field == 'status':
-            return row.status
-        if field == 'progress':
-            return row.progress
+        if field == 'packet_type': return row.packet_type
+        if field == 'direction':   return row.direction
+        if field == 'nick':        return row.nick
+        if field == 'src_dst':     return row.src_dst
+        if field == 'status':      return row.status
+        if field == 'progress':    return row.progress
         return ''
 
     def _emit_background_changed(self, row_index: O[int]) -> None:
@@ -463,7 +449,7 @@ class PacketTrackingTable(QTableView):
         self.scroll_to_bottom_if_following()
 
     def set_live_rows(self, rows: list[PacketTrackingRow]) -> None:
-        """Replace mock rows with restored live packet history."""
+        """Display restored packet history."""
         self._model.set_live_rows(rows)
         self._resend_button_rows.clear()
         self._install_resend_buttons()
@@ -471,7 +457,7 @@ class PacketTrackingTable(QTableView):
         self.scroll_to_bottom_if_following()
 
     def has_live_events(self) -> bool:
-        """Return True once this table has switched from mocks to live events."""
+        """Return True if the table has received events or restored history."""
         return self._model.has_live_events()
 
     def apply_events(self, events: list[PacketTrackingEvent]) -> None:
@@ -612,17 +598,16 @@ class PacketTrackingTable(QTableView):
 
 def _column_header(column: str, src_dst_header: str) -> str:
     """Return the human-readable header for one table column."""
-    return {
-        'packet_id': 'ID',
-        'timestamp': 'Timestamp',
-        'packet_type': 'Type',
-        'direction': 'Dir',
-        'nick': 'Nick',
-        'src_dst': src_dst_header,
-        'status': 'Status',
-        'progress': 'Redundancy',
-        'resend': 'Resend',
-    }[column]
+    return {'packet_id'   : 'ID',
+            'timestamp'   : 'Timestamp',
+            'packet_type' : 'Type',
+            'direction'   : 'Dir',
+            'nick'        : 'Nick',
+            'src_dst'     : src_dst_header,
+            'status'      : 'Status',
+            'progress'    : 'Redundancy',
+            'resend'      : 'Resend',
+            }[column]
 
 
 def _table_columns(show_nick   : bool,

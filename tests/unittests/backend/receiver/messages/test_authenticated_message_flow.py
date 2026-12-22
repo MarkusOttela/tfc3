@@ -20,11 +20,7 @@ from src.backend.receiver.payload_buffer import PayloadBuffer, PayloadKey
 from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MessageKeyContact, MessageKeyUser
 from src.common.crypto.keys.keys_symmetric_ratchet import RatchetKeyUser
-from src.common.crypto.pt_ct import (
-    MessageAssemblyPacketContactCT,
-    MessageAssemblyPacketUserPT,
-    MessageHeaderContactCT,
-)
+from src.common.crypto.pt_ct import MessageAssemblyPacketContactCT, MessageAssemblyPacketUserPT, MessageHeaderContactCT
 from src.common.entities.payload import MessagePayload
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import SoftError

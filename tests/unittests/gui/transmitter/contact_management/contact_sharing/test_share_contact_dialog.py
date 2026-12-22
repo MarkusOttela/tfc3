@@ -82,7 +82,7 @@ class TestShareContactDialog(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def select(self, selector: str) -> None:
-        """Choose a result by canonical selector rather than ambiguous display text."""
+        """Use the result's selector to distinguish identical labels."""
         items = self.dialog._recipient_list
         for index in range(items.count()):
             item = items.item(index)

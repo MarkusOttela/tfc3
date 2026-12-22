@@ -26,10 +26,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import FieldLength
 from src.common.utils.validators import validate_onion_addr
@@ -45,7 +42,6 @@ from src.gui.transmitter.contact_management.contact_creation.add_contact_dialog 
 
 class ChangeContactAddressView(Panel):
     """Enter and validate a replacement contact address with Relay typing feedback."""
-
     address_input_changed = Signal(str)
     address_selected      = Signal()
     confirmation_entered  = Signal(str)
@@ -169,7 +165,7 @@ class ChangeContactAddressView(Panel):
 
     @property
     def address(self) -> str:
-        """Return the normalized address entered in the A-H fields."""
+        """Join the address text entered in the A-H fields."""
         return self.address_input.address_text()
 
     def _validation_error(self, address: str) -> O[str]:

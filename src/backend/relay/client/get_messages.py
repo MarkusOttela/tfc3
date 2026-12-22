@@ -30,23 +30,10 @@ import requests
 from requests import Session
 
 from src.backend.relay.client.get_files import check_for_files, load_bounded_response_bytes
-from src.backend.relay.delivery_receipt import (
-    DELIVERY_OVERHEAD,
-    DELIVERY_TIMEOUT,
-    FIRST_DELETE_TOKEN,
-    verify_delivery_response,
-)
-from src.backend.relay.entities import (
-    RelayMigrationRequest,
-    RelayMigrationResponse,
-)
-from src.backend.relay.gui_events import (
-    public_key_rotation_accepted_instruction,
-    PUBLIC_KEY_ROTATION_INSTRUCTION,
-    queue_relay_gui_contact_card,
-    queue_relay_gui_log,
-    queue_relay_gui_public_key,
-)
+from src.backend.relay.delivery_receipt import DELIVERY_OVERHEAD, DELIVERY_TIMEOUT, FIRST_DELETE_TOKEN, verify_delivery_response
+from src.backend.relay.entities import RelayMigrationRequest, RelayMigrationResponse
+from src.backend.relay.gui_events import (public_key_rotation_accepted_instruction, PUBLIC_KEY_ROTATION_INSTRUCTION,
+                                          queue_relay_gui_contact_card, queue_relay_gui_log, queue_relay_gui_public_key)
 from src.backend.relay.response_padding import is_response_padding_packet
 from src.common.exceptions import CheckInputError, LowOrderX448PublicKeyError, SoftError, ValidationError
 from src.common.statics import DatagramHeader, FieldLength, MLKEMKeyMaterialType, ProgramID, PublicKeyEncoding, SettingLimitsInt
@@ -59,16 +46,10 @@ from src.datagrams.tx_rp.contact_card import DatagramRelayContactCard
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest
 from src.datagrams.tx_rp.migration_response import DatagramMigrationResponse
 from src.datagrams.tx_rp.public_key import DatagramHybridPublicKey
-from src.datagrams.tx_rx.message import (
-    DatagramIncomingMessage,
-    DatagramIncomingNoiseMessage,
-)
+from src.datagrams.tx_rx.message import DatagramIncomingMessage, DatagramIncomingNoiseMessage
 
 if TYPE_CHECKING:
-    from src.common.crypto.keys.keys_asymmetric_onion_service import (
-        OnionPublicKeyContact,
-        OnionPublicKeyProfile,
-    )
+    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
     from src.common.crypto.keys.keys_symmetric import BufferKey
     from src.common.gateway.gateway import Gateway
     from src.common.queues import RelayQueue
@@ -217,9 +198,8 @@ def load_message_batch(queues                         : 'RelayQueue',
                     raise SoftError('Disallowed migration confirmation header', output=False)
 
                 if header == DatagramHeader.RESPONSE_PADDING:
-                    # The padding record is always the final response record.
-                    # Stop rather than letting any trailing attacker-controlled
-                    # bytes regain datagram semantics after the padding marker.
+                    # The padding record ends the response. Ignore any
+                    # trailing bytes once the padding record is validated.
                     if is_response_padding_packet(line):
                         mark_url_token_authenticated()
                         break
@@ -307,9 +287,13 @@ def process_received_packet(queues                         : 'RelayQueue',
 
         _cache_received_public_key(queues, gateway, ts, onion_pub_key.onion_address, buffer_key,
                                    datagram_pub_key, b58_x448_pub_key, key_label, local_profile_id)
+
         queue_relay_gui_public_key(queues, local_profile_id.onion_address,
                                    onion_pub_key.onion_address, b58_pub_key, ts, key_label)
-        queues.from_cli_to_diff_comp_received_x448_public_keys.put((onion_pub_key, datagram_pub_key.x448_public_key, local_profile_id))
+
+        queues.from_cli_to_diff_comp_received_x448_public_keys.put((onion_pub_key,
+                                                                    datagram_pub_key.x448_public_key,
+                                                                    local_profile_id))
 
     elif header in {DatagramHeader.MESSAGE, DatagramHeader.TRAFFIC_MASKING}:
 

@@ -19,7 +19,7 @@ from src.gui.common.widgets.popover import PopoverBase
 
 
 class TestPopover(unittest.TestCase):
-    """Exercise real painted surfaces and observe their public lifecycle signals."""
+    """Exercise painted popovers and observe their public dialog signals."""
 
     @classmethod
     def setUpClass(cls) -> None:

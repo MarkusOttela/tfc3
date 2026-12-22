@@ -76,9 +76,9 @@ def inspect_fingerprint_pdf(pdf_path: Path, entries: list[FingerprintPrintEntry]
         if lines[position - 1] != entry.address:
             raise AssertionError('The PDF lost the address prefix/handwriting placeholder or associated the wrong role')
         if ' '.join(lines[position + 1:position + 4]) != ' '.join(entry.fingerprint.split()):
-            raise AssertionError('The PDF changed a canonical fingerprint or attached it to the wrong participant')
+            raise AssertionError('The PDF changed a stored fingerprint or assigned it to the wrong participant')
     if positions != sorted(positions):
-        raise AssertionError('Printed fingerprints did not follow their canonical numeric order')
+        raise AssertionError('The PDF printed the fingerprints out of numeric order')
     return text
 
 

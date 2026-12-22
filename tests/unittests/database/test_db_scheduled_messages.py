@@ -60,7 +60,7 @@ class TestScheduledMessages(unittest.TestCase):
                                          WindowUID.for_contact(self.contact), 'Hyvää päivää')
 
     def stored_record(self) -> dict[str, object]:
-        """Build a canonical JSON record for testing the database reader."""
+        """Build a JSON record in the expected database format."""
         message = self.message
         return {'id'         : message.schedule_id.hex,
                 'send_at'    : message.send_at,
@@ -130,7 +130,7 @@ class TestScheduledMessages(unittest.TestCase):
         record = self.stored_record()
 
         # Flip an unused padding bit while retaining the decoded window bytes.
-        noncanonical_uid = b64encode(bytes(CryptoVarLength.BLAKE2_DIGEST)).decode()[:-2] + 'B='
+        alternate_uid = b64encode(bytes(CryptoVarLength.BLAKE2_DIGEST)).decode()[:-2] + 'B='
 
         invalid_schedules = (
             ('wrong root', record, 'Invalid scheduled messages database'),
@@ -145,12 +145,12 @@ class TestScheduledMessages(unittest.TestCase):
             ('non-string text', [record | {'text': 123}], 'Invalid scheduled message'),
             ('blank text', [record | {'text': '  '}], 'Invalid scheduled message'),
             ('oversize text', [record | {'text': 'x' * (MESSAGE_DRAFT_MAX_LENGTH + 1)}], 'Invalid scheduled message'),
-            ('noncanonical ID', [record | {'id': str(self.message.schedule_id)}],
-             'Non-canonical scheduled message identity'),
+            ('hyphenated schedule ID', [record | {'id': str(self.message.schedule_id)}],
+             'Scheduled message ID or profile address did not match the stored format'),
             ('lone surrogate', [record | {'text': '\ud800'}], 'surrogates not allowed'),
             ('non-string window ID', [record | {'window_uid': 1}], 'Invalid scheduled conversation'),
             ('short window ID', [record | {'window_uid': 'YQ=='}], 'Invalid scheduled conversation ID'),
-            ('noncanonical window ID', [record | {'window_uid': noncanonical_uid}],
+            ('alternate window ID encoding', [record | {'window_uid': alternate_uid}],
              'Invalid scheduled conversation ID'),
             ('invalid base64', [record | {'window_uid': '@'}], 'Only base64 data is allowed'),
             ('duplicate ID', [record, record], 'Duplicate scheduled message'),
@@ -166,7 +166,7 @@ class TestScheduledMessages(unittest.TestCase):
                     self.assertEqual(self.database.load_database(), plaintext)
 
     def test_rejects_legacy_contact_address_if_resolved_identity_differs(self) -> None:
-        """Enforce the stored address round trip even if the address parser normalizes input."""
+        """Reject saved addresses that differ from the address parser's output."""
         legacy = self.stored_record()
         legacy['contact'] = self.contact.onion_pub_key.onion_address
         del legacy['window_uid']
@@ -177,7 +177,7 @@ class TestScheduledMessages(unittest.TestCase):
                 patch('src.common.exceptions.graceful_exit'):
             with self.assertRaisesRegex(CriticalError, 'Invalid scheduled messages database') as failure:
                 ScheduledMessages(self.master_key)
-        self.assertEqual(str(failure.exception.__cause__), 'Non-canonical scheduled contact address.')
+        self.assertEqual(str(failure.exception.__cause__), 'Scheduled contact address did not match the stored format.')
 
     def test_rejected_writes_leave_memory_and_disk_unchanged(self) -> None:
         """Retain the last committed schedule when a new snapshot cannot be written."""

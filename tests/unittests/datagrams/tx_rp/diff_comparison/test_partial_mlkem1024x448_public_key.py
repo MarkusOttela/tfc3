@@ -30,7 +30,7 @@ from tests.unittests.datagrams.helpers import ALICE, TIMESTAMP, unchecked, WORK
 class TestDatagramRelayPartialMLKEM1024X448PublicKey(unittest.TestCase):
     """Test scoped manual hybrid-key prefixes in both supported encodings."""
 
-    def test_encodings_normalize_and_have_exact_wire_formats(self) -> None:
+    def test_encoding_markers_use_exact_wire_formats(self) -> None:
         """Preserve each marker and its distinct accepted alphabet."""
         cases = (
             (b'Ab2 z', b'\x32',                  PublicKeyEncoding.BASE32),
@@ -113,13 +113,13 @@ class TestDatagramRelayPartialMLKEM1024X448PublicKey(unittest.TestCase):
             with self.subTest(length=len(payload)):
                 with self.assertRaisesRegex(ValidationError, 'partial_public_key_input'):
                     DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(TIMESTAMP, payload)
-        with self.assertRaisesRegex(ValidationError, 'invalid contact Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid contact Onion Address'):
             DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(
                 TIMESTAMP, b'\x01' + WORK.public_bytes_raw + ALICE.serialize() + PublicKeyEncoding.BASE58)
         with self.assertRaisesRegex(ValidationError, 'invalid OnionPublicKeyProfile'):
             DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(
                 TIMESTAMP, bytes(32) + ALICE.serialize() + PublicKeyEncoding.BASE58)
-        with self.assertRaisesRegex(ValidationError, 'invalid contact Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid contact Onion Address'):
             DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(
                 TIMESTAMP, WORK.public_bytes_raw + b'a' * 56 + PublicKeyEncoding.BASE58)
         with self.assertRaisesRegex(ValidationError, 'invalid encoding'):

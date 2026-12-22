@@ -42,15 +42,9 @@ from src.backend.relay.gui_events import (
 )
 from src.backend.relay.onion_service_manager import MultiOnionServiceManager, OnionServiceSpec, OnionServiceState
 from src.backend.relay.process_server_flask import process_flask_server
-from src.backend.relay.profile_registry import (
-    RelayProfileRegistry,
-    RelayProfileRuntimeRecord,
-)
+from src.backend.relay.profile_registry import RelayProfileRegistry, RelayProfileRuntimeRecord
 from src.backend.relay.server.write_to_server_buffer_file import remove_contact_server_buffer_files
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.profile_policy import ProfileOnlinePolicy
 from src.common.exceptions import ValidationError
 from src.common.statics import DataDir, DBName, ProgramID, QueueSignal
@@ -100,8 +94,10 @@ def activate_profile_snapshot(snapshot              : 'DatagramRelaySetupProfile
                               service_manager       : MultiOnionServiceManager,
                               queues                : 'RelayQueue',
                               tor_port              : IntPortNumberTor,
-                              process_factory       : ProcessFactory                    = Process,
+                              process_factory       : ProcessFactory                     = Process,
                               profile_token_senders : O['dict[str, ProfileTokenSender]'] = None,
+                              *,
+                              test_run              : bool                               = False,
                               ) -> tuple[Process, ...]:
     """Start endpoints and Onion Services, then publish downstream state atomically.
 
@@ -165,7 +161,7 @@ def activate_profile_snapshot(snapshot              : 'DatagramRelaySetupProfile
         registry.restore_records(previous_records, previous_requests)
         raise
 
-    _publish_profile_runtime(records, queues, tor_port)
+    _publish_profile_runtime(records, queues, tor_port, test_run=test_run)
     queue_relay_gui_profiles(
         queues,
         tuple((record.onion_address,
@@ -189,7 +185,7 @@ def reconcile_profile_snapshot(snapshot              : 'DatagramRelaySetupProfil
                                queues                : 'RelayQueue',
                                tor_port              : IntPortNumberTor,
                                server_processes      : dict[str, Process],
-                               process_factory       : ProcessFactory                    = Process,
+                               process_factory       : ProcessFactory                     = Process,
                                profile_token_senders : O['dict[str, ProfileTokenSender]'] = None,
                                ) -> None:
     """Reconcile an updated Source-authoritative snapshot without restarting existing profiles."""
@@ -284,7 +280,7 @@ def reconcile_profile_snapshot(snapshot              : 'DatagramRelaySetupProfil
     for address in added_addresses:
         record = current_by_address[address]
         if record.setup.desired_online:
-            queue_profile_client_lifecycle(queues, record, online=True)
+            queue_profile_client_state(queues, record, online=True)
         for contacts in (record.pending_contacts, record.existing_contacts):
             if contacts:
                 queues.from_rec_to_crm_contact_list_mgmt.put(
@@ -321,9 +317,9 @@ def reconcile_profile_snapshot(snapshot              : 'DatagramRelaySetupProfil
             status = (service_manager.bring_online(address)
                       if current.setup.desired_online
                       else service_manager.take_offline(address))
-            queue_profile_client_lifecycle(queues,
-                                           current,
-                                           online=bool(current.setup.desired_online))
+            queue_profile_client_state(queues,
+                                       current,
+                                       online=bool(current.setup.desired_online))
         else:
             status = service_manager.status(address)
         queues.from_onion_to_rxp_profile_statuses.put(
@@ -389,16 +385,18 @@ def _reconcile_profile_contacts(previous                   : RelayProfileRuntime
                                 contacts_added_to_profiles : frozenset[OnionPublicKeyContact] = frozenset(),
                                 ) -> None:
     """Reconcile contact routes and mark moves within the same atomic snapshot."""
-    previous_contacts = previous.pending_contacts | previous.existing_contacts
-    current_contacts = current.pending_contacts | current.existing_contacts
-    removed = previous_contacts - current_contacts
+    previous_contacts  = previous.pending_contacts | previous.existing_contacts
+    current_contacts   = current.pending_contacts  | current.existing_contacts
+    removed            = previous_contacts - current_contacts
     removed_migrations = set(previous.setup.migration_contacts) - set(current.setup.migration_contacts) - current_contacts
+
     if removed_migrations:
         queues.from_rec_to_sch_client_contact_mgmt_commands.put(
             (QueueSignal.RP_REMOVE_CONTACT_HEADER, list(removed_migrations), BoolIsPending(False),
              None, current.profile_pub_key, None, False))
     added_pending  = current.pending_contacts - previous.pending_contacts - previous.existing_contacts
     added_existing = current.existing_contacts - previous.pending_contacts - previous.existing_contacts
+
     if removed:
         migrated = removed & contacts_added_to_profiles
         deleted  = removed - migrated
@@ -414,10 +412,12 @@ def _reconcile_profile_contacts(previous                   : RelayProfileRuntime
                                    removed,
                                    current.onion_address)
     added_migrations = set(current.setup.migration_contacts) - set(previous.setup.migration_contacts)
+
     if added_migrations and previous.setup.desired_online and current.setup.desired_online:
         queues.from_rec_to_sch_client_contact_mgmt_commands.put(
             (QueueSignal.RP_ADD_CONTACT_HEADER, list(added_migrations), BoolIsPending(False),
              None, current.profile_pub_key, current.buffer_key, True))
+
     for contacts, pending in ((added_pending, True), (added_existing, False)):
         if not contacts:
             continue
@@ -437,11 +437,11 @@ def _reconcile_profile_contacts(previous                   : RelayProfileRuntime
                                    current.onion_address)
 
 
-def queue_profile_client_lifecycle(queues : 'RelayQueue',
-                                   record : RelayProfileRuntimeRecord,
-                                   *,
-                                   online : bool,
-                                   ) -> None:
+def queue_profile_client_state(queues : 'RelayQueue',
+                               record : RelayProfileRuntimeRecord,
+                               *,
+                               online : bool,
+                               ) -> None:
     """Pause or recreate every outbound client owned by one local profile."""
     if not online:
         contacts = sorted(record.pending_contacts | record.existing_contacts | set(record.setup.migration_contacts),
@@ -490,12 +490,18 @@ def _remove_profile_databases(profile_pub_key: OnionPublicKeyProfile) -> None:
                 pass
 
 
-def _publish_profile_maps(records: tuple[RelayProfileRuntimeRecord, ...], queues: 'RelayQueue') -> None:
+def _publish_profile_maps(records : tuple[RelayProfileRuntimeRecord, ...],
+                          queues  : 'RelayQueue',
+                          *,
+                          persist : bool = True,
+                          ) -> None:
+    """Share profile keys and open GUI caches for regular profiles."""
     profile_buffer_keys = {record.profile_pub_key: record.buffer_key for record in records}
     queues.from_onion_to_sxy_profile_buffer_keys.put(profile_buffer_keys)
     queues.from_onion_to_gwd_profile_buffer_keys.put(profile_buffer_keys)
     queues.from_txp_to_gmm_profile_buffer_keys  .put(profile_buffer_keys)
-    queues.relay_gui_profile_buffer_keys        .put(profile_buffer_keys)
+    if persist:
+        queues.relay_gui_profile_buffer_keys.put(profile_buffer_keys)
 
 
 def _queue_profile_catalog(records: tuple[RelayProfileRuntimeRecord, ...], queues: 'RelayQueue') -> None:
@@ -510,10 +516,12 @@ def _queue_profile_catalog(records: tuple[RelayProfileRuntimeRecord, ...], queue
 def _publish_profile_runtime(records  : tuple[RelayProfileRuntimeRecord, ...],
                              queues   : 'RelayQueue',
                              tor_port : IntPortNumberTor,
+                             *,
+                             test_run : bool,
                              ) -> None:
     """Release BufferKeys and composite client commands after successful activation."""
     first = records[0]
-    _publish_profile_maps(records, queues)
+    _publish_profile_maps(records, queues, persist=not test_run)
     queues.from_rec_to_sch_client_contact_mgmt_commands.put(
         {record.profile_pub_key: record.url_token_private_key for record in records})
 
@@ -523,16 +531,17 @@ def _publish_profile_runtime(records  : tuple[RelayProfileRuntimeRecord, ...],
 
     for record in records:
         if record.setup.desired_online:
-            queue_profile_client_lifecycle(queues, record, online=True)
-        for contacts, pending in ((record.setup.pending_contacts, True),
-                                  (record.setup.existing_contacts, False)):
-            if not contacts:
-                continue
-            queues.from_rec_to_crm_contact_list_mgmt.put(
-                (QueueSignal.RP_ADD_CONTACT_HEADER, list(contacts), record.profile_pub_key))
+            queue_profile_client_state(queues, record, online=True)
+        # Launch-Test uses pending contacts to start clients and allows their
+        # incoming requests to reach the GUI.
+        pending_contacts = () if test_run else record.setup.pending_contacts
+        for contacts in (pending_contacts, record.setup.existing_contacts):
+            if contacts:
+                queues.from_rec_to_crm_contact_list_mgmt.put(
+                    (QueueSignal.RP_ADD_CONTACT_HEADER, list(contacts), record.profile_pub_key))
         _queue_gui_contact_updates(queues,
                                    QueueSignal.RP_ADD_CONTACT_HEADER,
-                                   record.pending_contacts | record.existing_contacts,
+                                   set(pending_contacts) | record.existing_contacts,
                                    record.onion_address)
 
 

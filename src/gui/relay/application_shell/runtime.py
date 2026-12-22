@@ -181,7 +181,7 @@ class RelayRuntimeMixin:
         if self._backend is None:
             return
 
-        # Queue emptiness is expected between worker lifecycle commands.
+        # Most polls have no exit or wipe request to read.
         try:
             command = self._backend.queues.to_process_monitor.get_nowait()
         except Empty:

@@ -28,23 +28,17 @@ from html import escape
 from typing import cast, Optional as O, TypeAlias
 
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import (
-    QColor, QFont, QFontMetrics, QHideEvent, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPalette, QPen,
-    QResizeEvent,
-)
-from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea,
-    QSplitter, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget,
-)
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QHideEvent, QMouseEvent, QPainter,
+                           QPainterPath, QPaintEvent, QPalette, QPen, QResizeEvent,)
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QGridLayout, QHBoxLayout, QLabel, QListWidget,
+                               QListWidgetItem, QMenu, QPushButton, QScrollArea, QSplitter, QStackedWidget,
+                               QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+                               QWidget)
 
 from src.backend.relay.entities import RelayContactUpdate, RelayGroupDeletion, RelayGroupEvent, RelayGroupRefreshEvent
 from src.common.statics import DatagramHeader, FieldLength, OnionAddress, QueueSignal
-from src.gui.common.theme.colors import (
-    ACCENT, accent_palette, BG_1_PANEL, BG_NESTED_PANEL, CARD_OUTLINE, TEXT_CAUTION, TEXT_DANGER, TEXT_MUTED,
-    TEXT_NEW, TEXT_NORMAL,
-    CONTROL_BACKGROUND, CONTROL_BORDER, WHITE,
-)
+from src.gui.common.theme.colors import (ACCENT, accent_palette, BG_1_PANEL, BG_NESTED_PANEL, CARD_OUTLINE, TEXT_CAUTION,
+                                         TEXT_DANGER, TEXT_MUTED, TEXT_NEW, TEXT_NORMAL, CONTROL_BACKGROUND, CONTROL_BORDER, WHITE)
 from src.gui.common.theme.fonts import atkinson_mono_font, atkinson_mono_qss
 from src.gui.common.widgets.buttons import ActionButton, ButtonStyle
 from src.gui.common.widgets.chrome import ClickableLabel
@@ -54,7 +48,7 @@ from src.gui.common.widgets.popover import PopoverArrowEdge, PopoverBase
 GroupIdentity: TypeAlias = tuple[str, str]
 
 
-def normalize_tfc_address(address: str) -> str:
+def filter_tfc_address(address: str) -> str:
     """Return lowercase Base32 TFC address characters for group view state."""
     allowed_chars = set(OnionAddress.CHARSET)
     return ''.join(char.lower() for char in address if char.lower() in allowed_chars)
@@ -67,11 +61,10 @@ def normalize_tfc_address(address: str) -> str:
 @dataclass(slots=True)
 class RelayGroupState:
     """Relay-visible membership claims for one public group ID."""
-
     group_id              : str
-    local_members         : set[str] = field(default_factory=set)
-    joined_members        : set[str] = field(default_factory=set)
-    claimed_local_members : set[str] = field(default_factory=set)
+    local_members         : set[str]            = field(default_factory=set)
+    joined_members        : set[str]            = field(default_factory=set)
+    claimed_local_members : set[str]            = field(default_factory=set)
     claims                : dict[str, set[str]] = field(default_factory=dict)
 
     @property
@@ -111,14 +104,10 @@ class RelayGroupState:
 
         # Local events mutate the Relay user's authoritative membership view.
         if event.actor == '':
-            if event.header in (DatagramHeader.GROUP_INVITE, DatagramHeader.GROUP_JOIN):
-                self.local_members = members
-            elif event.header == DatagramHeader.GROUP_ADD_MEMBER:
-                self.local_members.update(members)
-            elif event.header == DatagramHeader.GROUP_REM_MEMBER:
-                self.local_members.difference_update(members)
-            elif event.header == DatagramHeader.GROUP_EXIT_GROUP:
-                self.local_members.clear()
+            if event.header in (DatagramHeader.GROUP_INVITE, DatagramHeader.GROUP_JOIN): self.local_members = members
+            elif event.header == DatagramHeader.GROUP_ADD_MEMBER:                        self.local_members.update(members)
+            elif event.header == DatagramHeader.GROUP_REM_MEMBER:                        self.local_members.difference_update(members)
+            elif event.header == DatagramHeader.GROUP_EXIT_GROUP:                        self.local_members.clear()
             return
 
         # Contact events mutate only that contact's reported membership claim.
@@ -143,7 +132,6 @@ class RelayGroupState:
 @dataclass(slots=True)
 class GroupRefreshState:
     """UI progress for one group-member-list refresh batch."""
-
     targets   : set[str]
     completed : set[str] = field(default_factory=set)
 
@@ -169,7 +157,6 @@ class GroupRefreshState:
 
 class GroupGraphWidget(QWidget):
     """Polygon graph of Relay-visible group membership claims."""
-
     add_as_contact_requested = Signal(str)
     whois_requested          = Signal(str)
 
@@ -496,7 +483,6 @@ class GroupGraphWidget(QWidget):
 
 class GroupMemberDelegate(QStyledItemDelegate):
     """Paint collapsible member cards and adjacent WHOIS controls without row widgets."""
-
     RELATIONSHIP_ROLE = Qt.ItemDataRole.UserRole + 2
     ARROW_WIDTH       = 48
     ARROW_GAP         = 10
@@ -778,6 +764,7 @@ class GroupMemberList(QTreeWidget):
         item      = self.itemAt(event.position().toPoint())
         clickable = False
         whois     = False
+
         if item is not None:
             button = GroupMemberDelegate.whois_rect(
                 self.visualItemRect(item), item.font(0), item.text(0),
@@ -786,6 +773,7 @@ class GroupMemberList(QTreeWidget):
             whois = bool(item.data(0, Qt.ItemDataRole.UserRole + 1)
                          and button.contains(event.position().toPoint()))
             clickable = item.parent() is None or whois
+
         self.viewport().setToolTip('Ask Receiver Program to identify this address' if whois else '')
         self.setCursor(Qt.CursorShape.PointingHandCursor if clickable else Qt.CursorShape.ArrowCursor)
         super().mouseMoveEvent(event)
@@ -1089,13 +1077,11 @@ class GroupsPage(QWidget):
         Structure snapshots populate membership views without inventing activity
         for cached groups or member-list refreshes.
         """
-        actions = {
-            DatagramHeader.GROUP_INVITE: 'invited you to group' if event.actor else 'created group',
-            DatagramHeader.GROUP_JOIN: 'joined group',
-            DatagramHeader.GROUP_EXIT_GROUP: 'left group',
-            DatagramHeader.GROUP_ADD_MEMBER: 'added contacts to group',
-            DatagramHeader.GROUP_REM_MEMBER: 'removed contacts from group',
-        }
+        actions = {DatagramHeader.GROUP_INVITE     : 'invited you to group' if event.actor else 'created group',
+                   DatagramHeader.GROUP_JOIN       : 'joined group',
+                   DatagramHeader.GROUP_EXIT_GROUP : 'left group',
+                   DatagramHeader.GROUP_ADD_MEMBER : 'added contacts to group',
+                   DatagramHeader.GROUP_REM_MEMBER : 'removed contacts from group',}
         if event.header not in actions:
             return
 
@@ -1103,6 +1089,7 @@ class GroupsPage(QWidget):
         action  = actions[event.header]
         members = ', '.join(self._log_address(address) for address in event.members)
         message = f'{actor} {action}'
+
         if event.header == DatagramHeader.GROUP_JOIN and not event.actor:
             message = f'You joined the group. Group members on your side: {members}'
         elif event.header == DatagramHeader.GROUP_EXIT_GROUP and event.actor:
@@ -1110,8 +1097,10 @@ class GroupsPage(QWidget):
                        'they can still see the messages you send the group.')
         elif members:
             message += f': {members}'
+
         card = (f'<span style="color: {TEXT_MUTED}; font-size: 12px;">'
                 f'{event.timestamp:%Y-%m-%d %H:%M:%S}</span><br>{message}')
+
         identity = self._group_identity(event.group_id, event.profile_address)
         self._messages_by_group.setdefault(identity, []).append(card)
 
@@ -1189,7 +1178,7 @@ class GroupsPage(QWidget):
         # Maintain separate known-contact projections for every Relay profile.
         for update in updates:
             known_addresses = self._known_addresses_by_profile.setdefault(update.profile_address, set())
-            address = normalize_tfc_address(update.address)
+            address = filter_tfc_address(update.address)
             if update.command == QueueSignal.RP_ADD_CONTACT_HEADER:
                 known_addresses.add(address)
             elif update.command == QueueSignal.RP_REMOVE_CONTACT_HEADER:
@@ -1199,13 +1188,13 @@ class GroupsPage(QWidget):
 
     def set_own_address(self, address: str) -> None:
         """Update the local Relay address shown in each group graph."""
-        self._own_address = normalize_tfc_address(address)
+        self._own_address = filter_tfc_address(address)
         self._graph.set_own_address(self._own_address)
         self._update_refresh_button()
 
     def set_profile(self, address: str) -> None:
         """Switch the visible group projection without reassigning stored events."""
-        self._active_profile_address = normalize_tfc_address(address)
+        self._active_profile_address = filter_tfc_address(address)
         self.set_own_address(self._active_profile_address)
         self._sync_known_addresses()
         self._rebuild_group_list()

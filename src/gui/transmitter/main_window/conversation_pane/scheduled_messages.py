@@ -338,7 +338,7 @@ class ScheduledMessagesUI:
             window.update_conversation_state()
 
     def _selected_window_uid(self) -> O[WindowUID]:
-        """Look up the selected conversation's canonical profile-scoped window."""
+        """Look up the selected conversation's window within its profile."""
         window  = self._window
         backend = window.backend
         if backend is None:

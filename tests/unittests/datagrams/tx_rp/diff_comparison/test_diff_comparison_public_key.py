@@ -67,7 +67,7 @@ class TestDatagramRelayDiffComparisonPublicKey(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     DatagramRelayDiffComparisonPublicKey.from_txp_rep_bytes(TIMESTAMP, payload)
 
-    def test_parser_normalizes_an_incomplete_profile_prefix(self) -> None:
+    def test_parser_rejects_an_incomplete_profile_prefix(self) -> None:
         """Reject truncated profile scope with a datagram validation error."""
         with self.assertRaises(ValidationError):
             DatagramRelayDiffComparisonPublicKey.from_txp_rep_bytes(TIMESTAMP, b'\x01')

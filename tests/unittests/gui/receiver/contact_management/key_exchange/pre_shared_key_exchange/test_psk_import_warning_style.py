@@ -1,4 +1,4 @@
-"""Test actual QTextDocument rendering of PSK warning semantic styles.
+"""Test how QTextDocument renders PSK warning styles.
 
 Copyright (C) 2013-2027  Markus Ottela
 Licensed under the GNU GPL v3 or later.
@@ -18,7 +18,7 @@ from src.gui.receiver.contact_management.key_exchange.pre_shared_key_exchange.ps
 
 
 class TestPSKImportWarningDocumentStyle(unittest.TestCase):
-    """Render semantic warning content through Qt rather than comparing a CSS snapshot."""
+    """Check how Qt renders the warning text and its formatting."""
 
     @classmethod
     def setUpClass(cls) -> None:

@@ -24,10 +24,7 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, FieldLength, RelayCommand
 from src.common.utils.encoding import bool_to_bytes, bytes_to_bool
@@ -111,7 +108,7 @@ class DatagramRelayAddContact(DatagramRelayCommand):
         try:
             onion_pub_key = OnionPublicKeyContact.from_onion_address_bytes(onion_address_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Contact-addition command had an invalid Onion address.') from exc
+            raise ValidationError('Contact-addition command had an invalid Onion Address.') from exc
 
         use_user_pubkey_and_contact_ct = None
         if role_byte:

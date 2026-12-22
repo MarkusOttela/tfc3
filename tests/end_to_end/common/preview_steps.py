@@ -51,7 +51,7 @@ from tests.end_to_end.common.statics import MsgDir, User
 
 # noinspection PyProtectedMember
 class MessagePreviewSteps(ContactBlockingSteps):
-    """Drive preview settings and inspect the canonical Source and Receiver replicas."""
+    """Change preview settings and check the Source and Receiver copies."""
 
     def preview_profile(self) -> OnionPublicKeyProfile:
         """Resolve the original Main or Work owner independently of the most recent key exchange."""
@@ -105,7 +105,7 @@ class MessagePreviewSteps(ContactBlockingSteps):
                     and tx.selected_address == selector and rx._conversation_state.active_uid == uid.raw_bytes.hex())
 
     def open_preview_settings(self) -> ContactSettingsCard | GroupDetailDialog:
-        """Open the real contact/group form for the currently selected canonical recipient."""
+        """Open the contact or group form for the selected recipient."""
         tx = self.window.transmitter._conversation_page
         QTest.mouseClick(tx.conversation_title, Qt.MouseButton.LeftButton)
         popup: O[ContactSettingsCard | GroupDetailDialog] = (
@@ -354,7 +354,7 @@ class MessagePreviewSteps(ContactBlockingSteps):
                         group  = rx._backend.group_list.get_group_by_window_uid(group_uid)
                         author = f'{group.group_name.value}/{nick}'
                     if matches[0].sender != nick:
-                        raise AssertionError('The incoming preview probe has the wrong canonical sender')
+                        raise AssertionError('The incoming preview probe has the wrong sender account')
                     if requested.at(0) != [f'{author}\n{preview_text}']:
                         raise AssertionError('The preview signal contains the wrong author or message content')
                     if popup is None or not popup.isVisible():

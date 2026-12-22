@@ -123,7 +123,7 @@ class TestShredding(unittest.TestCase):
                 self.assertTrue(security._cwd_within(directory))
                 self.assertFalse(security._cwd_within(directory / 'other'))
 
-    def test_shred_tree_propagates_a_file_wipe_failure(self) -> None:
+    def test_shred_tree_raises_file_wipe_error(self) -> None:
         """Stop recursive wiping when a file cannot be securely removed."""
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)
@@ -181,7 +181,7 @@ class TestShredding(unittest.TestCase):
             self.assertTrue((user_data / 'rx_directory').is_dir())
 
     def test_receiver_database_wipe_failure_stops_directory_removal(self) -> None:
-        """Propagate a failed database wipe before removing Receiver directories."""
+        """Raise the database wipe error before removing Receiver directories."""
         with tempfile.TemporaryDirectory() as temp_dir:
             user_data = Path(temp_dir) / DataDir.USER_DATA
             user_data.mkdir()

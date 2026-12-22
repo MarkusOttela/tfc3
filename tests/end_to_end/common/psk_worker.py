@@ -51,7 +51,7 @@ from tests.end_to_end.common.e2e_settings import (
 from tests.end_to_end.common.file_steps import select_file
 from tests.end_to_end.common.hybrid_kex_worker import HybridJourney, publish, read_record
 from tests.end_to_end.common.statics import User
-from tests.end_to_end.key_exchanges.psk_lifecycle_steps import check_psk_export_collisions
+from tests.end_to_end.key_exchanges.psk_exchange_steps import check_psk_export_collisions
 
 
 if TYPE_CHECKING:

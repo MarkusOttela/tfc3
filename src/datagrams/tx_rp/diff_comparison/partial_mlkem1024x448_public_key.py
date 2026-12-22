@@ -24,10 +24,7 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import B58Alphabet, CryptoVarLength, DatagramHeader, FieldLength, PublicKeyEncoding, RelayCommand
 from src.common.utils.strings import separate_headers
@@ -51,8 +48,8 @@ class DatagramRelayPartialMLKEM1024X448PublicKey(DatagramRelayCommand):
         if not isinstance(contact_pub_key, OnionPublicKeyContact):
             raise ValidationError('Partial public-key datagram had an invalid contact key.')
 
-        normalized_encoding = self._normalize_encoding(encoding)
-        self._validate_partial_key(partial_key, normalized_encoding)
+        key_encoding = self._parse_encoding(encoding)
+        self._validate_partial_key(partial_key, key_encoding)
 
         if timestamp is not None and not isinstance(timestamp, datetime):
             raise ValidationError('Partial public-key datagram had an invalid timestamp.')
@@ -60,7 +57,7 @@ class DatagramRelayPartialMLKEM1024X448PublicKey(DatagramRelayCommand):
         self.__profile_pub_key = profile_pub_key
         self.__contact_pub_key = contact_pub_key
         self.__partial_key     = partial_key
-        self.__encoding        = normalized_encoding
+        self.__encoding        = key_encoding
         self._timestamp        = timestamp
 
     @property
@@ -103,9 +100,9 @@ class DatagramRelayPartialMLKEM1024X448PublicKey(DatagramRelayCommand):
         fixed_length   = profile_length + address_length + FieldLength.ENCODED_BYTE
 
         validate_bytes(datagram_bytes,
-                       label='partial_public_key_input',
-                       min_length=fixed_length,
-                       max_length=fixed_length + CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
+                       label      = 'partial_public_key_input',
+                       min_length = fixed_length,
+                       max_length = fixed_length + CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
 
         profile_bytes, address_bytes, encoding_bytes, partial_key \
             = separate_headers(datagram_bytes, header_length_list=[profile_length,
@@ -120,12 +117,12 @@ class DatagramRelayPartialMLKEM1024X448PublicKey(DatagramRelayCommand):
         try:
             contact_public_key = OnionPublicKeyContact.from_onion_address_bytes(address_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Partial public-key datagram had an invalid contact Onion address.') from exc
+            raise ValidationError('Partial public-key datagram had an invalid contact Onion Address.') from exc
 
         return cls(profile_pub_key, contact_public_key, partial_key, encoding_bytes, timestamp)
 
     @staticmethod
-    def _normalize_encoding(encoding: PublicKeyEncoding | bytes) -> PublicKeyEncoding:
+    def _parse_encoding(encoding: PublicKeyEncoding | bytes) -> PublicKeyEncoding:
         """Return one supported manual public-key encoding marker."""
         try:
             return PublicKeyEncoding(encoding)

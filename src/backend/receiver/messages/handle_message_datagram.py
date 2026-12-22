@@ -191,16 +191,18 @@ def process_message(ts          : datetime,
 
     if len(flags_byte) != FieldLength.ENCODED_BYTE:
         raise SoftError('Error: Message from contact had invalid flags.')
+
     flags = flags_byte[0]
+
     if flags & ~int(MessageFlags.EDIT_MESSAGE | MessageFlags.WHISPER | MessageFlags.DELETE_MESSAGE):
         raise SoftError('Error: Message from contact had invalid flags.')
     if len(message_id_bytes) != FieldLength.MESSAGE_ID:
         raise SoftError('Error: Message from contact had an invalid message ID.')
     if len(delete_at_bytes) != FieldLength.ENCODED_INTEGER:
         raise SoftError('Error: Message from contact had an invalid deletion deadline.')
-    whisper   = BoolIsWhisperedMessage(bool(flags & MessageFlags.WHISPER))
-    delete_at = BytesMsgDeleteAt(delete_at_bytes)
 
+    whisper    = BoolIsWhisperedMessage(bool(flags & MessageFlags.WHISPER))
+    delete_at  = BytesMsgDeleteAt(delete_at_bytes)
     message_id = BytesMessageID(message_id_bytes)
 
     is_delete = bool(flags & MessageFlags.DELETE_MESSAGE)
@@ -214,42 +216,52 @@ def process_message(ts          : datetime,
     if header == MessageHeader.GROUP_MESSAGE:
         if is_delete:
             process_group_message(ts, assembled, contact, origin, whisper, group_list, window_list,
-                                  message_id=message_id, delete_log=message_log)
+                                  message_id=message_id,
+                                  delete_log=message_log)
             return
         if flags & MessageFlags.EDIT_MESSAGE:
             logging = process_group_message(ts, assembled, contact, origin, whisper, group_list, window_list,
-                                            delete_at=bytes_to_int(delete_at), message_id=message_id,
-                                            edit_log=message_log)
+                                            delete_at  = bytes_to_int(delete_at),
+                                            message_id = message_id,
+                                            edit_log   = message_log)
         else:
             logging = process_group_message(ts, assembled, contact, origin, whisper, group_list, window_list,
-                                            delete_at=bytes_to_int(delete_at), message_id=message_id)
+                                            delete_at  = bytes_to_int(delete_at),
+                                            message_id = message_id)
 
     elif header == MessageHeader.PRIVATE_MESSAGE:
+
         try:
             message = assembled.decode()
         except UnicodeDecodeError as error:
             raise SoftError('Error: Received an invalid private message.') from error
 
         window = window_list.get_or_create_window(WindowUID.for_contact(contact))
+
         if is_delete:
             if message:
                 raise SoftError('Error: Message deletion had unexpected content.')
             apply_received_delete(window, message_log, contact, origin, message_id)
             return
+
         if flags & MessageFlags.EDIT_MESSAGE:
             apply_received_edit(window, message_log, contact, origin, message_id,
                                 message, whisper, bytes_to_int(delete_at), timestamp=ts)
         else:
-            window.add_new_message(ts, contact, origin, message, whisper=whisper,
-                                   delete_at=bytes_to_int(delete_at), message_id=message_id)
+            window.add_new_message(ts, contact, origin, message,
+                                   whisper    = whisper,
+                                   delete_at  = bytes_to_int(delete_at),
+                                   message_id = message_id)
 
     elif header == MessageHeader.FILE_KEY:
         if flags & (MessageFlags.EDIT_MESSAGE | MessageFlags.DELETE_MESSAGE):
             raise SoftError('Error: File decryption keys cannot be edited.')
+
         try:
             nick = process_file_key_message(assembled, contact, origin, file_keys)
         except SoftError as error:
             raise SoftError(error.message, window=window_list.sys_msg_win) from error
+
         raise SoftError(f'Received file decryption key from {nick}', window=window_list.sys_msg_win)
 
     else:
@@ -277,7 +289,6 @@ def process_cancelled_payload(ts          : 'datetime',
                               window_list : 'WindowList',
                               ) -> None:
     """Record a canceled message or file payload in Receiver System Log."""
-
     if origin == Origin.USER:
         message = f'Cancelled {payload.payload_type_hr} transmission to {contact.nick.value}.'
     else:

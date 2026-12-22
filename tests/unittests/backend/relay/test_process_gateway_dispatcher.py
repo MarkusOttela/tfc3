@@ -406,7 +406,7 @@ class TestPacketDispatch(unittest.TestCase):
                     self.queues, f'Error: Received packet payload failed validation. {error.args[0]}', TIMESTAMP)
 
     def test_queues_local_group_structure_with_profile_and_exit_header(self) -> None:
-        """Preserve profile, member order, and exit semantics in a local snapshot."""
+        """Keep the owning profile, member order, and exit header in the snapshot."""
         profile  = nick_to_profile_pub_key('Work')
         group_id = GroupID(b'grp1')
         members  = [nick_to_contact_pub_key('Alice'), nick_to_contact_pub_key('Bob')]

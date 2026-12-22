@@ -35,9 +35,10 @@ from PySide6.QtTest import QSignalSpy
 from PySide6.QtWidgets import QAbstractSlider, QApplication, QPushButton
 
 from src.common.packet_tracking import PacketDirection, PacketStatus, PacketTrackingEvent, PacketTrackingMetadata, PacketTrafficDirection, PacketType
-from src.gui.common.packet_tracking.models import mock_packet_rows, PacketTrackingRow
+from src.gui.common.packet_tracking.models import PacketTrackingRow
 from src.gui.common.packet_tracking.table import PacketTrackingTable, PacketTrackingTableModel
 from src.gui.common.theme.colors import mix_color, TEXT_CAUTION, TEXT_ERROR, TEXT_MUTED, TEXT_NORMAL, ZEBRA_DARK, ZEBRA_LIGHT
+from tests.unittests.gui.common.packet_tracking.fixtures import mock_packet_rows
 
 
 class TestPacketTrackingTableModel(unittest.TestCase):

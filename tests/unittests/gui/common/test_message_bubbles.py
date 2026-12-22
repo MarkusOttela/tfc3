@@ -25,7 +25,7 @@ from src.gui.common.theme.colors import CARD_INPUT, TEXT_MUTED
 
 
 class TestMessageBubbles(unittest.TestCase):
-    """Inspect generated transcript structure without depending on Qt's HTML normalization."""
+    """Inspect the generated markup before Qt rewrites it."""
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                           Styling / presentation                          │

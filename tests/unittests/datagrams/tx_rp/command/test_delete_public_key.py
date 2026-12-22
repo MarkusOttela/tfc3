@@ -70,5 +70,5 @@ class TestDatagramRelayDeletePublicKey(unittest.TestCase):
             DatagramRelayDeletePublicKey.from_txp_rep_bytes(TIMESTAMP, b'\x01' + WORK.public_bytes_raw + ALICE.serialize())
         with self.assertRaises(ValidationError):
             DatagramRelayDeletePublicKey.from_txp_rep_bytes(TIMESTAMP, bytes(32) + ALICE.serialize())
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayDeletePublicKey.from_txp_rep_bytes(TIMESTAMP, WORK.public_bytes_raw + b'a' * 56)

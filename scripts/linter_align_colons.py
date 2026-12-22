@@ -21,7 +21,12 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 import ast
 
+from bisect import bisect_left
+from io import StringIO
+from itertools import pairwise
 from pathlib import Path
+from token import COLON, NAME
+from tokenize import TokenError, TokenInfo, generate_tokens
 from typing import Optional as O
 
 
@@ -29,16 +34,13 @@ MAX_DIFF = 6
 TABSIZE  = 4
 
 
-def collect_annotation_colons(source: str) -> dict[int, tuple[int, int, O[ast.arguments]]]:
+def collect_annotation_colons(tree: ast.Module, lines: list[str]) -> dict[int, tuple[int, int, O[ast.arguments]]]:
     """Return annotation colon positions, natural columns, and signature groups.
 
     AST target boundaries locate the annotation delimiter without confusing it
     with colons in defaults, strings, slices, dictionaries, or block headers.
     Lines with multiple annotations are excluded because they are inline layouts.
     """
-    tree  = ast.parse(source)
-    lines = source.splitlines()
-
     colons   : dict[int, tuple[int, int, O[ast.arguments]]] = {}
     multiple : set[int]                                     = set()
 
@@ -84,14 +86,46 @@ def collect_annotation_colons(source: str) -> dict[int, tuple[int, int, O[ast.ar
 
         elif isinstance(node, ast.AnnAssign):
             target = node.target
-            if target.end_lineno is not None and target.end_col_offset is not None:
-                record(target.end_lineno, target.end_col_offset, None)
+            assert target.end_lineno is not None and target.end_col_offset is not None
+            record(target.end_lineno, target.end_col_offset, None)
 
     return colons
 
 
+def padded_branch_colon_lines(tree: ast.Module, source: str) -> set[int]:
+    """Find spaces before the colons that open if, elif, and else suites."""
+    colons        : list[TokenInfo] = []
+    branch_colons : list[TokenInfo] = []
+
+    for previous, token in pairwise(generate_tokens(StringIO(source).readline)):
+        if token.exact_type != COLON:
+            continue
+        colons.append(token)
+        if previous.type == NAME and previous.string == 'else':
+            branch_colons.append(token)
+
+    # Find the suite colon after the whole test, including any lambda or slice.
+    # The AST measures columns in UTF-8 bytes.
+    positions = [(token.start[0], len(token.line[:token.start[1]].encode())) for token in colons]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If):
+            test = node.test
+            assert test.end_lineno is not None and test.end_col_offset is not None
+            index = bisect_left(positions, (test.end_lineno, test.end_col_offset))
+            branch_colons.append(colons[index])
+
+    findings: set[int] = set()
+    for token in branch_colons:
+        line, index = token.start
+        left = token.line[:index]
+        if left.strip() and left[-1].isspace():
+            findings.add(line)
+
+    return findings
+
+
 def lint_unaligned_colons(root: Path) -> int:
-    """Print misaligned annotation lines without editing files.
+    """Report unaligned annotations and padding before branch colons.
 
     All annotated parameters in a signature must align regardless of name lengths,
     including across separators, comments, and multiline annotations or defaults.
@@ -100,16 +134,19 @@ def lint_unaligned_colons(root: Path) -> int:
     always pass.
     Blank lines, comments, and unannotated lines end assignment runs.
     Single annotations are ignored because they have no vertical alignment peer.
+    Inline branch bodies may align using whitespace after the colon.
     """
     findings = 0
 
     for py_file in sorted(root.rglob('*.py')):
         try:
-            source = py_file.read_text(encoding='utf-8')
-            colons = collect_annotation_colons(source)
-        except (OSError, UnicodeError, SyntaxError) as error:
+            source        = py_file.read_text(encoding='utf-8')
+            tree          = ast.parse(source)
+            colons        = collect_annotation_colons(tree, source.split('\n'))
+            file_findings = padded_branch_colon_lines(tree, source)
+        except (OSError, UnicodeError, SyntaxError, TokenError) as error:
             findings += 1
-            print(f'{py_file}: cannot check annotations: {error}')
+            print(f'{py_file}: cannot check colons: {error}')
             continue
 
         previous_line = 0
@@ -118,8 +155,7 @@ def lint_unaligned_colons(root: Path) -> int:
         signature : O[ast.arguments]           = None
 
         def flush_run() -> None:
-            """Report a run that violates its parameter or assignment layout."""
-            nonlocal findings
+            """Record a run that violates its parameter or assignment layout."""
             if len(run) > 1:
                 actual_columns  = [actual_  for _, actual_, _  in run]
                 natural_columns = [natural_ for _, _, natural_ in run]
@@ -130,8 +166,7 @@ def lint_unaligned_colons(root: Path) -> int:
                 if not aligned_grid:
                     for line_number_, actual_, natural_ in run:
                         if signature is not None or natural_spread <= MAX_DIFF or actual_ > natural_:
-                            findings += 1
-                            print(f'{py_file}:{line_number_}')
+                            file_findings.add(line_number_)
             run.clear()
 
         for line_number, annotation in sorted(colons.items()):
@@ -145,6 +180,9 @@ def lint_unaligned_colons(root: Path) -> int:
             previous_line = line_number
 
         flush_run()
+        for line_number in sorted(file_findings):
+            print(f'{py_file}:{line_number}')
+        findings += len(file_findings)
 
     if findings == 0:
         print('\nalign_colons: OK')
@@ -152,7 +190,7 @@ def lint_unaligned_colons(root: Path) -> int:
 
 
 def run_linter_align_colons() -> int:
-    """Check source annotation alignment using the equals linter's default root."""
+    """Check source colon formatting in the project source tree."""
     project_root = Path(__file__).resolve().parents[1]
     return int(lint_unaligned_colons(project_root / 'src') != 0)
 

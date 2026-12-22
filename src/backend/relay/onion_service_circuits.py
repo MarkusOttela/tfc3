@@ -60,12 +60,12 @@ class RelayDescriptor(Protocol):
     address  : O[str]
 
 
-def collect_contact_circuits(controller           : 'Controller',
-                             contact_identities   : tuple[    tuple[str, str], ...],
-                             socks_auth_identities: dict[str, tuple[str, str]],
-                             incoming_identities  : dict[str, tuple[str, str]],
-                             inbound_activity     : tuple[    tuple[str, str], ...] = (),
-                             relay_cache          : O[dict[str, RelayCircuitHop]]   = None,
+def collect_contact_circuits(controller            : 'Controller',
+                             contact_identities    : tuple[    tuple[str, str], ...],
+                             socks_auth_identities : dict[str, tuple[str, str]],
+                             incoming_identities   : dict[str, tuple[str, str]],
+                             inbound_activity      : tuple[    tuple[str, str], ...] = (),
+                             relay_cache           : O[dict[str, RelayCircuitHop]]   = None,
                              ) -> tuple[RelayContactCircuits, ...]:
     """Return current client- and service-side routes for each profile contact.
 
@@ -84,7 +84,7 @@ def collect_contact_circuits(controller           : 'Controller',
     service_circuits = [
         circuit for circuit in circuits
         if circuit.purpose == stem.CircPurpose.HS_SERVICE_REND
-        and _normalized_onion(circuit.rend_query) in {profile for profile, _contact in identities}
+        and _onion_address_from_hostname(circuit.rend_query) in {profile for profile, _contact in identities}
     ]
     active_service_ids = {str(circuit.id) for circuit in service_circuits}
     for circuit_id in tuple(incoming_identities):
@@ -97,23 +97,15 @@ def collect_contact_circuits(controller           : 'Controller',
             continue
         candidates = [
             circuit for circuit in service_circuits
-            if _normalized_onion(circuit.rend_query) == identity[0]
+            if _onion_address_from_hostname(circuit.rend_query) == identity[0]
             and str(circuit.hs_state or '') == stem.HiddenServiceState.HSSR_JOINED
         ]
         if not candidates:
             continue
-        previously_attributed = [
-            circuit for circuit in candidates
-            if incoming_identities.get(str(circuit.id)) == identity
-        ]
-        unclaimed = [circuit for circuit in candidates
-                     if str(circuit.id) not in incoming_identities]
-        previous = (max(previously_attributed, key=_raw_circuit_rank)
-                    if previously_attributed else None)
-        newer_unclaimed = [
-            circuit for circuit in unclaimed
-            if previous is None or _raw_circuit_rank(circuit) > _raw_circuit_rank(previous)
-        ]
+        previously_attributed = [circuit for circuit in candidates if incoming_identities.get(str(circuit.id)) == identity]
+        unclaimed             = [circuit for circuit in candidates if str(circuit.id) not in incoming_identities]
+        previous              = (max(previously_attributed, key=_raw_circuit_rank) if previously_attributed else None)
+        newer_unclaimed       = [circuit for circuit in unclaimed if previous is None or _raw_circuit_rank(circuit) > _raw_circuit_rank(previous)]
         if newer_unclaimed:
             selected = max(newer_unclaimed, key=_raw_circuit_rank)
         elif previous is not None:
@@ -130,6 +122,7 @@ def collect_contact_circuits(controller           : 'Controller',
 
     selected_outgoing: dict[tuple[str, str], tuple[tuple[int, float, int], RelayOnionCircuit]] = {}
     selected_incoming: dict[tuple[str, str], tuple[tuple[int, float, int], RelayOnionCircuit]] = {}
+
     for circuit in circuits:
         purpose = circuit.purpose
         if purpose not in CONTACT_CIRCUIT_PURPOSES:
@@ -143,7 +136,7 @@ def collect_contact_circuits(controller           : 'Controller',
             circuit_identity = (circuit_identity[0].casefold(), circuit_identity[1].casefold())
             if circuit_identity not in known_identities:
                 continue
-            destination = _normalized_onion(circuit.rend_query)
+            destination = _onion_address_from_hostname(circuit.rend_query)
             if destination and destination != circuit_identity[1]:
                 continue
             target = selected_outgoing
@@ -183,9 +176,9 @@ def replace_socks_auth_identity(socks_auth_identities : dict[str, tuple[str, str
                                 ) -> None:
     """Replace a contact's previous SOCKS isolation identity with its current one."""
     identity = (str(profile_address), str(contact_address))
-    normalized_identity = (identity[0].casefold(), identity[1].casefold())
+    casefolded_identity = (identity[0].casefold(), identity[1].casefold())
     for old_username, old_identity in tuple(socks_auth_identities.items()):
-        if (old_identity[0].casefold(), old_identity[1].casefold()) == normalized_identity:
+        if (old_identity[0].casefold(), old_identity[1].casefold()) == casefolded_identity:
             socks_auth_identities.pop(old_username, None)
     socks_auth_identities[str(username)] = identity
 
@@ -206,7 +199,7 @@ def collect_onion_service_circuits(controller      : 'Controller',
         if purpose not in SERVICE_CIRCUIT_PURPOSES:
             continue
 
-        onion_address = _normalized_onion(circuit.rend_query)
+        onion_address = _onion_address_from_hostname(circuit.rend_query)
         if onion_address not in known_addresses:
             continue
 
@@ -254,11 +247,11 @@ def _display_circuit(controller    : 'Controller',
                              str(circuit.id),
                              str(circuit.purpose or ''),
                              hops,
-                             _normalized_created_at(circuit.created))
+                             _created_at_utc(circuit.created))
 
 
-def _normalized_onion(value: O[str]) -> str:
-    """Normalize an Onion Service hostname from Tor control metadata."""
+def _onion_address_from_hostname(value: O[str]) -> str:
+    """Convert Tor's hostname to a case-folded address without the .onion suffix."""
     return str(value or '').removesuffix('.onion').casefold()
 
 
@@ -295,8 +288,8 @@ def _created_timestamp(created: object) -> float:
     return 0.0
 
 
-def _normalized_created_at(created: object) -> O[datetime]:
-    """Normalize Stem's circuit creation time for cross-process age display."""
+def _created_at_utc(created: object) -> O[datetime]:
+    """Convert Stem's circuit creation time to UTC for display."""
     if not isinstance(created, datetime):
         return None
     if created.tzinfo is None:
@@ -335,6 +328,7 @@ def _relay_hop(controller  : 'Controller',
     relay_nickname = nickname or (str(descriptor.nickname or '') if descriptor is not None else '')
     address = str(descriptor.address or '') if descriptor is not None else ''
     country_code = ''
+
     if address:
         try:
             country_code = str(controller.get_info(f'ip-to-country/{address}', '') or '').casefold()
@@ -344,6 +338,7 @@ def _relay_hop(controller  : 'Controller',
             raise
         except stem.ControllerError:
             pass
+
     if country_code in ('??', '--') or len(country_code) != 2:
         country_code = ''
 

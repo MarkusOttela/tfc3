@@ -28,7 +28,6 @@ from src.gui.transmitter.group_management.group_form_dialog import GroupFormDial
 
 class CreateGroupDialog(GroupFormDialog):
     """Dialog for creating a local group from existing contacts."""
-
     TITLE              = 'Create Group'
     ACTION_TEXT        = 'Create'
     HEADER_DESCRIPTION = ''

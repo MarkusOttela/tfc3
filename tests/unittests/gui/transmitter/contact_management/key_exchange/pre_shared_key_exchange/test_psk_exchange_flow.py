@@ -68,7 +68,7 @@ class TestPSKExchangeFlow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_placeholder_uses_bound_nickname_or_explicit_unnamed_default(self) -> None:
-        """Canonical nicknames determine temporary rows without replacing the separately retained entered draft."""
+        """Use saved nicknames for temporary rows and keep the entered nickname in the draft."""
         self.assertEqual(self.flow.placeholder_title, self.alice.nick)
         self.assertEqual(self.other_flow.placeholder_title, self.bob.nick)
         self.assertEqual(self.flow.entered_nick, 'entered Alice name')

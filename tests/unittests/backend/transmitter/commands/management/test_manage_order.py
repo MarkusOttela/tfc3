@@ -63,7 +63,7 @@ class TestOrderManagementBackend(unittest.TestCase):
     """Test persisted moves and the exact commands queued for Receiver."""
 
     def setUp(self) -> None:
-        """Create canonical databases and capture the encrypted-command queue boundary."""
+        """Populate the databases and capture outgoing encrypted commands."""
         self.conversations = test_db_groups.TestGroupList()
         self.conversations.setUp()
         self.addCleanup(self.conversations.doCleanups)
@@ -74,7 +74,7 @@ class TestOrderManagementBackend(unittest.TestCase):
         self.uids = [WindowUID.for_contact(self.conversations.alice),
                      WindowUID.for_contact(self.charlie), WindowUID.for_group(self.group)]
 
-        self.profile_fixture = test_db_onion.TestProfileListLifecycle()
+        self.profile_fixture = test_db_onion.TestProfileListChanges()
         self.profile_fixture.setUp()
         self.addCleanup(self.profile_fixture.doCleanups)
         keys = [OnionServicePrivateKey(bytes([seed]) * 32) for seed in (1, 6, 2, 3)]
@@ -193,7 +193,7 @@ class TestOrderManagementBackend(unittest.TestCase):
         self.assertEqual([(p.profile_pub_key, p.order_no, p.order_no_pinned) for p in restored],
                          [(p.profile_pub_key, p.order_no, p.order_no_pinned) for p in self.profiles])
 
-    def test_profile_pinning_appends_compacts_and_is_idempotent(self) -> None:
+    def test_profile_pinning_appends_and_compacts_with_stable_positions_on_repeat(self) -> None:
         """Append new pins, remove old pins and retain indices when repeating either action."""
         first, second = self.profile_ids[:2]
         operations = [(second, True,  [second]), (first, True, [second, first]),

@@ -185,7 +185,7 @@ class TestRelayContactRequests(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_stored_requests_round_trip_without_changing_timestamps(self) -> None:
-        """Restore canonical records from a database that already exists."""
+        """Restore saved requests from an existing database."""
         requests, database = self.build()
         requests.add_contact_request(self.timestamp, self.alice, self.bob)
 
@@ -232,7 +232,7 @@ class TestRelayContactRequests(unittest.TestCase):
             (json.dumps({'requests': [{'timestamp': self.timestamp.isoformat(), 'address': 1, 'source_address': ''}]}).encode(), 'invalid field'),
             (json.dumps({'requests': [{'timestamp': self.timestamp.isoformat(), 'address': self.alice, 'source_address': 1}]}).encode(), 'invalid field'),
             (json.dumps({'requests': [{'timestamp': 'yesterday', 'address': self.alice, 'source_address': ''}]}).encode(), 'invalid timestamp'),
-            (json.dumps({'requests': [{'timestamp': '2026-09-11T12:34:56.123456Z', 'address': self.alice, 'source_address': ''}]}).encode(), 'non-canonical timestamp'),
+            (json.dumps({'requests': [{'timestamp': '2026-09-11T12:34:56.123456Z', 'address': self.alice, 'source_address': ''}]}).encode(), 'timestamp did not match the saved ISO format'),
             (json.dumps({'requests': [{'timestamp': self.timestamp.isoformat(), 'address': 'invalid', 'source_address': ''}]}).encode(), 'address length'),
             (json.dumps({'requests': [{'timestamp': self.timestamp.isoformat(), 'address': self.alice, 'source_address': 'invalid'}]}).encode(), 'address length'),
             (json.dumps({'requests': [record, record]}).encode(), 'duplicate address'),

@@ -41,7 +41,6 @@ if TYPE_CHECKING:
 
 class ReceiverMessageHistoryLoader:
     """Stored message-history loading and display conversion."""
-
     settings     : 'Settings'
     contact_list : 'ContactList'
     group_list   : 'GroupList'

@@ -28,8 +28,7 @@ from src.datagrams.datagram import DatagramLocal
 
 
 class DatagramClassifyFileToken(DatagramLocal):
-    """Authorize one Relay file-selection prompt with a Source-created token."""
-
+    """DatagramClassifyFileToken authorizes single file import from Networker to Destination Computer."""
     DATAGRAM_TYPE_HR = DatagramTypeHR.CLASSIFY_FILE
 
     def __init__(self,

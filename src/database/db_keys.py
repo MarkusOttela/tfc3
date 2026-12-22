@@ -338,7 +338,7 @@ class KeyStore:
             current = self._get_keyset(onion_pub_key, profile_pub_key)
             del self.__key_sets[self._key_for_keyset(current)]
 
-        key_set = KeySet(onion_pub_key_profile  = profile_pub_key,
+        key_set = KeySet(onion_pub_key_profile = profile_pub_key,
                          onion_pub_key_contact = onion_pub_key,
                          tx_mk                 = tx_mk,
                          rx_mk                 = rx_mk,
@@ -602,7 +602,7 @@ class KeyStore:
 
         A profile-scoped record contains:
 
-              56 bytes local profile Onion address
+              56 bytes local profile Onion Address
             + 200 bytes key material and ratchet state
             = 256 bytes
 

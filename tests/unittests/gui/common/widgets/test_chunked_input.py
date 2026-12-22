@@ -23,7 +23,7 @@ from src.gui.transmitter.contact_management.contact_creation.add_contact_dialog 
 
 
 class TestChunkedInput(unittest.TestCase):
-    """Exercise shared mechanics on real fields and a real normalization subclass."""
+    """Exercise the shared input grid with real fields and an address filter."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -132,7 +132,7 @@ class TestChunkedInput(unittest.TestCase):
         """Restoring cached input can bypass both user edits and aggregate notifications."""
         changed = QSignalSpy(self.grid.text_changed)
         field_changes = [QSignalSpy(field.textChanged) for field in self.grid._fields]
-        self.grid.set_chunk_text('abcdefghi', emit_changed=False, normalize=False)
+        self.grid.set_chunk_text('abcdefghi', emit_changed=False, filter_input=False)
         self.assertEqual(self.grid.chunk_text(), 'abcdefghi')
         self.grid.clear_chunks(emit_changed=False)
         self.assertEqual(self.grid.chunk_text(), '')
@@ -223,8 +223,8 @@ class TestChunkedInput(unittest.TestCase):
         self.assertEqual(changed.count(), 1)
         self.assertEqual(changed.at(0), ['abcdeghi'])
 
-    def test_real_address_normalizer_applies_to_user_edits_and_bulk_updates(self) -> None:
-        """The shared grid invokes its concrete normalization hook without duplicate edits."""
+    def test_address_filter_handles_user_edits_and_bulk_updates(self) -> None:
+        """Filter address text without reporting duplicate edits."""
         address = AddressChunkInput()
         address.setParent(self.owner)
         changed = QSignalSpy(address.text_changed)
@@ -235,7 +235,7 @@ class TestChunkedInput(unittest.TestCase):
         address.set_chunk_text('A' * 56)
         self.assertEqual(address.chunk_text(), 'a' * 56)
         self.assertEqual(changed.count(), 4)
-        address.set_chunk_text('B' * 56, normalize=False)
+        address.set_chunk_text('B' * 56, filter_input=False)
         self.assertEqual(address.chunk_text(), 'B' * 56)
         self.assertEqual(changed.count(), 5)
 

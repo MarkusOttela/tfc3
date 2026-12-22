@@ -131,7 +131,7 @@ class ContactSharingMixin:
                                  selector : str,
                                  pinned   : bool,
                                  ) -> None:
-        """Pin the clicked canonical conversation and refresh rows without selecting again."""
+        """Pin the conversation that was clicked and refresh the rows without reselecting it."""
         window  = _as_transmitter_window(self)
         backend = window.backend
         if backend is None:
@@ -159,7 +159,7 @@ class ContactSharingMixin:
             self._contact_context_menu = None
 
     def _open_share_contact_dialog(self, shared_address: str) -> None:
-        """Open the contact-card recipient popover for one canonical contact."""
+        """Open the recipient popover for the contact on the card."""
         window  = _as_transmitter_window(self)
         backend = window.backend
         if backend is None:

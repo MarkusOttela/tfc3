@@ -30,9 +30,7 @@ from src.common.statics import CompoundFieldLength, DatagramHeader, FieldLength
 
 # Python's RFC 1924 Base85 alphabet contains no line separators. Keeping the
 # tail in this alphabet makes it one final record for requests.iter_lines().
-RESPONSE_PADDING_ALPHABET = (
-    b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~'
-)
+RESPONSE_PADDING_ALPHABET    = b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~'
 MESSAGE_RESPONSE_RECORD_SIZE = (FieldLength.DATAGRAM_HEADER
                                 + len(base64.b85encode(
                                     bytes(CompoundFieldLength.MESSAGE_DATAGRAM_PAYLOAD)))

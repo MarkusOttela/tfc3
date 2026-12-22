@@ -54,7 +54,7 @@ class TestExistingProfileContact(unittest.TestCase):
         self.check_routes('after restart')
 
     def check_routes(self, phase: str) -> None:
-        """Keep canonical profile identities, original Receiver UIDs, and both working Alice/Bob friendships."""
+        """Keep the original profile identities, Receiver UIDs, and both working Alice/Bob friendships."""
         session = self.session
         for side in session.sides:
             run_action(session, side, 'check_contact_profiles', method='after')

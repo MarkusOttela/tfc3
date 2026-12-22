@@ -26,10 +26,7 @@ from unittest.mock import MagicMock
 
 from src.common.crypto.keys.lkpk_hash import LKPKHash
 from src.common.crypto.keys.key_set import KeySet, LocalKeySet
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyLocal, HeaderKeyUser, MessageKeyContact, MessageKeyLocal, MessageKeyUser
 from src.common.crypto.keys.keys_symmetric_ratchet import RatchetKeyContact, RatchetKeyLocal, RatchetKeyUser
 from src.common.crypto.keys.ratchet_state import RatchetState
@@ -144,7 +141,7 @@ class TestKeySetConstruction(unittest.TestCase):
 
 
 class TestKeySetSerialization(unittest.TestCase):
-    """Test canonical keyset storage and transport representations."""
+    """Test keyset encoding for storage and transport."""
 
     def test_serialize_outputs_keys_and_ratchet_states_in_protocol_order(self) -> None:
         """Preserve the established contact, directional-key, and counter field order."""

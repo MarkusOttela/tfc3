@@ -42,22 +42,25 @@ from stem.control import Controller
 
 from src.backend.relay.gui_events import (
     onion_service_setup_status,
-    queue_relay_gui_address,
     queue_relay_gui_profile_status,
     queue_relay_gui_tor_status,
 )
 from src.backend.relay.local_e2e_tor import LocalE2EController, LocalE2EOnionServiceManager
 from src.backend.relay.onion_service_circuits import collect_contact_circuits, collect_onion_service_circuits, replace_socks_auth_identity
-from src.backend.relay.onion_service_manager import MultiOnionServiceManager, OnionServiceSpec, OnionServiceState
+from src.backend.relay.onion_service_manager import MultiOnionServiceManager, OnionServiceState
 from src.backend.relay.profile_registry import RelayProfileRegistry
 from src.backend.relay.profile_runtime import (
     activate_profile_snapshot,
     apply_profile_policy_to_snapshot,
     profile_status_generation,
-    queue_profile_client_lifecycle,
+    queue_profile_client_state,
     reconcile_profile_snapshot,
 )
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyProfile, OnionServicePrivateKey
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+    OnionServicePrivateKey,
+)
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.entities.confirm_code import ConfirmationCode
 from src.common.entities.profile_policy import ProfileOnlinePolicy
@@ -65,6 +68,7 @@ from src.common.exceptions import CriticalError, ValidationError
 from src.common.process import platform_is_tails
 from src.common.statics import DataDir, MonitorQueueSignal, PortNumber, QueueSignal, RelayLimits
 from src.common.types_custom import (
+    BoolAllowContactRequests,
     BoolIsPending,
     BoolTestRun,
     IntPortNumberFlask,
@@ -76,15 +80,21 @@ from src.common.utils.io import get_working_dir
 from src.datagrams.rp_rx.online_status_profile import DatagramProfileOnlineStatus
 from src.datagrams.tx_rp.command.block_contact import DatagramBlockContact
 from src.datagrams.tx_rp.command.contact_add import DatagramRelayAddContact
+from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles, RelayProfileSetupRecord
+
+
+ALWAYS_HIDE_TOR_CIRCUITS = False
+
 
 if TYPE_CHECKING:
     from src.backend.relay.entities import RelayCircuitHop, RelayContactCircuits, RelayOnionCircuit
     from src.common.queues import RelayQueue
-    from src.datagrams.tx_rp.command.profile_lifecycle import (
-        DatagramRelayBringProfileOnline,
-        DatagramRelayTakeProfileOffline,
-    )
-    from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
+    from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
+
+
+def tor_circuits_hidden() -> bool:
+    """Return whether Relay should skip querying and displaying Tor circuits."""
+    return ALWAYS_HIDE_TOR_CIRCUITS or platform_is_tails()
 
 
 class OnionServiceControl(Exception):
@@ -253,18 +263,18 @@ class Tor:
                 # Tie Tor to the GUI parent. Owning this worker through Stem
                 # would also stop Tor during routine controller reconnects.
                 self.tor_process = stem.process.launch_tor_with_config(
-                    config={'DataDirectory'              : os.fspath(tor_data_directory),
-                            'CacheDirectory'             : os.fspath(tor_data_directory),
-                            'DataDirectoryGroupReadable' : '0',
-                            'CacheDirectoryGroupReadable': '0',
-                            'SocksPort'                  : str(port),
-                            'ControlSocket'              : path_to_control_socket_file,
-                            'Log'                        : 'notice stdout',
-                            'GeoIPFile'                  : '/usr/share/tor/geoip',
-                            'GeoIPv6File'                : '/usr/share/tor/geoip6',
-                            '__OwningControllerProcess'  : str(os.getppid())},
-                    tor_cmd=path_to_tor,
-                    completion_percent=0)
+                    config             = {'DataDirectory'               : os.fspath(tor_data_directory),
+                                          'CacheDirectory'              : os.fspath(tor_data_directory),
+                                          'DataDirectoryGroupReadable'  : '0',
+                                          'CacheDirectoryGroupReadable' : '0',
+                                          'SocksPort'                   : str(port),
+                                          'ControlSocket'               : path_to_control_socket_file,
+                                          'Log'                         : 'notice stdout',
+                                          'GeoIPFile'                   : '/usr/share/tor/geoip',
+                                          'GeoIPv6File'                 : '/usr/share/tor/geoip6',
+                                          '__OwningControllerProcess'   : str(os.getppid())},
+                    tor_cmd            = path_to_tor,
+                    completion_percent = 0)
                 break
 
             except OSError as exc:
@@ -396,12 +406,12 @@ def drain_relay_status_messages(queues : 'RelayQueue') -> list[str]:
     return messages
 
 
-def apply_profile_lifecycle_command(service_manager : MultiOnionServiceManager,
-                                    queues          : 'RelayQueue',
-                                    command         : 'DatagramRelayBringProfileOnline | DatagramRelayTakeProfileOffline',
-                                    registry        : O[RelayProfileRegistry] = None,
-                                    policy          : O[ProfileOnlinePolicy]  = None,
-                                    ) -> bool:
+def apply_profile_online_command(service_manager : MultiOnionServiceManager,
+                                 queues          : 'RelayQueue',
+                                 command         : 'DatagramRelayBringProfileOnline | DatagramRelayTakeProfileOffline',
+                                 registry        : O[RelayProfileRegistry] = None,
+                                 policy          : O[ProfileOnlinePolicy]  = None,
+                                 ) -> bool:
     """Apply one profile command and report Relay-observed state to Receiver."""
     if registry is not None and policy is not None:
         try:
@@ -410,20 +420,20 @@ def apply_profile_lifecycle_command(service_manager : MultiOnionServiceManager,
                                        datetime.now(timezone.utc))
         except ValidationError:
             return False
-    return apply_profile_lifecycle_state(service_manager,
-                                         queues,
-                                         command.profile_pub_key,
-                                         command.online,
-                                         registry)
+    return set_profile_online_state(service_manager,
+                                    queues,
+                                    command.profile_pub_key,
+                                    command.online,
+                                    registry)
 
 
-def apply_profile_lifecycle_state(service_manager : MultiOnionServiceManager,
-                                  queues          : 'RelayQueue',
-                                  profile_pub_key : OnionPublicKeyProfile,
-                                  online          : bool,
-                                  registry        : O[RelayProfileRegistry] = None,
-                                  ) -> bool:
-    """Apply an idempotent manual or scheduled state and publish observations."""
+def set_profile_online_state(service_manager : MultiOnionServiceManager,
+                             queues          : 'RelayQueue',
+                             profile_pub_key : OnionPublicKeyProfile,
+                             online          : bool,
+                             registry        : O[RelayProfileRegistry] = None,
+                             ) -> bool:
+    """Set the requested profile state and report it, even when it stays the same."""
     onion_address = profile_pub_key.onion_address
     try:
         previous_status = service_manager.status(onion_address)
@@ -444,7 +454,7 @@ def apply_profile_lifecycle_state(service_manager : MultiOnionServiceManager,
         except ValidationError:
             return False
         if previous_status.state != status.state:
-            queue_profile_client_lifecycle(queues, record, online=online)
+            queue_profile_client_state(queues, record, online=online)
     queues.from_onion_to_rxp_profile_statuses.put(
         DatagramProfileOnlineStatus(profile_pub_key,
                                     online,
@@ -466,7 +476,7 @@ def drain_profile_contact_updates(service_manager : MultiOnionServiceManager,
                                   registry        : RelayProfileRegistry,
                                   queues          : 'RelayQueue',
                                   ) -> int:
-    """Keep lifecycle contact state current with live profiled commands."""
+    """Apply profile-specific contact updates to the Relay registry and its clients."""
     applied = 0
     queue   = queues.from_txp_to_onion_profile_contact_updates
 
@@ -517,20 +527,20 @@ def drain_profile_contact_updates(service_manager : MultiOnionServiceManager,
     return applied
 
 
-def drain_profile_lifecycle_commands(service_manager : MultiOnionServiceManager,
-                                     queues          : 'RelayQueue',
-                                     registry        : O[RelayProfileRegistry] = None,
-                                     policy          : O[ProfileOnlinePolicy]  = None,
-                                     ) -> int:
-    """Apply all currently queued lifecycle commands in arrival order."""
+def drain_profile_online_commands(service_manager : MultiOnionServiceManager,
+                                  queues          : 'RelayQueue',
+                                  registry        : O[RelayProfileRegistry] = None,
+                                  policy          : O[ProfileOnlinePolicy]  = None,
+                                  ) -> int:
+    """Apply all queued online and offline commands in arrival order."""
     applied = 0
-    queue   = queues.from_txp_to_onion_profile_lifecycle
+    queue   = queues.from_txp_to_onion_profile_online_commands
     while True:
         try:
             command = queue.get_nowait()
         except Empty:
             return applied
-        if apply_profile_lifecycle_command(service_manager, queues, command, registry, policy):
+        if apply_profile_online_command(service_manager, queues, command, registry, policy):
             applied += 1
 
 
@@ -546,25 +556,41 @@ def apply_scheduled_profile_policy(service_manager : MultiOnionServiceManager,
 
     applied = 0
     for decision in decisions:
-        if apply_profile_lifecycle_state(service_manager, queues, decision.profile_pub_key, decision.online, registry):
+        if set_profile_online_state(service_manager, queues, decision.profile_pub_key, decision.online, registry):
             applied += 1
         else:
             policy.retry_transition(decision.profile_pub_key)
     return applied
 
 
+def _launch_test_profile_snapshot() -> DatagramRelaySetupProfiles:
+    """Mock two online Source profiles, each waiting to add the other."""
+    first_key  = OnionServicePrivateKey()
+    second_key = OnionServicePrivateKey()
+    buffer_key = BufferKey()
+    code       = ConfirmationCode(b'\x00')
+
+    profiles = tuple(
+        RelayProfileSetupRecord(onion_private_key = own_key,
+                                buffer_key        = buffer_key,
+                                confirmation_code = code,
+                                desired_online    = True,
+                                pending_contacts  = (OnionPublicKeyContact.from_onion_address(peer_key.onion_addr),))
+        for own_key, peer_key in ((first_key, second_key), (second_key, first_key))
+    )
+    return DatagramRelaySetupProfiles(profiles=profiles, allow_contact_requests=BoolAllowContactRequests(True))
+
+
 def process_onion_service(queues               : 'RelayQueue',
                           test_run             : BoolTestRun,
-                          flask_port           : IntPortNumberFlask,
-                          e2e_test_port_number : O[int]          = None,
+                          e2e_test_port_number : O[int] = None,
                           ) -> None:
     """Manage the Tor Onion Service and control Tor via stem."""
-    tor                   : O[Tor]                          = None
-    service_manager       : O[MultiOnionServiceManager]     = None
-    server_processes      : dict[str, Process]              = {}
-    profile_token_senders : dict[str, ProfileTokenSender]   = {}
-    registry              : O[RelayProfileRegistry]         = None
-    profile_snapshot      : O['DatagramRelaySetupProfiles'] = None
+    tor                   : O[Tor]                        = None
+    service_manager       : O[MultiOnionServiceManager]   = None
+    server_processes      : dict[str, Process]            = {}
+    profile_token_senders : dict[str, ProfileTokenSender] = {}
+    registry              : O[RelayProfileRegistry]       = None
 
     profile_policy = ProfileOnlinePolicy()
 
@@ -594,9 +620,7 @@ def process_onion_service(queues               : 'RelayQueue',
         if service_manager is not None:
             return sum(status.state != OnionServiceState.OFFLINE
                        for status in service_manager.statuses())
-        if profile_snapshot is not None:
-            return sum(bool(profile.desired_online) for profile in profile_snapshot.profiles)
-        return 1
+        return sum(profile.desired_online for profile in profile_snapshot.profiles)
 
     def stop_tor_on_signal(_signum: int, _frame: object) -> None:
         """Stop Tor and children without raising through Python's exit hooks."""
@@ -629,27 +653,21 @@ def process_onion_service(queues               : 'RelayQueue',
     profile_queue = queues.from_rec_to_onion_service_process_profile_setup_data
 
     if test_run:
-        private_key = OnionServicePrivateKey()
-        buffer_key  = BufferKey()
-        c_code      = ConfirmationCode(b'\x00')
+        incoming_snapshot = _launch_test_profile_snapshot()
     else:
         while profile_queue.qsize() == 0:
             drain_relay_status_messages(queues)
             time.sleep(0.1)
-        snapshot_now     = policy_now()
-        profile_snapshot = apply_profile_policy_to_snapshot(profile_queue.get(),
-                                                            profile_policy,
-                                                            login=True,
-                                                            timestamp=snapshot_now)
-        if profile_snapshot is None or not profile_snapshot.profiles:
-            raise CriticalError('Relay profile setup contained no profiles.')
-        first_profile = profile_snapshot.profiles[0]
-        private_key   = first_profile.onion_private_key
-        buffer_key    = first_profile.buffer_key
-        c_code        = first_profile.confirmation_code
+        incoming_snapshot = profile_queue.get()
+
+    profile_snapshot = apply_profile_policy_to_snapshot(incoming_snapshot,
+                                                        profile_policy,
+                                                        login     = True,
+                                                        timestamp = policy_now())
+    if not profile_snapshot.profiles:
+        raise CriticalError('Relay profile setup contained no profiles.')
 
     tor_port = Tor.get_available_port_number()
-    published_initial_setup = False
     reconnect_attempt = False
 
     while True:
@@ -689,7 +707,7 @@ def process_onion_service(queues               : 'RelayQueue',
             message = onion_service_setup_status(75, services_to_launch())
             queue_relay_gui_tor_status(queues, message)
 
-            if service_manager is None and profile_snapshot is not None:
+            if service_manager is None:
                 service_manager = (LocalE2EOnionServiceManager(controller)
                                    if e2e_test_port_number is not None
                                    else MultiOnionServiceManager(controller))
@@ -701,30 +719,17 @@ def process_onion_service(queues               : 'RelayQueue',
                                                               service_manager,
                                                               queues,
                                                               tor_port,
-                                                              profile_token_senders=profile_token_senders)
+                                                              profile_token_senders = profile_token_senders,
+                                                              test_run              = test_run)
                 server_processes.update((record.onion_address, process)
                                         for record, process in zip(registry.records(), started_processes))
                 for record in registry.records():
                     queues.from_rec_to_diff_comp_public_keys.put(record.profile_pub_key)
-                published_initial_setup = True
-            elif service_manager is None:
-                service_manager = (LocalE2EOnionServiceManager(controller)
-                                   if e2e_test_port_number is not None
-                                   else MultiOnionServiceManager(controller))
-                assert service_manager is not None
-                onion_address  = service_manager.register(OnionServiceSpec(private_key, flask_port))
-                profile_status = service_manager.bring_online(onion_address)
-                queues.from_onion_to_rxp_profile_statuses.put(
-                    DatagramProfileOnlineStatus(OnionPublicKeyProfile.from_onion_address(profile_status.onion_address),
-                                                True,
-                                                profile_status.generation,
-                                                timestamp=datetime.now()))
             else:
+                assert registry is not None
                 for profile_status in service_manager.reconnect(controller):
-                    status_generation = profile_status.generation
-                    if registry is not None:
-                        status_generation = profile_status_generation(
-                            registry.get(profile_status.onion_address), profile_status.generation)
+                    status_generation = profile_status_generation(
+                        registry.get(profile_status.onion_address), profile_status.generation)
                     queues.from_onion_to_rxp_profile_statuses.put(
                         DatagramProfileOnlineStatus(OnionPublicKeyProfile.from_onion_address(profile_status.onion_address),
                                                     True,
@@ -739,18 +744,6 @@ def process_onion_service(queues               : 'RelayQueue',
             message = onion_service_setup_status(100, services_to_launch())
             queue_relay_gui_tor_status(queues, message)
             drain_relay_status_messages(queues)
-
-            if not published_initial_setup:
-                queue_relay_gui_address(queues, private_key.onion_addr, c_code.hr_code)
-
-                # Allow the client to start looking for contacts at this point.
-                queues.from_tor_to_sch_client_tor_data    .put((tor_port, private_key.onion_pub_key))
-                queues.from_rec_to_diff_comp_public_keys.put(private_key.onion_pub_key)
-
-                # Pass buffer key to related processes
-                queues.from_txp_to_srv_buffer_key.put(buffer_key)
-                queues.from_txp_to_cli_buffer_key.put(buffer_key)
-                published_initial_setup = True
 
         except (KeyboardInterrupt, stem.SocketClosed):
             tor.stop()
@@ -788,14 +781,16 @@ def remove_ephemeral_hidden_service(tor        : Tor,
 def monitor_queues(tor                   : Tor,
                    service_manager       : MultiOnionServiceManager,
                    queues                : 'RelayQueue',
-                   registry              : O[RelayProfileRegistry] = None,
-                   tor_port              : O[IntPortNumberTor]     = None,
-                   server_processes      : O[dict[str, Process]]   = None,
+                   registry              : O[RelayProfileRegistry]          = None,
+                   tor_port              : O[IntPortNumberTor]              = None,
+                   server_processes      : O[dict[str, Process]]            = None,
                    profile_token_senders : O[dict[str, ProfileTokenSender]] = None,
-                   profile_policy        : O[ProfileOnlinePolicy]  = None,
-                   policy_clock          : O[Callable[[], O[datetime]]] = None,
+                   profile_policy        : O[ProfileOnlinePolicy]           = None,
+                   policy_clock          : O[Callable[[], O[datetime]]]     = None,
                    ) -> O[MonitorQueueSignal]:
     """Monitor queues for incoming packets."""
+    circuits_hidden = tor_circuits_hidden()
+
     profile_queue          = queues.from_rec_to_onion_service_process_profile_setup_data
     profile_token_queue    = queues.from_cli_to_onion_url_tokens
     circuit_gui_queue      = queues.relay_gui_onion_circuits
@@ -813,15 +808,17 @@ def monitor_queues(tor                   : Tor,
         try:
             time.sleep(0.1)
 
+            # Keep draining circuit events when hidden so the producers can keep running.
             while True:
                 try:
                     username, profile_address, contact_address = socks_auth_queue.get_nowait()
                 except Empty:
                     break
-                replace_socks_auth_identity(socks_auth_identities,
-                                            str(username),
-                                            str(profile_address),
-                                            str(contact_address))
+                if not circuits_hidden:
+                    replace_socks_auth_identity(socks_auth_identities,
+                                                str(username),
+                                                str(profile_address),
+                                                str(contact_address))
 
             # Bound each drain even if HTTP workers keep refilling the queue.
             # Preserve attribution order while coalescing repeated contact activity.
@@ -830,18 +827,19 @@ def monitor_queues(tor                   : Tor,
                     profile_address, contact_address = contact_activity_queue.get_nowait()
                 except Empty:
                     break
-                pending_contact_activity[(str(profile_address), str(contact_address))] = None
+                if not circuits_hidden:
+                    pending_contact_activity[(str(profile_address), str(contact_address))] = None
 
             if registry is not None:
                 drain_profile_contact_updates(service_manager, registry, queues)
-            drain_profile_lifecycle_commands(service_manager, queues, registry, profile_policy)
+            drain_profile_online_commands(service_manager, queues, registry, profile_policy)
             if registry is not None and profile_policy is not None:
                 controlled_now = policy_clock() if policy_clock else None
                 apply_scheduled_profile_policy(service_manager, registry, queues, profile_policy,
                                                **({'timestamp': controlled_now} if controlled_now else {}))
 
             now = time.monotonic()
-            if now - last_circuit_poll >= 1.0 or pending_contact_activity:
+            if not circuits_hidden and (now - last_circuit_poll >= 1.0 or pending_contact_activity):
                 last_circuit_poll = now
                 controller = tor.controller
                 assert controller is not None

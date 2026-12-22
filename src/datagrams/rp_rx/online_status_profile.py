@@ -130,7 +130,7 @@ class DatagramProfileOnlineStatus(Datagram):
                                                                    PROFILE_STATUS_ONLINE_LENGTH,
                                                                    PROFILE_STATUS_GENERATION_LENGTH])
 
-        # Reject non-canonical booleans instead of coercing arbitrary status bytes.
+        # Accept only 0x00 and 0x01 as online status bytes.
         if online_bytes not in (b'\x00', b'\x01'):
             raise ValidationError('Profile status online byte is invalid.')
 

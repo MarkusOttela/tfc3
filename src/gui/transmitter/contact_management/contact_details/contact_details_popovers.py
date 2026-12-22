@@ -72,7 +72,6 @@ from src.gui.transmitter.statics import NICK_MAX_LENGTH
 @dataclass(frozen=True, slots=True)
 class ContactSettingsSnapshot:
     """Original editable contact settings captured when the card opens."""
-
     nick                      : str
     log_messages              : bool
     file_reception            : bool
@@ -101,19 +100,17 @@ class ContactSettingsSnapshot:
 
 class KeyExchangeMethodPopover(PopoverBase):
     """Choose the replacement key-exchange method before changing contact state."""
-
     method_selected = Signal(str)
 
     ARROW_EDGE: PopoverArrowEdge = 'bottom'
 
-    ARROW_HEIGHT      = 12
-    ARROW_WIDTH       = 22
-    ARROW_MARGIN      = 42
-    BORDER_RADIUS     = 8
-    BUBBLE_BACKGROUND = AUTHENTICATION_POPOVER_BACKGROUND
-    BUBBLE_BORDER     = CARD_OUTLINE
-    DRAW_ARROW_JOIN   = True
-
+    ARROW_HEIGHT           = 12
+    ARROW_WIDTH            = 22
+    ARROW_MARGIN           = 42
+    BORDER_RADIUS          = 8
+    BUBBLE_BACKGROUND      = AUTHENTICATION_POPOVER_BACKGROUND
+    BUBBLE_BORDER          = CARD_OUTLINE
+    DRAW_ARROW_JOIN        = True
     EMIT_REJECTED_ON_CLOSE = True
     POPOVER_WIDTH          = 470
 
@@ -228,31 +225,30 @@ class ContactSettingsCard(QDialog):
         self.setObjectName('contactSettingsCard')
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        self._contact_address   : str                     = contact.address
-        self._original_settings : ContactSettingsSnapshot = ContactSettingsSnapshot.from_contact(contact)
+        self._contact_address   : str                      = contact.address
+        self._original_settings : ContactSettingsSnapshot  = ContactSettingsSnapshot.from_contact(contact)
+        self._accent_color      : str                      = accent_color
+        self._cancel_popover    : O[SettingsCancelPopover] = None
 
-        self._accent_color   : str                      = accent_color
-        self._cancel_popover : O[SettingsCancelPopover] = None
-
-        self._cancel_button             : ActionButton
-        self._save_button               : ActionButton
         self._scroll                    : QScrollArea
         self._nick                      : QLineEdit
+        self._self_destruct_msg_timer   : NoWheelComboBox
+        self._start_key_exchange_button : ActionButton
+        self._change_address_button     : ActionButton
         self._copy_address_button       : ActionButton
+        self._export_logs_button        : ActionButton
+        self._remove_logs_button        : ActionButton
+        self._remove_contact_button     : ActionButton
+        self._cancel_button             : ActionButton
+        self._save_button               : ActionButton
+        self._contact_blocking_label    : QLabel
+        self._status                    : QLabel
+
         self._log_messages              : SettingsToggleSwitch
         self._file_reception            : SettingsToggleSwitch
         self._notifications             : SettingsToggleSwitch
         self._show_message_preview      : SettingsToggleSwitch
-        self._self_destruct_msg_timer   : NoWheelComboBox
-        self._status                    : QLabel
-        self._start_key_exchange_button : ActionButton
-        self._change_address_button     : ActionButton
-        self._export_logs_button        : ActionButton
-        self._remove_logs_button        : ActionButton
-        self._remove_contact_button     : ActionButton
         self._block_contact_toggle      : SettingsToggleSwitch
-        self._contact_blocking_label    : QLabel
-
         self._respect_whisper_msg       : SettingsToggleSwitch
         self._respect_self_destruct_msg : SettingsToggleSwitch
         self._respect_msg_del_req       : SettingsToggleSwitch
@@ -362,6 +358,7 @@ class ContactSettingsCard(QDialog):
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
         content = QWidget()
         content.setProperty('role', 'settingsSurface')
         body = QVBoxLayout(content)
@@ -476,7 +473,7 @@ class ContactSettingsCard(QDialog):
         popover.adjustSize()
 
         anchor = self._cancel_button.mapTo(self, QPoint(self._cancel_button.width() // 2,
-                                                       self._cancel_button.height()))
+                                                        self._cancel_button.height()))
         x = max(8, min(anchor.x() - width + popover.ARROW_MARGIN, self.width() - width - 8))
         popover.move(x, anchor.y())
         popover.set_arrow_tip_x(anchor.x() - x)
@@ -531,6 +528,7 @@ class ContactSettingsCard(QDialog):
         self._contact_blocking_label.setBuddy(self._block_contact_toggle)
         self._render_contact_blocking(contact.is_blocked)
         self._block_contact_toggle.toggled.connect(self._render_contact_blocking)
+
         blocking = QWidget()
         blocking.setProperty('role', 'settingsSurface')
         blocking_row = QHBoxLayout(blocking)
@@ -538,6 +536,7 @@ class ContactSettingsCard(QDialog):
         blocking_row.setSpacing(8)
         blocking_row.addWidget(self._block_contact_toggle)
         blocking_row.addWidget(self._contact_blocking_label)
+
         section.addWidget(self._setting_row('Block contact', blocking))
         section.addWidget(self._create_contact_actions())
 
@@ -561,7 +560,7 @@ class ContactSettingsCard(QDialog):
         timer_index = self._self_destruct_msg_timer.findData(contact.self_destruct_msg_timer)
         if timer_index == -1:
             self._self_destruct_msg_timer.addItem(f'{contact.self_destruct_msg_timer} seconds',
-                                               contact.self_destruct_msg_timer)
+                                                  contact.self_destruct_msg_timer)
             timer_index = self._self_destruct_msg_timer.count() - 1
         self._self_destruct_msg_timer.setCurrentIndex(timer_index)
 
@@ -821,21 +820,14 @@ class ContactSettingsCard(QDialog):
         original = self._original_settings
         changes: list[SettingChangePreview] = []
 
-        self._append_boolean_change(changes, 'Message logging',         original.log_messages,   self.log_messages)
-        self._append_boolean_change(changes, 'File reception',          original.file_reception, self.file_reception)
-        self._append_boolean_change(changes, 'Unread messages counter', original.notifications,  self.notifications)
-
-        self._append_boolean_change(changes, 'Respect whisper messages',
-                                    original.respect_whisper_msg, self.respect_whisper_msg)
-        self._append_boolean_change(changes, 'Respect self-destructing messages',
-                                    original.respect_self_destruct_msg, self.respect_self_destruct_msg)
-        self._append_boolean_change(changes, 'Respect message-deletion requests',
-                                    original.respect_msg_del_req, self.respect_msg_del_req)
-
-        self._append_boolean_change(changes, 'Block contact', original.is_blocked, self.is_blocked)
-
-        self._append_boolean_change(changes, 'Message preview', original.show_message_preview,
-                                    self.show_message_preview)
+        self._append_boolean_change(changes, 'Message logging',                   original.log_messages,              self.log_messages)
+        self._append_boolean_change(changes, 'File reception',                    original.file_reception,            self.file_reception)
+        self._append_boolean_change(changes, 'Unread messages counter',           original.notifications,             self.notifications)
+        self._append_boolean_change(changes, 'Respect whisper messages',          original.respect_whisper_msg,       self.respect_whisper_msg)
+        self._append_boolean_change(changes, 'Respect self-destructing messages', original.respect_self_destruct_msg, self.respect_self_destruct_msg)
+        self._append_boolean_change(changes, 'Respect message-deletion requests', original.respect_msg_del_req,       self.respect_msg_del_req)
+        self._append_boolean_change(changes, 'Block contact',                     original.is_blocked,                self.is_blocked)
+        self._append_boolean_change(changes, 'Message preview',                   original.show_message_preview,      self.show_message_preview)
 
         if self.self_destruct_msg_timer != original.self_destruct_msg_timer:
             previous_index = self._self_destruct_msg_timer.findData(original.self_destruct_msg_timer)
@@ -844,12 +836,12 @@ class ContactSettingsCard(QDialog):
                 previous = self._self_destruct_msg_timer.itemText(previous_index),
                 new      = self._self_destruct_msg_timer.currentText()))
 
-        normalized_nick = self.nick.strip()
-        if normalized_nick != original.nick:
+        trimmed_nick = self.nick.strip()
+        if trimmed_nick != original.nick:
             changes.append(SettingChangePreview(
                 name     = 'Nickname',
                 previous = original.nick,
-                new      = normalized_nick))
+                new      = trimmed_nick))
 
         return tuple(changes)
 

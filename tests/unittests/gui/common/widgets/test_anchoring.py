@@ -117,7 +117,7 @@ class TestAnchoredPopoverHandle(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Keep a GUI application alive for real dialog lifecycle signals."""
+        """Keep Qt running so dialogs can report when they open or finish."""
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:

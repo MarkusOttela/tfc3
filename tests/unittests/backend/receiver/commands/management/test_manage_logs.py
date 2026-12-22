@@ -109,7 +109,7 @@ class TestRemoveMessageLog(unittest.TestCase):
         for selector, is_contact, expected_uid in cases:
             with self.subTest(selector=selector):
                 message_log.reset_mock()
-                message_log.return_value.normalize_log_selector.return_value = selector, is_contact
+                message_log.return_value.parse_log_selector.return_value = selector, is_contact
                 windows = WindowStore(None)
                 command = SerializedCommand(RxCommand.LOG_REMOVE, b'command selector')
 
@@ -121,7 +121,7 @@ class TestRemoveMessageLog(unittest.TestCase):
                                    cast(MasterKey, master_key))
 
                 message_log.assert_called_once_with(master_key, settings)
-                message_log.return_value.normalize_log_selector.assert_called_once_with(b'command selector')
+                message_log.return_value.parse_log_selector.assert_called_once_with(b'command selector')
                 message_log.return_value.remove_logs.assert_called_once_with(contacts, groups, selector)
                 self.assertEqual(windows.has_window_calls, [expected_uid])
 
@@ -134,7 +134,7 @@ class TestRemoveMessageLog(unittest.TestCase):
         command  = SerializedCommand(RxCommand.LOG_REMOVE, b'selector')
         error    = SoftError('No log database available.')
 
-        message_log.return_value.normalize_log_selector.return_value = uid.raw_bytes, False
+        message_log.return_value.parse_log_selector.return_value = uid.raw_bytes, False
         message_log.return_value.remove_logs.side_effect = error
 
         with self.assertRaisesRegex(SoftError, error.message):
@@ -151,7 +151,7 @@ class TestRemoveMessageLog(unittest.TestCase):
         """Notify the GUI after cleanup and clear an inactive window's message log."""
         uid     = WindowUID(b'know')
         command = SerializedCommand(RxCommand.LOG_REMOVE, b'selector')
-        message_log.return_value.normalize_log_selector.return_value = uid.raw_bytes, False
+        message_log.return_value.parse_log_selector.return_value = uid.raw_bytes, False
 
         gui_window = SimpleNamespace(window_uid=uid, clear_message_log=Mock(), is_active=True)
         gui_store  = WindowStore(gui_window, gui=True)

@@ -140,7 +140,7 @@ def _load_reed_solomon_module() -> ModuleType:
 
 
 def _as_bytes(data: BytesLike | str) -> bytes:
-    """Normalize supported binary and Latin-1 string inputs to immutable bytes."""
+    """Convert supported binary and Latin-1 text inputs to immutable bytes."""
     if isinstance(data, (bytes, bytearray, memoryview)):
         return bytes(data)
     if isinstance(data, str):
@@ -176,7 +176,6 @@ class ReedSolomonError(Exception):
 @dataclass(slots=True)
 class RSCodec:
     """Bindings wrapper for the vendored Rust Reed-Solomon implementation."""
-
     nsym       : int  = 10
     nsize      : int  = 255
     fcr        : int  = 0

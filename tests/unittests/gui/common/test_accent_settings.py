@@ -23,7 +23,7 @@ from src.gui.common.theme.colors import ACCENT
 class TestAccentColorValidation(unittest.TestCase):
     """Validate cache colors through the public loading boundary."""
 
-    def test_invalid_colors_use_a_normalized_default(self) -> None:
+    def test_invalid_colors_use_the_formatted_default(self) -> None:
         """Malformed cached colors cannot become stylesheet input."""
         for color in (None, 42, '', '#abc', '#gggggg', 'red; background: black'):
             with self.subTest(color=color):
@@ -47,7 +47,7 @@ class TestAccentCache(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / 'settings.json'
 
-    def test_normalized_color_round_trip_preserves_other_settings(self) -> None:
+    def test_lowercase_color_round_trip_preserves_other_settings(self) -> None:
         """Update only the accent field in an existing cache."""
         self.path.write_text('{"future_setting": true}', encoding='utf-8')
         self.assertEqual(save_cached_accent_color(self.path, '#AABBCC'), '#aabbcc')
@@ -98,7 +98,7 @@ class TestAccentCache(unittest.TestCase):
                 self.assertEqual(json.loads(self.path.read_text(encoding='utf-8')),
                                  {'accent_color': '#123456'})
 
-    def test_save_creates_parent_directories_and_normalizes_invalid_color(self) -> None:
+    def test_save_creates_parent_directories_and_uses_default_for_invalid_color(self) -> None:
         """A fresh installation can save its first cache in a new directory."""
         path = self.path.parent / 'nested' / 'settings.json'
         self.assertEqual(save_cached_accent_color(path, 'invalid'), ACCENT)

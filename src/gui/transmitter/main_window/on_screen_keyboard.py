@@ -155,8 +155,8 @@ class OnScreenKeyboard(QWidget):
         self._cursor_outline.setToolTip('Cursor outline contrast relative to its fill')
 
         appearance_sliders = (
-            ('Shade (OSK)',       self._panel_shade,     TFCSettingKey.OSK_SHADE_OSK,        36, self._apply_panel_style),
-            ('Shade (keys)',      self._background,     TFCSettingKey.OSK_SHADE_KEYS,       32, self._apply_key_style),
+            ('Shade (OSK)',       self._panel_shade,    TFCSettingKey.OSK_SHADE_OSK,       36, self._apply_panel_style),
+            ('Shade (keys)',      self._background,     TFCSettingKey.OSK_SHADE_KEYS,      32, self._apply_key_style),
             ('Shade (cursor)',    self._cursor_fill,    TFCSettingKey.OSK_SHADE_CURSOR,    28, self._apply_cursor_style),
             ('Contrast (keys)',   self._contrast,       TFCSettingKey.OSK_CONTRAST_KEYS,    9, self._apply_key_style),
             ('Contrast (cursor)', self._cursor_outline, TFCSettingKey.OSK_CONTRAST_CURSOR, 19, self._apply_cursor_style),
@@ -216,6 +216,7 @@ class OnScreenKeyboard(QWidget):
 
             hover_background   = rgb((hover_shade,   hover_shade,   hover_shade))
             pressed_background = rgb((pressed_shade, pressed_shade, pressed_shade))
+
             hover_foreground   = mix_color(hover_background,   contrast_target, contrast)
             pressed_foreground = mix_color(pressed_background, contrast_target, contrast)
 

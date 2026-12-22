@@ -22,10 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from src.backend.receiver.commands.profile_contact import (
-    parse_profile_contact_identity,
-    parse_profile_contact_keyset,
-)
+from src.backend.receiver.commands.profile_contact import parse_profile_contact_identity, parse_profile_contact_keyset
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, MessageKeyContact
 from src.common.entities.confirm_code import ConfirmationCode
@@ -122,16 +119,19 @@ def key_ex_psk_rx(ser_cmd      : 'SerializedCommand',
         profile_pub_key, onion_pub_key = parse_profile_contact_identity(ser_cmd.command_bytes[:-suffix_length])
     except ValidationError as exc:
         raise SoftError('Error: Received invalid contact profile scope') from exc
+
     if not contact_list.has_onion_pub_key(onion_pub_key, profile_pub_key):
         raise SoftError(f"Error: Unknown address '{onion_pub_key.short_address}'.", clear_before=True)
 
     contact     = contact_list.get_contact_by_pub_key(onion_pub_key, profile_pub_key)
     window_uid  = WindowUID.for_contact(contact)
     contact_win = window_list.get_or_create_window(window_uid)
+
     if not contact.uses_psk():
         raise SoftError(f"Error: Contact '{contact.nick.value}' does not use PSK.", window=contact_win)
     if not key_store.has_keyset(onion_pub_key, profile_pub_key):
         raise SoftError(f"Error: Receiver has no keyset for '{contact.nick.value}'.", window=contact_win)
+
     identifier = ser_cmd.command_bytes[-suffix_length:-FieldLength.CONFIRM_CODE]
     if key_store.get_psk_identifier(onion_pub_key, profile_pub_key) != identifier:
         raise SoftError('Error: PSK import request does not match the installed keyset.', window=contact_win)

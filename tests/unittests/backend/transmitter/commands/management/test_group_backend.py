@@ -35,10 +35,7 @@ from src.common.exceptions import SoftError, ValidationError
 from src.common.statics import ContactSettingValueHeader, KexStatus, RxCommand
 from src.common.types_custom import BoolLogMessages, BoolShowNotifications
 from src.database.db_settings import Settings
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
-    DatagramGroupAddMember,
-    DatagramGroupRemMember,
-)
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
 from src.datagrams.tx_rp.group_management.group_msg_flat import DatagramGroupExit, DatagramGroupInvite, DatagramGroupJoin
 from tests.factories import create_contact, nick_to_profile_pub_key
 
@@ -174,7 +171,7 @@ class TestGroupValidation(unittest.TestCase):
 
     @patch('src.backend.transmitter.commands.management.group_backend.validate_group_name')
     def test_strips_group_name_before_shared_validation(self, validate: Mock) -> None:
-        """Normalize surrounding whitespace at the GUI boundary."""
+        """Trim surrounding whitespace before validating the group name."""
         self.backend.validate_new_group_name(' Workroom ')
         validate.assert_called_once_with('Workroom', self.backend.contact_list, self.backend.group_list)
 

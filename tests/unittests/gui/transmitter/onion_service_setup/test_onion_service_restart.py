@@ -42,7 +42,7 @@ from src.gui.transmitter.shared_ui_infrastructure.action_authentication import (
 
 
 class TestOnionServiceRestart(unittest.TestCase):
-    """Verify Relay replay consent, canonical backend results and confirmation ownership."""
+    """Verify Relay replay consent, backend results, and ownership of the confirmation."""
 
     app: QCoreApplication
 
@@ -77,7 +77,7 @@ class TestOnionServiceRestart(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_initial_address_is_hidden_and_confirmation_requires_a_replay(self) -> None:
-        """Retain the canonical initial account without exposing it or a premature confirmation field."""
+        """Keep the initial account internally and hide it and the premature confirmation field."""
         self.assertEqual(self.dialog.windowTitle(), 'Relay Setup')
         self.assertEqual(self.dialog._address.text(), 'a' * 56)
         self.assertTrue(self.dialog._address.isHidden())
@@ -97,7 +97,7 @@ class TestOnionServiceRestart(unittest.TestCase):
             self.assertNotIn('__ONION_', self.dialog.styleSheet())
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                         GUI interaction / lifecycle                       │
+    # │                        Opening and Closing Dialogs                        │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_controller_reuses_only_its_active_dialog_and_ignores_late_finished_signals(self) -> None:

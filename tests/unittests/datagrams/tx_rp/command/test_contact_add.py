@@ -49,7 +49,7 @@ class TestDatagramRelayAddContact(unittest.TestCase):
                 self.assertIs(restored.ts, TIMESTAMP)
 
     def test_constructor_rejects_wrong_roles_and_metadata_types(self) -> None:
-        """Reject swapped identities and noncanonical optional field types."""
+        """Reject swapped identities and wrong types for optional fields."""
         cases = (
             (unchecked(WORK), ALICE,              None, None,         'invalid contact public key'),
             (ALICE,           unchecked(ALICE),   None, None,         'invalid OnionPublicKeyProfile'),
@@ -72,10 +72,10 @@ class TestDatagramRelayAddContact(unittest.TestCase):
                     DatagramRelayAddContact.from_txp_rep_bytes(TIMESTAMP, malformed)
 
     def test_parser_rejects_invalid_profile_contact_and_role_fields(self) -> None:
-        """Translate invalid identities and reject noncanonical role encodings."""
+        """Translate invalid identity errors and reject unexpected role bytes."""
         with self.assertRaisesRegex(ValidationError, 'invalid OnionPublicKeyProfile'):
             DatagramRelayAddContact.from_txp_rep_bytes(TIMESTAMP, bytes(32) + ALICE.serialize())
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayAddContact.from_txp_rep_bytes(TIMESTAMP, WORK.public_bytes_raw + b'a' * 56)
         with self.assertRaisesRegex(ValidationError, 'invalid hybrid-key role'):
             DatagramRelayAddContact.from_txp_rep_bytes(

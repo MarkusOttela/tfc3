@@ -62,7 +62,7 @@ MAX_INTEGER_SETTING_LENGTH : int                 = len(str(max(SettingLimitsInt.
 def _serialize_setting_value(setting_key   : TFCSettingKey,
                              setting_value : 'StrSettingValue | bytes',
                              ) -> bytes:
-    """Return one canonical Relay setting value or reject it."""
+    """Encode a Relay setting and check its required format."""
     if isinstance(setting_value, str):
         try:
             serialized_value = setting_value.encode('ascii')
@@ -76,7 +76,7 @@ def _serialize_setting_value(setting_key   : TFCSettingKey,
     if setting_key in BOOLEAN_RELAY_SETTINGS:
         validate_bytes(serialized_value, label='relay_setting_value', is_length=FieldLength.ENCODED_BOOLEAN)
         if serialized_value not in BOOLEAN_SETTING_VALUES:
-            raise ValidationError('Relay boolean setting was not encoded canonically.')
+            raise ValidationError('Relay boolean setting must be encoded as 0x00 or 0x01.')
         return serialized_value
 
     validate_bytes(serialized_value, label='relay_setting_value', min_length=1, max_length=MAX_INTEGER_SETTING_LENGTH)
@@ -84,9 +84,9 @@ def _serialize_setting_value(setting_key   : TFCSettingKey,
     try:
         setting_integer = int(serialized_value.decode('ascii'))
     except (UnicodeDecodeError, ValueError) as exc:
-        raise ValidationError('Relay integer setting was not canonical decimal ASCII.') from exc
+        raise ValidationError('Relay integer setting must use plain ASCII decimal notation.') from exc
     if str(setting_integer).encode('ascii') != serialized_value:
-        raise ValidationError('Relay integer setting was not canonical decimal ASCII.')
+        raise ValidationError('Relay integer setting must use plain ASCII decimal notation.')
 
     if (setting_key == TFCSettingKey.SERIAL_ERROR_CORRECTION
             and not SettingLimitsInt.SERIAL_ERROR_CORRECTION_MIN
@@ -139,19 +139,19 @@ class DatagramRelayChangeSetting(DatagramRelayCommand):
 
     @property
     def setting_value(self) -> bytes:
-        """Return the canonical serialized setting value."""
+        """Return the setting value as bytes."""
         return self.__setting_value
 
     @property
     def boolean_value(self) -> bool:
-        """Return the setting value represented by a canonical boolean byte."""
+        """Return the boolean setting as True or False."""
         if self.__setting_key not in BOOLEAN_RELAY_SETTINGS:
             raise ValidationError('Relay setting is not boolean-valued.')
         return self.__setting_value == b'\x01'
 
     @property
     def integer_value(self) -> int:
-        """Return the setting value represented by canonical decimal ASCII."""
+        """Return the ASCII decimal setting as an integer."""
         if self.__setting_key not in INTEGER_RELAY_SETTINGS:
             raise ValidationError('Relay setting is not integer-valued.')
         return int(self.__setting_value)
@@ -242,7 +242,7 @@ class DatagramRelayRuntimeSettings(DatagramRelayCommand):
         allow_contact_requests, require_resends, autoreplay_times = datagram_bytes
 
         if any(value not in (0, 1) for value in (allow_contact_requests, require_resends)):
-            raise ValidationError('Relay runtime snapshot contained a non-canonical boolean.')
+            raise ValidationError('Relay runtime snapshot requires boolean bytes of 0x00 or 0x01.')
 
         return cls(bool(allow_contact_requests),
                    bool(require_resends),

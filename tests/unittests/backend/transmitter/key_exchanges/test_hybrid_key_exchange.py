@@ -131,7 +131,7 @@ class TestHybridExchangeStart(unittest.TestCase):
         backend.contact_list.add_contact.assert_not_called()
 
     def test_new_exchange_adds_pending_contact_and_publishes_bound_state(self) -> None:
-        """Create canonical contact state before publishing Relay and Receiver records."""
+        """Store the contact before publishing Relay and Receiver records."""
         backend = Backend()
         contact = backend.contact_list.get_contact_by_pub_key.return_value
         contact.cached_x448_private_key = None
@@ -164,7 +164,7 @@ class TestHybridExchangeStart(unittest.TestCase):
         backend.pending_keys.add_local_hybrid_key_state.assert_called_once()
 
     def test_resume_prefers_in_memory_then_persisted_private_state(self) -> None:
-        """Reuse retry-safe private material and preserve replacement semantics."""
+        """Reuse the in-memory exchange state and keep its existing exchange kind."""
         active_store = hybrid_store()
         active       = pending_exchange(store=active_store)
         backend      = Backend(active)
@@ -222,7 +222,7 @@ class TestHybridExchangeStart(unittest.TestCase):
 class TestPartialInputAndRelayOutput(unittest.TestCase):
     """Test bounded manual input and role-sensitive Relay datagrams."""
 
-    def test_partial_address_is_normalized_and_profile_bound(self) -> None:
+    def test_partial_address_is_trimmed_lowercase_and_profile_bound(self) -> None:
         """Send only the lower-case bounded address prefix."""
         backend = Backend(pending_exchange(store=hybrid_store()))
         text    = ' A B C ' * 20
@@ -234,7 +234,7 @@ class TestPartialInputAndRelayOutput(unittest.TestCase):
         self.assertEqual(datagram.profile_pub_key, backend.onion_service.profiles.active_profile_pub_key)
 
     def test_partial_key_is_bounded_persisted_and_optionally_transient(self) -> None:
-        """Persist canonical input while always publishing the same bounded bytes."""
+        """Save the input and always publish the same bounded bytes."""
         pending = pending_exchange(store=hybrid_store())
         backend = Backend(pending)
         with patch.object(HybridKeyExchangeBackend, '_store_pending_hybrid_state') as store:

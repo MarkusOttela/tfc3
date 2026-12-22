@@ -23,10 +23,7 @@ from datetime import datetime
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength
 from src.common.utils.encoding import ts_to_bytes
@@ -102,7 +99,7 @@ class DatagramWhoisGroupMember(Datagram):
         try:
             contact_pub_key = OnionPublicKeyContact.from_onion_address_bytes(address_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Group-member whois datagram had an invalid Onion address.') from exc
+            raise ValidationError('Group-member whois datagram had an invalid Onion Address.') from exc
 
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(profile_id_bytes))
         return cls(contact_pub_key, timestamp, profile_pub_key)

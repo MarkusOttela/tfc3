@@ -229,7 +229,7 @@ class TestContact(unittest.TestCase):
         self.assertEqual(item.serialize_profiled(), destination.serialize() + original + bytes(32)
                          + 2 * ConfirmationCodeMigration.ABSENT + bytes(32))
 
-    def test_migration_clear_and_invalid_requests_preserve_canonical_pending_state(self) -> None:
+    def test_migration_clear_and_invalid_requests_preserve_stored_pending_state(self) -> None:
         """Reject invalid destinations and codes before changing either pending field."""
         item        = contact()
         destination = OnionPublicKeyProfile.from_private_key(OnionServicePrivateKey(b'\x33' * 32))

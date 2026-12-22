@@ -24,7 +24,7 @@ from tests.factories import create_contact
 
 
 class TestGroupDetailDialog(unittest.TestCase):
-    """Keep edits, action requests and canonical results bound to the original group ID."""
+    """Keep edits, action requests, and saved results bound to the original group ID."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -182,13 +182,13 @@ class TestGroupDetailDialog(unittest.TestCase):
         self.assertEqual(existing.protected_setting_changes(), ())
 
     def test_apply_changes_passes_original_group_id_and_exact_draft_values(self) -> None:
-        """Saving must operate on the bound ID and preserve the backend's canonical group result."""
+        """Save using the bound ID and keep the group returned by the backend."""
         self.dialog._name.setText('  Edited  ')
         self.toggle(self.bob.address)
         self.toggle(self.alice.address)
         self.dialog._log_messages.click()
         self.dialog._notifications.click()
-        updated = GroupDisplay('Canonical name', self.group.group_id, (self.bob.address,), False, True)
+        updated = GroupDisplay('Saved name', self.group.group_id, (self.bob.address,), False, True)
         self.backend.change_group_details.return_value = updated
         accepted = QSignalSpy(self.dialog.accepted)
         self.assertTrue(self.dialog.apply_changes())

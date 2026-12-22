@@ -26,10 +26,7 @@ import time
 
 from typing import Optional as O, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.exceptions import ignored
 from src.common.statics import RemoteInputLiterals
 from src.common.types_custom import BoolUnitTesting, IntStdInFD

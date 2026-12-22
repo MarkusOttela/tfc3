@@ -326,7 +326,7 @@ class TestProcessClient(unittest.TestCase):
                        migration_only : bool,
                        delete_tokens  : dict[str, bytes],
                        ) -> None:
-            """Authenticate twice to verify that the callback is idempotent."""
+            """Call the authentication callback twice to check that it reports online once."""
             self.assertEqual(delete_tokens, {})
             assert not migration_only
             callback = cast(Callable[[], None], args[-1])

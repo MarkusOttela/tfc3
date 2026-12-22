@@ -78,7 +78,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Build canonical Alice, Bob and group snapshots with independently controlled policies."""
+        """Build Alice, Bob, and group snapshots with independent policies."""
         self.alice = contact_display_from_contact(create_contact(kex_status=KexStatus.PUB_KEY_UNVERIFIED_TOFU))
         self.bob = contact_display_from_contact(create_contact('Bob', kex_status=KexStatus.PUB_KEY_UNVERIFIED_TOFU))
         self.contacts = {self.alice.address: self.alice, self.bob.address: self.bob}
@@ -182,7 +182,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         return [self.contacts[key] for key in keys]
 
     def rename_contact(self, address: str, nick: str) -> ContactDisplay:
-        """Return the exact canonical contact published by a successful rename."""
+        """Return the updated contact published by a successful rename."""
         self.contacts[address] = replace(self.contacts[address], nick=nick)
         return self.contacts[address]
 
@@ -202,7 +202,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         return 'Group removed'
 
     def public_key(self) -> MLKEM1024X448PublicKeyDisplay:
-        """Build real hybrid key material bound to Alice and the canonical local account."""
+        """Build hybrid keys for Alice and the local account."""
         user = self.backend.onion_service.onion_addr_user
         key = (bytes(range(256)) * 7)[:CryptoVarLength.HYBRID_PUBLIC_KEY]
         encoded = encode_bound_public_key(key, bytes(PublicKeyEncoding.BASE32), self.alice.address, user)
@@ -263,7 +263,7 @@ class TestMessageComposerCommands(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_recipient_resolution_detects_ambiguous_names_prefixes_and_missing_visible_rows(self) -> None:
-        """Only a unique canonical name/account/group or exact five-character contact prefix selects a recipient."""
+        """Select a recipient only for a unique name, account, group, or exact five-character contact prefix."""
         for selector in ('Alice', self.alice.address, self.alice.address[:5]):
             self.assertEqual(self.window._resolve_msg_recipient(selector), self.alice.address)
         for selector in ('Friends', self.group.group_id):
@@ -807,7 +807,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         self.command('/export')
         self.assertEqual(self.window.status_text, 'Transmitter backend is not ready')
 
-    def test_destructive_contact_and_log_commands_capture_canonical_identity_before_authorization(self) -> None:
+    def test_destructive_contact_and_log_commands_capture_target_before_authorization(self) -> None:
         """A mutable nickname cannot redirect a confirmed log deletion to another contact."""
         self.command('/rmlogs Bob')
         self.assertEqual(self.window.selected_address, self.bob.address)
@@ -972,7 +972,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         self.window._remove_contact_for_address(self.bob.address, on_done=done)
 
     def test_replacement_key_exchange_authenticates_before_native_method_choice_and_binds_accepted_address(self) -> None:
-        """Choosing PSK creates a setup workflow without prematurely replacing canonical contact state."""
+        """Start PSK setup while keeping the saved contact state until setup completes."""
         self.settings.auth_start_key_exchange = True
         editor = self.editor()
         editor.start_key_exchange_button.click()
@@ -1114,7 +1114,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         self.command('/reset')
 
     def test_history_selector_resolution_and_direct_editor_save_retain_exact_contact_settings(self) -> None:
-        """History clearing maps canonical selectors, and editor commits pass independent exact settings."""
+        """Clear history using resolved selectors and submit separate settings from the editor."""
         for selector in ('Alice', self.alice.address, self.alice.address[:5]):
             self.assertEqual(self.window._message_history_address_for_selector(selector), self.alice.address)
         group_selector = self.window.group_selector(self.group.group_id)
@@ -1329,7 +1329,7 @@ class TestMessageComposerCommands(unittest.TestCase):
         self.backend.remove_message_log.assert_not_called()
         self.backend.remove_contact.assert_not_called()
 
-    def test_noop_policies_and_group_log_deletion_keep_scope_and_canonical_identity(self) -> None:
+    def test_noop_policies_and_group_log_deletion_keep_profile_and_recipient_scope(self) -> None:
         """Already-applied settings skip authorization, and group log deletion captures its immutable ID."""
         for command, policy, field in (('logging', 'auth_contact_message_logging', 'log_messages'),
                                        ('store', 'auth_contact_file_reception', 'file_reception'),
@@ -1441,8 +1441,8 @@ class TestMessageComposerCommands(unittest.TestCase):
                 self.backend.access_message_log.assert_not_called()
                 self.backend.queue_receiver_master_password_change.assert_not_called()
 
-    def test_canonical_group_selector_requires_an_existing_group(self) -> None:
-        """Resolve canonical group identities and reject deleted group targets."""
+    def test_group_id_selector_requires_an_existing_group(self) -> None:
+        """Resolve group IDs and reject deleted groups."""
         selector = self.window.group_selector(self.group.group_id)
         self.assertEqual(self.window._resolve_msg_recipient(selector), selector)
         self.window._groups_by_id.pop(self.group.group_id)

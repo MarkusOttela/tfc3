@@ -88,7 +88,7 @@ def cancel_notice_request(journey: 'PreparedUsersJourney') -> None:
 
 # noinspection PyProtectedMember
 def notice_histories(journey: 'PreparedUsersJourney') -> tuple[list[MessageDisplay], list[MessageHistoryDisplay], list[MessageDisplay]]:
-    """Read the selected chat's live Receiver rows and both canonical saved histories."""
+    """Read live Receiver rows and the saved history on both endpoints."""
     tx = journey.window.transmitter._conversation_page
     rx = journey.window.receiver._conversation_page
     uid = journey.contact_uid()

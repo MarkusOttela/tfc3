@@ -50,7 +50,6 @@ from src.gui.common.widgets.resend_countdown import ResendCountdown
 
 class CompleteMigrationPopover(PopoverBase):
     """Confirm one stage of a contact migration using the named program's code."""
-
     confirmation_accepted = Signal()
 
     ARROW_HEIGHT      = 12

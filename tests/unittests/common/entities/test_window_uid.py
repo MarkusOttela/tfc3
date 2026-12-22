@@ -73,7 +73,7 @@ class TestWindowUID(unittest.TestCase):
             setattr(window_uid, 'raw_bytes', b'other')
 
     def test_equality_inequality_and_hash_use_raw_identifier_bytes(self) -> None:
-        """Keep equality and hash collection semantics aligned with raw UID bytes."""
+        """Use the raw UID bytes for equality, hashing, and collection membership."""
         window_uid       = WindowUID(b'uid')
         equal_window_uid = WindowUID(b'uid')
         other_window_uid = WindowUID(b'other')

@@ -259,16 +259,16 @@ class ProfileDirectory:
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def apply_observed_status(self,
-                              profile_pub_key: OnionPublicKeyProfile,
-                              online         : bool,
-                              generation     : int
+                              profile_pub_key : OnionPublicKeyProfile,
+                              online          : bool,
+                              generation      : int
                               ) -> bool:
         """Store a current or newer online status reported by Relay."""
-        if (not isinstance(profile_pub_key, OnionPublicKeyProfile)
-                or not isinstance(online,     bool)
-                or not isinstance(generation, int)
-                or     isinstance(generation, bool)
-                or generation < 0):
+        if (     not isinstance(profile_pub_key, OnionPublicKeyProfile)
+              or not isinstance(online,     bool)
+              or not isinstance(generation, int)
+              or     isinstance(generation, bool)
+              or generation < 0):
             return False
 
         previous = self.__observed_online.get(profile_pub_key)

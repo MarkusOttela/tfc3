@@ -73,7 +73,7 @@ INCORRECT_ACCOUNT_MARK = '&#816;'
 # │                    Backend connection: address feedback                   │
 # └───────────────────────────────────────────────────────────────────────────┘
 
-def normalize_tfc_address(address: str) -> str:
+def filter_tfc_address(address: str) -> str:
     """Return lowercase Base32 TFC-address characters from editable GUI text."""
     allowed_chars = set(OnionAddress.CHARSET)
     return ''.join(char.lower() for char in address if char.lower() in allowed_chars)
@@ -81,9 +81,9 @@ def normalize_tfc_address(address: str) -> str:
 
 def address_chunks(address: str) -> list[str]:
     """Return the eight fixed-width chunks used to display a TFC address."""
-    normalized_address = normalize_tfc_address(address)
+    filtered_address = filter_tfc_address(address)
 
-    chunks = [normalized_address[index:index + ACCOUNT_CHUNK_SIZE]
+    chunks = [filtered_address[index:index + ACCOUNT_CHUNK_SIZE]
               for index in range(0, FieldLength.ONION_ADDRESS, ACCOUNT_CHUNK_SIZE)]
 
     return chunks + [''] * (ACCOUNT_CHUNK_COUNT - len(chunks))
@@ -91,7 +91,7 @@ def address_chunks(address: str) -> list[str]:
 
 def partial_address_chunks(partial_address: str) -> list[str]:
     """Return fixed-width chunks from partial Transmitter address input."""
-    partial = normalize_tfc_address(partial_address)[:FieldLength.ONION_ADDRESS]
+    partial = filter_tfc_address(partial_address)[:FieldLength.ONION_ADDRESS]
     chunks  = [partial[index:index + ACCOUNT_CHUNK_SIZE]
                for index in range(0, FieldLength.ONION_ADDRESS, ACCOUNT_CHUNK_SIZE)]
     return chunks + [''] * (ACCOUNT_CHUNK_COUNT - len(chunks))
@@ -109,12 +109,9 @@ def set_address_chunk_feedback(label         : QLabel,
 
     fragments: list[str] = []
     for index, char in enumerate(chunk):
-        if index >= len(partial_chunk):
-            fragments.append(_address_feedback_fragment(char, TEXT_NORMAL))
-        elif partial_chunk[index] == char:
-            fragments.append(_address_feedback_fragment(char, STATUS_ONLINE))
-        else:
-            fragments.append(_address_feedback_fragment(char, TEXT_ERROR, incorrect=True))
+        if index >= len(partial_chunk):    fragments.append(_address_feedback_fragment(char, TEXT_NORMAL))
+        elif partial_chunk[index] == char: fragments.append(_address_feedback_fragment(char, STATUS_ONLINE))
+        else:                              fragments.append(_address_feedback_fragment(char, TEXT_ERROR, incorrect=True))
     label.setText(''.join(fragments))
 
 
@@ -127,7 +124,7 @@ def _address_feedback_fragment(char: str, color: str, *, incorrect: bool = False
 
 def contact_request_key(address: str, profile_address: str = '') -> tuple[str, str]:
     """Return the Relay GUI identity for one profile-scoped request."""
-    return str(profile_address), normalize_tfc_address(address)
+    return str(profile_address), filter_tfc_address(address)
 
 
 def shift_is_held() -> bool:
@@ -538,7 +535,6 @@ class ContactRequestCard(Panel):
 
 class ManualContactRequestCard(Panel):
     """Inline card for adding a contact-request address manually."""
-
     address_ready    = Signal(str)
     delete_requested = Signal()
 
@@ -549,7 +545,7 @@ class ManualContactRequestCard(Panel):
         """Create the manual TFC-account input card."""
         super().__init__()
         self._address        : str = ''
-        self._own_address    : str = normalize_tfc_address(own_address)
+        self._own_address    : str = filter_tfc_address(own_address)
         self.profile_address : str = profile_address
 
         self._delete_button : IconButton
@@ -633,7 +629,7 @@ class ManualContactRequestCard(Panel):
     @property
     def is_empty(self) -> bool:
         """Return True while no address characters have been entered."""
-        return not normalize_tfc_address(self._address_input.text())
+        return not filter_tfc_address(self._address_input.text())
 
     def focus_address_input(self) -> None:
         """Give keyboard focus to the manual TFC-account field."""
@@ -645,24 +641,24 @@ class ManualContactRequestCard(Panel):
 
     def _validate(self, text: str) -> None:
         """Accept automatically once the entered address is valid."""
-        normalized_address = normalize_tfc_address(text)
+        filtered_address = filter_tfc_address(text)
 
-        if len(normalized_address) < FieldLength.ONION_ADDRESS:
-            self._set_status(f'{len(normalized_address)}/{FieldLength.ONION_ADDRESS}')
+        if len(filtered_address) < FieldLength.ONION_ADDRESS:
+            self._set_status(f'{len(filtered_address)}/{FieldLength.ONION_ADDRESS}')
             return
 
         try:
-            validate_onion_addr(normalized_address)
+            validate_onion_addr(filtered_address)
         except (CheckInputError, ValidationError) as error:
             self._set_status(str(error), error=True)
             return
 
-        if normalized_address == self._own_address:
+        if filtered_address == self._own_address:
             self._set_status('Can not add own TFC address.', error=True)
             return
 
-        self._address = normalized_address
-        self.address_ready.emit(normalized_address)
+        self._address = filtered_address
+        self.address_ready.emit(filtered_address)
 
     def _set_status(self, message: str, *, error: bool = False) -> None:
         """Set manual address validation status."""
@@ -690,9 +686,9 @@ class ContactRequestDeletePopover(PopoverBase):
                  ) -> None:
         """Create the delete confirmation popover."""
         super().__init__(parent,
-                         title=title,
-                         object_name='contactRequestDeletePopover',
-                         arrow_tip_x=0)
+                         title       = title,
+                         object_name = 'contactRequestDeletePopover',
+                         arrow_tip_x = 0)
 
         # Keep the confirmation surface visually distinct from the card beneath it.
         self.setMinimumWidth(330)

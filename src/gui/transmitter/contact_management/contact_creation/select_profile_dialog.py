@@ -42,14 +42,12 @@ from src.gui.transmitter.common import configure_round_help_button
 @dataclass(frozen=True, slots=True)
 class ContactProfileChoice:
     """Identity selected for a new contact, independent of sidebar state."""
-
     existing_profile_id : O[str] = None
     new_profile_name    : O[str] = None
 
 
 class ProfileChoiceInfoPopover(PopoverBase):
     """Brief, arrow-anchored explanation of a dedicated or shared profile."""
-
     POPOVER_WIDTH   = 600
     DRAW_ARROW_JOIN = True
 
@@ -92,7 +90,6 @@ class ProfileChoiceInfoPopover(PopoverBase):
 
 class SelectProfileDialog(QDialog):
     """Offer a new dedicated profile by default when choosing a contact's identity."""
-
     ok_enabled_changed = Signal(bool)
 
     def __init__(self,
@@ -221,18 +218,19 @@ class SelectProfileDialog(QDialog):
         existing  = self.existing_radio.isChecked()
         new       = self.new_radio.isChecked()
         collision = self._colliding_name() if new else None
+
         self.profile_combo.setEnabled(existing)
         self.name_input.setEnabled(new)
         self.existing_radio.setStyleSheet(self._radio_style(muted=new))
-        self.new_radio.setStyleSheet(self._radio_style(muted=existing))
-        self.profile_combo.setStyleSheet('' if existing else f'color: {TEXT_MUTED};')
-        self.name_input.setStyleSheet('' if new else f'color: {TEXT_MUTED};')
+        self.new_radio     .setStyleSheet(self._radio_style(muted=existing))
+        self.profile_combo .setStyleSheet('' if existing else f'color: {TEXT_MUTED};')
+        self.name_input    .setStyleSheet('' if new else f'color: {TEXT_MUTED};')
         self.name_warning.setText(f'Profile "{collision}" already exists.' if collision is not None else '')
         self.name_warning.setVisible(collision is not None)
         self.ok_enabled_changed.emit(self.can_submit)
 
     def _colliding_name(self) -> O[str]:
-        """Return the normalized typed name when it matches an existing profile."""
+        """Return the trimmed name when it matches an existing profile."""
         try:
             name = Profile.validate_name(self.name_input.text())
         except ValidationError:

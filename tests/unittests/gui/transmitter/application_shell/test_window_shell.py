@@ -245,7 +245,7 @@ class TestTransmitterWindowShell(unittest.TestCase):
         self.backend.queue_receiver_lock_screen.assert_not_called()
 
     def test_local_key_completion_and_cancellation_refresh_the_actual_conversation(self) -> None:
-        """Both completion routes restore canonical contacts and synchronize authenticated display state."""
+        """Check that both completion routes restore saved contacts and refresh the authenticated display state."""
         self.attach()
         self.window._stack.setCurrentWidget(self.window._local_key_page)
         self.window._local_key_page.completed.emit()

@@ -74,6 +74,7 @@ from src.database.db_settings_relay import RelaySettings
 from src.datagrams.tx_rp.command.close_migration_request import DatagramCloseMigrationRequest
 from src.datagrams.tx_rp.command.close_migration_response import DatagramCloseMigrationResponse
 from src.gui.common.accent_settings import load_cached_accent_color, save_cached_accent_color
+from src.gui.common.packet_tracking.table import PacketTrackingTable
 from src.gui.common.widgets.anchoring import AnchoredPopoverHandle
 from src.gui.common.widgets.buttons import ActionButton
 from src.gui.common.widgets.dialogs import AboutPopover
@@ -389,7 +390,7 @@ class TestRelayWindowShell(unittest.TestCase):
                          [call(self.sender, self.owner), call(self.remote, self.owner)])
 
     def test_removing_an_unknown_contact_preserves_pending_requests_and_selection(self) -> None:
-        """Absent contacts and unrelated lifecycle headers cannot discard an ordinary received request."""
+        """Keep incoming contact requests when the contact is absent or the header is unrelated."""
         self.attach()
         self.window._clear_contact_request_selection()
         self.window._append_contact_requests([self.request()])
@@ -512,7 +513,7 @@ class TestRelayWindowShell(unittest.TestCase):
                 window._backend = self.backend
                 window._sync_profile_tabs()
                 window._append_public_keys([key], activate=True)
-                page = cast(QWidget, window._public_key_tabs.currentWidget())
+                page = window._public_key_tabs.currentWidget()
                 copy_buttons = [button for button in page.findChildren(ActionButton) if button.text() == 'Copy']
                 self.assertEqual(len(copy_buttons), int(show_copy))
                 if copy_buttons:
@@ -626,13 +627,16 @@ class TestRelayWindowShell(unittest.TestCase):
     # │                            Backend connection                             │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_runtime_activation_packet_tracking_and_close_own_timer_lifecycle(self) -> None:
+    def test_runtime_starts_and_stops_timers_for_packet_tracking_and_close(self) -> None:
         """Started backends enable history and warnings; acknowledgment clears only existing blockers."""
         self.window.activate_backend(self.backend)
         self.assertEqual(self.history.call_args_list,
                          [call(ProgramID.RP, PacketDirection.RELAY_FROM_SOURCE, buffer_key=None),
                           call(ProgramID.RP, PacketDirection.RELAY_TO_DESTINATION, buffer_key=None)])
         self.assertTrue(self.window._poll_timer.isActive())
+        tables = self.window._packet_tracking_page.findChildren(PacketTrackingTable)
+        self.assertEqual([table.model().rowCount() for table in tables], [0, 0])
+        self.assertFalse(self.window._packet_warning_active)
         packet = PacketTrackingEvent(PacketDirection.RELAY_FROM_SOURCE, PacketStatus.MISSED, self.timestamp, 42)
         self.backend.drain_packet_tracking_events.return_value = [packet]
         self.window.refresh_packet_tracking(self.backend)
@@ -650,7 +654,7 @@ class TestRelayWindowShell(unittest.TestCase):
         self.window._close_packet_tracking_page()
         self.assertEqual(self.window._central_stack.currentIndex(), 0)
         self.window._backend = None
-        self.window._sync_relay_packet_tracking_require_resends()
+        self.window._refresh_packet_warning()
         self.window.close()
         self.assertFalse(self.window._poll_timer.isActive())
         self.assertFalse(self.window._packet_warning_blink_timer.isActive())
@@ -1147,7 +1151,7 @@ class TestRelayWindowShell(unittest.TestCase):
                 app.aboutToQuit.disconnect.assert_called_once_with(app.aboutToQuit.connect.call_args.args[0])
 
     def test_program_event_loop_failure_disconnects_quit_callback_without_shredding(self) -> None:
-        """Release the shutdown callback and propagate event-loop failure without wiping."""
+        """Release the shutdown callback, preserve local data, and raise the event-loop error."""
         app = Mock()
         app.exec.side_effect = RuntimeError('Event loop failed')
         window = Mock(wipe_requested=True)

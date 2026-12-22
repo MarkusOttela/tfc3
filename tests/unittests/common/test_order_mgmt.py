@@ -127,7 +127,7 @@ class TestConversationOrder(unittest.TestCase):
         self.assertEqual(self.order.ordered_window_uids(self.owner), self.uids)
         self.assertEqual(self.foreign.order_no_pinned, 1)
 
-    def test_pinning_appends_compacts_and_is_idempotent(self) -> None:
+    def test_pinning_appends_and_compacts_with_stable_positions_on_repeat(self) -> None:
         """Append new pins once, compact on removal, and clear the section after the last unpin."""
         operations = [(self.uids[0], True,  [self.uids[0]],               (1, 0)),
                       (self.uids[1], True,  [self.uids[0], self.uids[1]], (1, 2)),

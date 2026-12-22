@@ -31,6 +31,6 @@ if TYPE_CHECKING:
 def clear_packet_tracking_history(settings: 'Settings', queues: 'RxQueue') -> None:
     """Clear Receiver packet history and caches before notifying workers and the GUI."""
     clear_packet_cache(settings.program_id)
-    queues.replay_cache_clear.put(True)
-    queues.receiver_cache_clear.put(True)
+    queues.replay_cache_clear           .put(True)
+    queues.receiver_cache_clear         .put(True)
     queues.packet_tracking_history_clear.put(True)

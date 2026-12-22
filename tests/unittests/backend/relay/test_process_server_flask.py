@@ -272,7 +272,7 @@ class TestFlaskServer(unittest.TestCase):
         self.assertTrue(self.queues.from_srv_to_onion_contact_activity.empty())
 
     def test_rejects_invalid_local_profile_address_before_server_creation(self) -> None:
-        """Validate a configured local Onion address at the construction boundary."""
+        """Validate a configured local Onion Address at the construction boundary."""
         with self.assertRaisesRegex(ValidationError, 'Invalid address length'):
             process_flask_server(self.queues, self.public_key, self.port,
                                  BoolUnitTesting(True), 'invalid', self.buffer_key)

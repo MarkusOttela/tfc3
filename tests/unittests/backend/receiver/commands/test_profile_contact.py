@@ -40,10 +40,7 @@ from src.backend.transmitter.commands.profile_contact import (
     serialize_profile_contact_keyset,
     serialize_profile_contact_rename,
 )
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MessageKeyContact, MessageKeyUser
 from src.common.entities.confirm_code import ConfirmationCode, ConfirmationCodeMigration
 from src.common.entities.nick import Nick
@@ -110,7 +107,7 @@ class TestProfileContactNicknames(unittest.TestCase):
         payload = serialize_profile_contact_rename(PROFILE, CONTACT, Nick('Alice Cooper'))
         self.assertEqual(parse_profile_contact_rename(payload), (PROFILE, CONTACT, Nick('Alice Cooper')))
 
-    def test_rename_rejects_missing_invalid_utf8_and_semantic_nicks(self) -> None:
+    def test_rename_rejects_missing_or_invalid_nickname(self) -> None:
         """Reject malformed text without losing the profile-bound error boundary."""
         identity = serialize_profile_contact_identity(PROFILE, CONTACT)
         cases = [identity, identity + b'\xff', identity + b'\n',
@@ -119,14 +116,14 @@ class TestProfileContactNicknames(unittest.TestCase):
             with self.subTest(length=len(payload)), self.assertRaises(ValidationError):
                 parse_profile_contact_rename(payload)
 
-    def test_pending_parser_returns_typed_value_with_canonical_padding(self) -> None:
+    def test_pending_parser_returns_typed_value_with_valid_padding(self) -> None:
         """Decode the exact fixed-width Nick representation."""
         payload = serialize_pending_profile_contact(PROFILE, CONTACT, Nick('Alice'))
         parsed = parse_pending_profile_contact(payload)
         self.assertEqual(parsed, ParsedPendingProfileContact(PROFILE, CONTACT, Nick('Alice')))
 
     def test_padded_nick_rejects_length_unicode_empty_and_invalid_padding(self) -> None:
-        """Reject every malformed fixed-width nickname invariant."""
+        """Reject wrong field lengths, invalid UTF-32, empty data, and bad padding."""
         with self.assertRaises(ValidationError):
             _parse_padded_nick(b'short')
         with self.assertRaisesRegex(ValidationError, 'invalid UTF-32'):
@@ -134,21 +131,21 @@ class TestProfileContactNicknames(unittest.TestCase):
 
         decoded = DecodedBytes(b'X' * FieldLength.PADDED_UTF32_STR)
         for text, message in [('', 'data was empty'),
-                              ('Alice\x00', 'non-canonical padding'),
-                              ('Alice' + chr(20), 'non-canonical padding'),
-                              ('Alice\x02x', 'non-canonical padding')]:
+                              ('Alice\x00', 'invalid padding'),
+                              ('Alice' + chr(20), 'invalid padding'),
+                              ('Alice\x02x', 'invalid padding')]:
             with self.subTest(text=repr(text)), self.assertRaisesRegex(ValidationError, message):
                 decoded.decoded = text
                 _parse_padded_nick(decoded)
 
-    def test_padded_nick_rejects_noncanonical_bytes_after_valid_decode(self) -> None:
+    def test_padded_nick_rejects_alternate_bytes_after_valid_decode(self) -> None:
         """Require the decoded nickname to reproduce the authenticated bytes exactly."""
         malformed = DecodedBytes(b'X' * FieldLength.PADDED_UTF32_STR)
         malformed.decoded = Nick('Alice').nick_bytes.decode('utf-32')
-        with self.assertRaisesRegex(ValidationError, 'non-canonical encoding'):
+        with self.assertRaisesRegex(ValidationError, 'did not match the wire UTF-32 format'):
             _parse_padded_nick(malformed)
 
-    def test_semantic_nick_validation_accepts_printable_and_rejects_invalid_values(self) -> None:
+    def test_nick_validation_requires_nonempty_printable_text_within_size_limit(self) -> None:
         """Enforce nonempty printable text below the padded field capacity."""
         self.assertEqual(_validated_nick('Alice'), Nick('Alice'))
         for value in ('', 'A' * CryptoVarLength.PADDING, 'Alice\n'):
@@ -260,7 +257,7 @@ class TestContactAddressChange(unittest.TestCase):
                 parse_contact_address_change(payload)
 
     def test_invalid_new_address_is_translated_to_address_change_error(self) -> None:
-        """Reject malformed ASCII, non-ASCII, and noncanonical new addresses with chained errors."""
+        """Reject malformed ASCII, non-ASCII, and unexpected new address formats with chained errors."""
         for address in (b'!' * FieldLength.ONION_ADDRESS,
                         b'\xff' * FieldLength.ONION_ADDRESS,
                         self.new_address.serialize().upper()):
@@ -315,7 +312,7 @@ class TestContactMigration(unittest.TestCase):
                 with self.subTest(field=index, address=address):
                     start = index * address_length
                     payload = self.payload[:start] + address + self.payload[start + address_length:]
-                    with self.assertRaisesRegex(ValidationError, 'invalid Onion address') as raised:
+                    with self.assertRaisesRegex(ValidationError, 'invalid Onion Address') as raised:
                         parse_contact_migration(payload)
                     self.assertIsNotNone(raised.exception.__cause__)
 

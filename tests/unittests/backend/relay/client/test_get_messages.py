@@ -42,20 +42,14 @@ from src.backend.relay.client.get_messages import (
     process_received_packet,
 )
 from src.backend.relay.delivery_receipt import DELIVERY_TIMEOUT, FIRST_DELETE_TOKEN, verify_delivery_response
-from src.backend.relay.entities import (
-    RelayMigrationRequest,
-    RelayMigrationResponse,
-)
+from src.backend.relay.entities import RelayMigrationRequest, RelayMigrationResponse
 from src.backend.relay.gui_events import PUBLIC_KEY_ROTATION_INSTRUCTION
 from src.common.crypto.algorithms.blake2b import blake2b
 from src.common.exceptions import LowOrderX448PublicKeyError, SoftError, ValidationError
 from src.common.queues import RelayQueue
 from src.common.statics import DatagramHeader, DomainSeparator, MLKEMKeyMaterialType, PublicKeyEncoding
 from src.common.types_custom import BytesServerB85Payload, StrURLToken
-from src.datagrams.tx_rx.message import (
-    DatagramIncomingMessage,
-    DatagramIncomingNoiseMessage,
-)
+from src.datagrams.tx_rx.message import DatagramIncomingMessage, DatagramIncomingNoiseMessage
 from tests.factories import nick_to_contact_pub_key, nick_to_profile_pub_key
 
 

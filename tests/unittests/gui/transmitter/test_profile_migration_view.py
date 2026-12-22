@@ -73,7 +73,7 @@ class TestProfileMigrationView(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_initial_form_renders_contacts_without_selecting_or_submitting(self) -> None:
-        """Expose names and short addresses while retaining full canonical identities."""
+        """Expose names and short addresses while retaining the full account addresses."""
         selected = QSignalSpy(self.view.contacts_selected)
         self.assertIs(self.view.existing_profile, self.source)
         self.assertEqual(self.view._title.text(), 'Select Contacts to Migrate')

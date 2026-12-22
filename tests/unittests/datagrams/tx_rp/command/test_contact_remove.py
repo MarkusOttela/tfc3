@@ -70,5 +70,5 @@ class TestDatagramRelayRemoveContact(unittest.TestCase):
         """Expose stable command-specific errors for malformed wire identities."""
         with self.assertRaisesRegex(ValidationError, 'invalid OnionPublicKeyProfile'):
             DatagramRelayRemoveContact.from_txp_rep_bytes(TIMESTAMP, bytes(32) + ALICE.serialize())
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
             DatagramRelayRemoveContact.from_txp_rep_bytes(TIMESTAMP, WORK.public_bytes_raw + b'a' * 56)

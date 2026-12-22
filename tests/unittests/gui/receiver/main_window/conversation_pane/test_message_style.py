@@ -1,4 +1,4 @@
-"""Test Receiver contrast, accent propagation and preservation of rendered conversation state.
+"""Test Receiver contrast, accent updates, and preservation of rendered conversation state.
 
 Copyright (C) 2013-2027  Markus Ottela
 Licensed under the GNU GPL v3 or later.
@@ -109,7 +109,7 @@ class TestReceiverMessageStyle(unittest.TestCase):
         self.assertEqual(self.render.call_count, 2)
         self.render.assert_called_with(preserve_scroll=True)
 
-    def test_changed_accent_propagates_one_palette_to_all_surfaces_and_open_about_popover(self) -> None:
+    def test_accent_change_applies_one_palette_to_all_surfaces_and_open_about_popover(self) -> None:
         """A changed accent restyles selection and inline bubbles even when contrast stays unchanged."""
         self.window._backend = self.backend
         self.window.apply_message_text_contrast()

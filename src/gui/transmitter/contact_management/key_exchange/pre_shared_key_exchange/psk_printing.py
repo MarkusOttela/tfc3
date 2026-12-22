@@ -237,7 +237,7 @@ def _truncated_tfc_address(address: str) -> str:
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
-# │                       Temporary-file lifecycle                            │
+# │                          Temporary File Handling                          │
 # └───────────────────────────────────────────────────────────────────────────┘
 
 def _temporary_pdf_dir() -> str:

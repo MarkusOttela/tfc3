@@ -100,7 +100,7 @@ class TestFingerprintExportCard(unittest.TestCase):
     # │                  GUI interaction / state transitions                      │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_print_and_delete_emit_once_without_cross_wiring(self) -> None:
+    def test_print_and_delete_each_emit_their_own_signal_once(self) -> None:
         """Construction and updates cannot print or delete an export implicitly."""
         printed, deleted = QSignalSpy(self.card.print_requested), QSignalSpy(self.card.delete_requested)
         self.card.set_export(self.export)

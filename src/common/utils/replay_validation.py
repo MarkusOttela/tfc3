@@ -22,15 +22,7 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from collections.abc import Callable
 from datetime import datetime
 
-from src.common.statics import (
-    CompoundFieldLength,
-    DatagramHeader,
-    FieldLength,
-    ProgramID,
-    QubesLimits,
-    RelayCommand,
-    RelayLimits,
-)
+from src.common.statics import CompoundFieldLength, DatagramHeader, FieldLength, ProgramID, QubesLimits, RelayCommand, RelayLimits
 from src.common.utils.strings import separate_headers
 from src.datagrams.rp_rx.classify_file import DatagramClassifyCommit, DatagramClassifyFileCancel, DatagramClassifyFileFragment
 from src.datagrams.rp_rx.file_multicast_fragment import DatagramFileMulticastFragment
@@ -57,7 +49,7 @@ from src.datagrams.tx_rp.command.delete_public_key import DatagramRelayDeletePub
 from src.datagrams.tx_rp.command.export_fingerprints import DatagramRelayExportFingerprints
 from src.datagrams.tx_rp.command.group_structure import DatagramRelayGroupStructure
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-from src.datagrams.tx_rp.command.profile_lifecycle import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
+from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
 from src.datagrams.tx_rp.command.setup_complete import DatagramRelaySetupComplete, DatagramRelaySetupConfirmation
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
 from src.datagrams.tx_rp.contact_card import DatagramRelayContactCard

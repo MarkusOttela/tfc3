@@ -110,7 +110,7 @@ class TestSerialInterfaceCard(unittest.TestCase):
                 self.assertEqual(self.card._device_path.isReadOnly(), previous != '/dev/custom')
 
     def test_validation_reports_invalid_and_duplicate_paths(self) -> None:
-        """Validate drafts only on request and retain canonical names and flags."""
+        """Validate drafts only on request and retain the saved names and flags."""
         self.assertFalse(self.card.validate_selection())
         self.assertIn('absolute', self.card._device_error.text())
         self.card.set_settings(SerialInterfaceSettings('/dev/unplugged', 'Diode', True))

@@ -56,7 +56,7 @@ def scheduler_queues() -> RelayQueue:
 
 
 class FakeProcess:
-    """Record process construction and lifecycle without spawning a worker."""
+    """Record worker creation, start, and termination in memory."""
 
     instances: list['FakeProcess'] = []
 
@@ -90,7 +90,7 @@ class FakeProcess:
 
 
 class TestProcessClientScheduler(unittest.TestCase):
-    """Test scheduler startup waits and accepted contact lifecycle commands."""
+    """Test scheduler startup and contact client commands."""
 
     def setUp(self) -> None:
         """Create typed routing identities."""
@@ -396,9 +396,9 @@ class TestProcessClientScheduler(unittest.TestCase):
         stubborn    = mock.Mock()
         cooperative.is_alive.return_value = False
         stubborn.is_alive.return_value    = True
-        lifecycle = mock.Mock()
-        lifecycle.attach_mock(cooperative, 'cooperative')
-        lifecycle.attach_mock(stubborn, 'stubborn')
+        shutdown_calls = mock.Mock()
+        shutdown_calls.attach_mock(cooperative, 'cooperative')
+        shutdown_calls.attach_mock(stubborn, 'stubborn')
 
         def deliver_sigterm(signum: int, handler: int | Callable[[int, object], None]) -> None:
             """Invoke the scheduler's registered signal callback without changing OS handlers."""
@@ -418,7 +418,7 @@ class TestProcessClientScheduler(unittest.TestCase):
         self.assertEqual(register.call_args_list[1], mock.call(signal.SIGTERM, signal.SIG_IGN))
         self.assertEqual(register.call_count, 2)
         children.assert_called_once_with()
-        self.assertEqual(lifecycle.mock_calls,
+        self.assertEqual(shutdown_calls.mock_calls,
                          [mock.call.cooperative.terminate(), mock.call.stubborn.terminate(),
                           mock.call.cooperative.join(timeout=0.75), mock.call.stubborn.join(timeout=0.0),
                           mock.call.cooperative.is_alive(), mock.call.stubborn.is_alive(), mock.call.stubborn.kill(),
@@ -447,7 +447,7 @@ class TestProcessClientScheduler(unittest.TestCase):
         exit_process.assert_called_once_with(0)
 
 
-class TestClientProcessLifecycle(unittest.TestCase):
+class TestClientProcessChanges(unittest.TestCase):
     """Test profile-scoped process creation, replacement, and removal."""
 
     def setUp(self) -> None:
@@ -458,7 +458,7 @@ class TestClientProcessLifecycle(unittest.TestCase):
         self.profile2 = nick_to_profile_pub_key('Personal')
         self.contact  = nick_to_contact_pub_key('Alice')
 
-    def test_blocking_reaps_only_its_profile_route_before_revoking_token_and_is_idempotent(self) -> None:
+    def test_blocking_reaps_only_its_profile_route_and_skips_repeated_updates(self) -> None:
         """Revoke tokens after reaping and leave another profile's same contact running."""
         process       = mock.Mock()
         other_process = mock.Mock()
@@ -547,7 +547,7 @@ class TestClientProcessLifecycle(unittest.TestCase):
                          [('user-a', self.profile.onion_address,  self.contact.onion_address),
                           ('user-b', self.profile2.onion_address, self.contact.onion_address)])
 
-    def test_existing_route_is_idempotent_but_pending_route_is_replaced(self) -> None:
+    def test_route_is_reused_until_it_switches_to_pending(self) -> None:
         """Keep established clients and restart a route that changes into pending mode."""
         old_process = FakeProcess(target=None, args=())
         clients = cast(ProcDict, cast(object, {(self.profile, self.contact): (old_process, queue.Queue())}))

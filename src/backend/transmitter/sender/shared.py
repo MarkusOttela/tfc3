@@ -78,10 +78,10 @@ def send_command(local_key_db                   : 'LocalKeyDB',
     datagram: DatagramReceiverCommand | DatagramFilePassthrough
     if isinstance(assembly_packet, CommandAssemblyPacket):
         header_ct, command_ct = local_key_db.encrypt_and_sign_command(assembly_packet)
-        datagram = DatagramReceiverCommand(header_ct, command_ct)
+        datagram              = DatagramReceiverCommand(header_ct, command_ct)
     elif isinstance(assembly_packet, PassthroughFilePT):
         header_ct, file_ct = local_key_db.encrypt_passthrough_file(assembly_packet)
-        datagram = DatagramFilePassthrough(header_ct, file_ct)
+        datagram           = DatagramFilePassthrough(header_ct, file_ct)
     else:
         raise CriticalError('Received packet was not CommandAssemblyPacket')
 
@@ -132,9 +132,8 @@ def send_message(key_store                      : 'KeyStore',
                         gateway,
                         packet_number,
                         autoreplay_times,
-                        metadata=(packet_tracking_metadata
-                                  or message_to_receiver_metadata(assembly_packet, contact_pub_key)),
-                        correlation_id=packet_tracking_correlation_id)
+                        metadata       = (packet_tracking_metadata or message_to_receiver_metadata(assembly_packet, contact_pub_key)),
+                        correlation_id = packet_tracking_correlation_id)
 
     log_queue.put((profile_pub_key, contact_pub_key, assembly_packet, log_messages, log_as_ph, timestamp, delete_at))
 

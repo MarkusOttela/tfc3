@@ -69,42 +69,40 @@ class AddressChunkBox(ChunkBoxBase):
 
 class AddressChunkInput(ChunkGridInput):
     """Chunked Base32 TFC address input."""
-
     CHUNK_COUNT    = 8
     COLUMN_COUNT   = 2
     COLUMN_SPACING = 24
 
-    text_changed = Signal(str)
+    text_changed                 = Signal(str)
     full_address_paste_requested = Signal(str)
-    focused_chunk_changed = Signal(object)
+    focused_chunk_changed        = Signal(object)
 
     def __init__(self) -> None:
         """Create the eight-chunk TFC address input grid."""
-        super().__init__(ACCOUNT_CHUNK_SIZE,
-                         self.COLUMN_COUNT,
-                         horizontal_spacing=self.COLUMN_SPACING)
+        super().__init__(ACCOUNT_CHUNK_SIZE, self.COLUMN_COUNT, horizontal_spacing=self.COLUMN_SPACING)
+
         self._allowed_chars: set[str] = set(OnionAddress.CHARSET)
 
         self.full_text_paste_requested.connect(self.full_address_paste_requested.emit)
-        self.rebuild_fields(chunk_count=self.CHUNK_COUNT,
-                            validator_pattern=f'[a-zA-Z2-7]{{0,{ACCOUNT_CHUNK_SIZE}}}',
-                            labels='ABCDEFGH')
+        self.rebuild_fields(chunk_count       = self.CHUNK_COUNT,
+                            validator_pattern = f'[a-zA-Z2-7]{{0,{ACCOUNT_CHUNK_SIZE}}}',
+                            labels            = 'ABCDEFGH')
 
         for field in self._fields:
             # This grid's factory always constructs AccountChunkBox fields.
             cast(AddressChunkBox, field).focus_received.connect(self.focused_chunk_changed.emit)
 
     def address_text(self) -> str:
-        """Return the TFC address as one normalized string."""
+        """Return the TFC address as one address_text string."""
         return self.chunk_text().lower()
 
     def set_address_text(self, address: str) -> None:
-        """Set chunk fields from a normalized TFC address."""
-        normalized = ''.join(address.split()).lower()
-        if len(normalized) > FieldLength.ONION_ADDRESS:
+        """Set chunk fields from a address_text TFC address."""
+        address_text = ''.join(address.split()).lower()
+        if len(address_text) > FieldLength.ONION_ADDRESS:
             self.input_rejected.emit()
             return
-        self.set_chunk_text(normalized)
+        self.set_chunk_text(address_text)
 
     def clear(self) -> None:
         """Clear all address chunk fields."""
@@ -132,12 +130,12 @@ class AddressChunkInput(ChunkGridInput):
         identifier_label.setStyleSheet(f'color: {TEXT_MUTED}; {atkinson_mono_qss(10, bold=True)}')
         return identifier_label
 
-    def _normalize_chunk_text(self, text: str) -> str:
+    def _filter_chunk_text(self, text: str) -> str:
         """Return address input filtered to Base32 onion-address characters."""
         return ''.join(char.lower() for char in text if char.lower() in self._allowed_chars)
 
     def _changed_text(self) -> str:
-        """Return the normalized address for text_changed."""
+        """Return the address_text address for text_changed."""
         return self.address_text()
 
     def _handle_full_text_paste(self, text: str) -> None:
@@ -356,6 +354,7 @@ class AddContactDialog(QDialog):
             self._reveal_timer.start(0)
         if self._backend is None:
             return
+
         # A new profile has no public key until contact creation commits. Avoid
         # sending comparison feedback under the unrelated active sidebar profile.
         if self._profile_id_hex == '':
@@ -374,6 +373,7 @@ class AddContactDialog(QDialog):
         """Scroll the focused address input row into view."""
         margin = 12
         self._add_contact_scroll.ensureWidgetVisible(field, 8, margin)
+
         # Qt can leave a nested chunk field clipped by a pixel after the
         # focus change, so finish the scroll using viewport coordinates.
         viewport  = self._add_contact_scroll.viewport()
@@ -430,16 +430,16 @@ class AddContactDialog(QDialog):
 
     def _address_validation_error(self, address: str) -> O[str]:
         """Return validation error for the current address, if any."""
-        normalized_address = ''.join(address.split()).lower()
-        own_address = self._backend.onion_service.onion_addr_user if self._backend is not None else None
+        address_text = ''.join(address.split()).lower()
+        own_address  = self._backend.onion_service.onion_addr_user if self._backend is not None else None
 
         try:
-            validate_onion_addr(normalized_address, own_address)
+            validate_onion_addr(address_text, own_address)
         except (CheckInputError, ValidationError) as error:
             return str(error)
 
         if (self._backend is not None
-                and any(contact.address == normalized_address
+                and any(contact.address == address_text
                         for contact in self._backend.list_contacts())):
             return 'Error: This address is already a contact on the selected profile.'
 

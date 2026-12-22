@@ -55,7 +55,7 @@ class TestKeyVerificationPopovers(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Build a real parent and distinct canonical user/contact fingerprint projection."""
+        """Build a parent with distinct user and contact fingerprints from the backend."""
         self.parent = QWidget()
         self.parent.resize(1000, 900)
         self.parent.show()
@@ -87,7 +87,7 @@ class TestKeyVerificationPopovers(unittest.TestCase):
     # │                           Styling / presentation                          │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_public_key_labels_preserve_distinct_canonical_fingerprints_as_plain_text(self) -> None:
+    def test_public_key_labels_preserve_distinct_fingerprints_as_plain_text(self) -> None:
         """The two selectable fingerprint columns cannot be interchanged or interpreted as markup."""
         user = cast(QLabel, self.popover._user_fingerprint)
         contact = cast(QLabel, self.popover._contact_fingerprint)

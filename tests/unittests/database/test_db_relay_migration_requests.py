@@ -37,7 +37,7 @@ from tests.factories import nick_to_contact_pub_key, nick_to_profile_pub_key
 
 
 class TestRelayMigrationRequests(unittest.TestCase):
-    """Protect profile-scoped migration notices and durable dismissal semantics."""
+    """Check that notices stay with their profile and dismissals survive reloads."""
 
     def setUp(self) -> None:
         """Create a real encrypted cache inside an isolated temporary directory."""
@@ -97,7 +97,7 @@ class TestRelayMigrationRequests(unittest.TestCase):
         self.assertEqual(restored.get_list_of_migration_requests(), [(self.timestamp, self.alice, self.carol)])
         self.assertEqual(self.requests.get_list_of_migration_requests(), [])
 
-    def test_replacement_moves_to_receipt_order_end_and_preserves_canonical_payload(self) -> None:
+    def test_replacement_moves_to_end_of_receipt_order_and_preserves_saved_fields(self) -> None:
         """Replace an account's notice by receipt order rather than its timestamp."""
         newer_time = self.timestamp + timedelta(seconds=1)
         older_time = self.timestamp - timedelta(days=1)
@@ -258,13 +258,13 @@ class TestRelayMigrationRequests(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, message):
                     self.load_plaintext(json.dumps(payload).encode())
 
-    def test_load_rejects_invalid_timestamps_and_addresses_without_normalizing_them(self) -> None:
-        """Reject noncanonical stored values rather than silently accepting repaired identities."""
+    def test_load_rejects_invalid_timestamps_and_addresses(self) -> None:
+        """Reject stored values that would require rewriting timestamps or identities."""
         record = {'timestamp': self.timestamp.isoformat(), 'existing_address': self.alice, 'new_address': self.bob}
         invalid: tuple[tuple[str, object, str], ...] = (
             ('timestamp', 7, 'timestamp'),
             ('timestamp', 'yesterday', 'invalid timestamp'),
-            ('timestamp', '2026-10-08T12:34:56.123456Z', 'non-canonical timestamp'),
+            ('timestamp', '2026-10-08T12:34:56.123456Z', 'timestamp did not match the saved ISO format'),
             ('existing_address', 7, 'existing_address'),
             ('new_address', 7, 'new_address'),
             ('existing_address', 'invalid', 'address length'),

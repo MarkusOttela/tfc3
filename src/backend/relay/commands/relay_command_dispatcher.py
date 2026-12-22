@@ -55,11 +55,7 @@ from src.backend.relay.commands.security.security import (
     race_condition_delay,
     wipe,
 )
-from src.backend.relay.entities import (
-    RelayGroupSnapshotBegin,
-    RelayGroupSnapshotComplete,
-    RelaySetupState,
-)
+from src.backend.relay.entities import RelayGroupSnapshotBegin, RelayGroupSnapshotComplete, RelaySetupState
 from src.backend.relay.gui_events import queue_relay_gui_profiles
 from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyProfile
 from src.common.exceptions import SoftError, ValidationError
@@ -67,10 +63,7 @@ from src.common.statics import DatagramHeader, FieldLength, RelayCommand
 from src.common.types_custom import BytesRelayCommand
 from src.common.utils.strings import separate_header
 from src.datagrams.tx_rp.command.block_contact import DatagramBlockContact
-from src.datagrams.tx_rp.command.change_setting import (
-    DatagramRelayChangeSetting,
-    DatagramRelayRuntimeSettings,
-)
+from src.datagrams.tx_rp.command.change_setting import DatagramRelayChangeSetting, DatagramRelayRuntimeSettings
 from src.datagrams.tx_rp.command.change_setting_accent_color import DatagramSetAccentColor
 from src.datagrams.tx_rp.command.clear_public_key_input import DatagramRelayClearPublicKeyInput
 from src.datagrams.tx_rp.command.close_migration_request import DatagramCloseMigrationRequest
@@ -82,14 +75,8 @@ from src.datagrams.tx_rp.command.delete_public_key import DatagramRelayDeletePub
 from src.datagrams.tx_rp.command.export_fingerprints import DatagramRelayExportFingerprints
 from src.datagrams.tx_rp.command.group_structure import DatagramRelayGroupStructure
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-from src.datagrams.tx_rp.command.profile_lifecycle import (
-    DatagramRelayBringProfileOnline,
-    DatagramRelayTakeProfileOffline,
-)
-from src.datagrams.tx_rp.command.setup_complete import (
-    DatagramRelaySetupComplete,
-    DatagramRelaySetupConfirmation,
-)
+from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
+from src.datagrams.tx_rp.command.setup_complete import DatagramRelaySetupComplete, DatagramRelaySetupConfirmation
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
 from src.datagrams.tx_rp.diff_comparison.diff_comparison_address import DatagramRelayDiffComparisonAddress
 from src.datagrams.tx_rp.diff_comparison.diff_comparison_address_change import DatagramRelayDiffComparisonAddressChange
@@ -115,43 +102,44 @@ def dispatch_relay_command(queues              : 'RelayQueue',
     """Separate header and run correct command."""
     header, payload = separate_header(command, FieldLength.RELAY_COMMAND_HEADER)
 
-    if   header == RelayCommand.CLEAR_CIPHERTEXT_CACHE      :  clear_ciphertext_cache        (gateway, queues)
-    elif header == RelayCommand.CLEAR_PACKET_HISTORY        :  clear_packet_tracking_history (         queues)
-    elif header == RelayCommand.RESET_SCREEN                :  race_condition_delay          (gateway        )
-    elif header == RelayCommand.EXIT_TFC                    :  exit_tfc                      (gateway, queues)
-    elif header == RelayCommand.WIPE_SYSTEM                 :  wipe                          (gateway, queues)
-    elif header == RelayCommand.SET_ERROR_CORRECTION        :  change_ec_ratio               (gateway, queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
-    elif header == RelayCommand.SET_BAUDRATE                :  change_baudrate               (gateway, queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
-    elif header == RelayCommand.MANAGE_CONTACT_REQUESTS     :  change_contact_requests       (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
-    elif header == RelayCommand.SET_REQUIRE_RESENDS         :  change_require_resends        (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
-    elif header == RelayCommand.SET_AUTOREPLAY_TIMES        :  change_autoreplay_times       (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
-    elif header == RelayCommand.SET_RUNTIME_SETTINGS        :  change_runtime_settings       (         queues, DatagramRelayRuntimeSettings              .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.ADD_NEW_CONTACT             :  add_pending_profile_contact   (gateway, queues, DatagramRelayAddContact                   .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
-    elif header == RelayCommand.ADD_EXISTING_CONTACT        :  add_existing_profile_contact  (         queues, DatagramRelayAddContact                   .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
-    elif header == RelayCommand.REMOVE_CONTACT              :  remove_profile_contact        (gateway, queues, DatagramRelayRemoveContact                .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
-    elif header == RelayCommand.BLOCK_CONTACT               :  block_contact                 (         queues, DatagramBlockContact                      .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CHANGE_CONTACT_ACCOUNT      :  change_contact_address        (         queues, DatagramRelayChangeContactAddress         .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CLOSE_MIGRATION_REQUEST     :  close_migration_request       (         queues, DatagramCloseMigrationRequest             .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CLOSE_MIGRATION_RESPONSE    :  close_migration_response      (         queues, DatagramCloseMigrationResponse            .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.HIDE_MIGRATION_CCODE        :  hide_migration_code           (         queues, DatagramHideMigrationCCode                .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.DELETE_PUBLIC_KEY           :  delete_profile_public_key     (gateway, queues, DatagramRelayDeletePublicKey              .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
-    elif header == RelayCommand.RELAY_SETUP_CONFIRMATION    :  confirm_relay_setup           (         queues, DatagramRelaySetupConfirmation            .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.PROFILE_ONLINE              :  bring_profile_online          (         queues, DatagramRelayBringProfileOnline           .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.PROFILE_OFFLINE             :  take_profile_offline          (         queues, DatagramRelayTakeProfileOffline           .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.GROUP_STRUCTURE             :  queue_group_structure         (         queues, DatagramRelayGroupStructure               .from_txp_rep_bytes(ts, payload), ts                 )
-    elif header == RelayCommand.SET_ACCENT_COLOR            :  set_accent_color              (         queues, DatagramSetAccentColor                    .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CHECK_ACCOUNT_INPUT         :  compare_addresses              (         queues, DatagramRelayDiffComparisonAddress        .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CHECK_ACCOUNT_CHANGE_INPUT  :  compare_address_change        (         queues, DatagramRelayDiffComparisonAddressChange  .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.CHECK_PUBLIC_KEY_INPUT      :  compare_pub_keys              (         queues, DatagramRelayDiffComparisonPublicKey      .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.PARTIAL_PUBLIC_KEY_INPUT    :  compare_partial_pub_key       (         queues, DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(ts, payload), packet_number      )
-    elif header == RelayCommand.PUBLIC_KEY_EDIT             :  edit_public_key_input         (         queues, DatagramRelayPublicKeyEdit                .from_txp_rep_bytes(ts, payload), packet_number      )
-    elif header == RelayCommand.CLEAR_PUBLIC_KEY_INPUT      :  clear_public_key_input        (         queues, DatagramRelayClearPublicKeyInput          .from_txp_rep_bytes(ts, payload), packet_number      )
-    elif header == RelayCommand.PARTIAL_ACCOUNT_INPUT       :  compare_partial_address       (         queues, DatagramRelayPartialTFCAddress            .from_txp_rep_bytes(ts, payload)                     )
-    elif header == RelayCommand.EXPORT_FINGERPRINTS         :  export_fingerprints           (         queues, DatagramRelayExportFingerprints           .from_txp_rep_bytes(ts, payload)                     )
+    if   header == RelayCommand.CLEAR_CIPHERTEXT_CACHE:        clear_ciphertext_cache        (gateway, queues)
+    elif header == RelayCommand.CLEAR_PACKET_HISTORY:          clear_packet_tracking_history (         queues)
+    elif header == RelayCommand.RESET_SCREEN:                  race_condition_delay          (gateway        )
+    elif header == RelayCommand.EXIT_TFC:                      exit_tfc                      (gateway, queues)
+    elif header == RelayCommand.WIPE_SYSTEM:                   wipe                          (gateway, queues)
+    elif header == RelayCommand.SET_ERROR_CORRECTION:          change_ec_ratio               (gateway, queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_BAUDRATE:                  change_baudrate               (gateway, queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.MANAGE_CONTACT_REQUESTS:       change_contact_requests       (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_REQUIRE_RESENDS:           change_require_resends        (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_AUTOREPLAY_TIMES:          change_autoreplay_times       (         queues, DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_DEAD_INTERFACE_DELAY:      change_interface_notification (gateway,         DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_DEAD_INTERFACE_THRESHOLD:  change_interface_notification (gateway,         DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command)                     )
+    elif header == RelayCommand.SET_RUNTIME_SETTINGS:          change_runtime_settings       (         queues, DatagramRelayRuntimeSettings              .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.ADD_NEW_CONTACT:               add_pending_profile_contact   (gateway, queues, DatagramRelayAddContact                   .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
+    elif header == RelayCommand.ADD_EXISTING_CONTACT:          add_existing_profile_contact  (         queues, DatagramRelayAddContact                   .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
+    elif header == RelayCommand.REMOVE_CONTACT:                remove_profile_contact        (gateway, queues, DatagramRelayRemoveContact                .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
+    elif header == RelayCommand.BLOCK_CONTACT:                 block_contact                 (         queues, DatagramBlockContact                      .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CHANGE_CONTACT_ACCOUNT:        change_contact_address        (         queues, DatagramRelayChangeContactAddress         .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CLOSE_MIGRATION_REQUEST:       close_migration_request       (         queues, DatagramCloseMigrationRequest             .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CLOSE_MIGRATION_RESPONSE:      close_migration_response      (         queues, DatagramCloseMigrationResponse            .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.HIDE_MIGRATION_CCODE:          hide_migration_code           (         queues, DatagramHideMigrationCCode                .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.DELETE_PUBLIC_KEY:             delete_profile_public_key     (gateway, queues, DatagramRelayDeletePublicKey              .from_txp_rep_bytes(ts, payload), profile_buffer_keys)
+    elif header == RelayCommand.RELAY_SETUP_CONFIRMATION:      confirm_relay_setup           (         queues, DatagramRelaySetupConfirmation            .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.PROFILE_ONLINE:                bring_profile_online          (         queues, DatagramRelayBringProfileOnline           .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.PROFILE_OFFLINE:               take_profile_offline          (         queues, DatagramRelayTakeProfileOffline           .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.GROUP_STRUCTURE:               queue_group_structure         (         queues, DatagramRelayGroupStructure               .from_txp_rep_bytes(ts, payload), ts                 )
+    elif header == RelayCommand.SET_ACCENT_COLOR:              set_accent_color              (         queues, DatagramSetAccentColor                    .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CHECK_ACCOUNT_INPUT:           compare_addresses             (         queues, DatagramRelayDiffComparisonAddress        .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CHECK_ACCOUNT_CHANGE_INPUT:    compare_address_change        (         queues, DatagramRelayDiffComparisonAddressChange  .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.CHECK_PUBLIC_KEY_INPUT:        compare_pub_keys              (         queues, DatagramRelayDiffComparisonPublicKey      .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.PARTIAL_PUBLIC_KEY_INPUT:      compare_partial_pub_key       (         queues, DatagramRelayPartialMLKEM1024X448PublicKey.from_txp_rep_bytes(ts, payload), packet_number      )
+    elif header == RelayCommand.PUBLIC_KEY_EDIT:               edit_public_key_input         (         queues, DatagramRelayPublicKeyEdit                .from_txp_rep_bytes(ts, payload), packet_number      )
+    elif header == RelayCommand.CLEAR_PUBLIC_KEY_INPUT:        clear_public_key_input        (         queues, DatagramRelayClearPublicKeyInput          .from_txp_rep_bytes(ts, payload), packet_number      )
+    elif header == RelayCommand.PARTIAL_ACCOUNT_INPUT:         compare_partial_address       (         queues, DatagramRelayPartialTFCAddress            .from_txp_rep_bytes(ts, payload)                     )
+    elif header == RelayCommand.EXPORT_FINGERPRINTS:           export_fingerprints           (         queues, DatagramRelayExportFingerprints           .from_txp_rep_bytes(ts, payload)                     )
     elif header == RelayCommand.ONION_SERVICE_SETUP_PROFILES:  setup_profiles                (         queues, setup, ts, payload, profile_buffer_keys)
-    elif header == RelayCommand.RELAY_SETUP_COMPLETE        :  complete_setup                (gateway, queues, setup, ts, payload)
-    elif header in (RelayCommand.SET_DEAD_INTERFACE_DELAY,
-                    RelayCommand.SET_DEAD_INTERFACE_THRESHOLD): change_interface_notification (gateway,         DatagramRelayChangeSetting                .from_txp_rep_bytes(ts, command))
+    elif header == RelayCommand.RELAY_SETUP_COMPLETE:          complete_setup                (gateway, queues, setup, ts, payload)
+
     else: raise SoftError('Error: Received an invalid command.')
 
 
@@ -239,8 +227,9 @@ def setup_profiles(queues              : 'RelayQueue',
     """Validate the profile snapshot and publish its keys and setup data."""
     try:
         profile_setup = DatagramRelaySetupProfiles.from_txp_rep_bytes(
-            timestamp=ts, datagram_bytes=payload,
-            buffer_key=setup.buffer_key if setup is not None else None)
+            timestamp      = ts,
+            datagram_bytes = payload,
+            buffer_key     = setup.buffer_key if setup is not None else None)
     except (ValidationError, ValueError):
         # Active profiles survive failure; bootstrap must be resent before
         # a later completion marker may reveal a confirmation code.
@@ -273,7 +262,7 @@ def complete_setup(gateway : 'Gateway',
     """Enable shared Relay storage and complete group setup after accepting a profile snapshot."""
     if setup is None or setup.buffer_key is None or not setup.snapshot_received:
         raise SoftError('Relay setup is incomplete; resend initial Relay setup.', output=False)
-    setup_complete = DatagramRelaySetupComplete.from_txp_rep_bytes(timestamp      = ts,
+    setup_complete = DatagramRelaySetupComplete.from_txp_rep_bytes(timestamp     = ts,
                                                                   datagram_bytes = payload)
     gateway.buffer_key = setup.buffer_key
     queues.from_gwd_to_dst_buffer_key.put(setup.buffer_key)
@@ -284,12 +273,12 @@ def complete_setup(gateway : 'Gateway',
 
 def bring_profile_online(queues: 'RelayQueue', datagram: DatagramRelayBringProfileOnline) -> None:
     """Queue the request to bring the profile's Onion Service online."""
-    queues.from_txp_to_onion_profile_lifecycle.put(datagram)
+    queues.from_txp_to_onion_profile_online_commands.put(datagram)
 
 
 def take_profile_offline(queues: 'RelayQueue', datagram: DatagramRelayTakeProfileOffline) -> None:
     """Queue the request to take the profile's Onion Service offline."""
-    queues.from_txp_to_onion_profile_lifecycle.put(datagram)
+    queues.from_txp_to_onion_profile_online_commands.put(datagram)
 
 
 def queue_group_structure(queues          : 'RelayQueue',

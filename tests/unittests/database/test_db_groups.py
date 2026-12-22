@@ -461,7 +461,7 @@ class TestGroupList(unittest.TestCase):
                 self.new_group_list(database=database)
 
     def test_rejects_invalid_profile_and_member_addresses_in_storage(self) -> None:
-        """Reject malformed Onion addresses before constructing profiles or members."""
+        """Reject malformed Onion Addresses before constructing profiles or members."""
         self.add_group('Discussion', b'\x01\x02\x03\x04', [self.alice])
         self.assertIsNotNone(self.database.plaintext)
         plaintext    = cast(bytes, self.database.plaintext)

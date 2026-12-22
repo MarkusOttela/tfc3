@@ -75,7 +75,7 @@ class TestDatagramProfileOnlineStatus(unittest.TestCase):
                 self.assertIs(restored.ts,                 TIMESTAMP)
 
     def test_constructor_rejects_invalid_fields_and_integer_boundaries(self) -> None:
-        """Reject wrong roles, noncanonical types, and values outside encoded fields."""
+        """Reject wrong roles, wrong field types, and values outside the wire format."""
         cases = ((unchecked(object()), True, 0, 0, TIMESTAMP, 'OnionPublicKeyProfile'),
                  (WORK, unchecked(1),   0, 0, TIMESTAMP, 'must be boolean'),
                  (WORK, True,          -1, 0, TIMESTAMP, 'generation'),

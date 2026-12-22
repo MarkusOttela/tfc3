@@ -568,7 +568,7 @@ class FileSteps(HistorySteps):
             help_popover = tx._help_popover
             if help_popover is None:
                 raise AssertionError('The export warning did not open Help')
-            check_help_page(help_popover, 'usage/declassifying_files.md')
+            check_help_page(help_popover, '12_data_transport_1_declassify.md')
             if 'declassifying files' not in help_popover._help_text.toPlainText().casefold():
                 raise AssertionError('Help did not show declassification instructions')
 

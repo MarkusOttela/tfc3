@@ -51,7 +51,7 @@ class TestBackendStartup(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:
-        """Use canonical Transmitter launch arguments and distinct result signals."""
+        """Use the expected Transmitter launch arguments and distinct result signals."""
         self.arguments = LaunchArgumentsTCB(ProgramName.TRANSMITTER, ProgramID.TX,
                                            BoolLocalTest(True), BoolDataDiodeSockets(True), BoolQubes(False))
         self.signals = TransmitterStartupSignals()

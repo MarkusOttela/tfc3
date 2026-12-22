@@ -56,7 +56,7 @@ class ParsedProfileSnapshot:
     active_profile_pub_key : OnionPublicKeyProfile
 
     def __post_init__(self) -> None:
-        """Validate invariants spanning every profile in the parsed snapshot."""
+        """Check record types, unique IDs and names, order, and active profile."""
         if not isinstance(self.profiles, tuple):
             raise ValidationError('Profile snapshot records must be a tuple.')
         if not 1 <= len(self.profiles) <= MAX_PROFILE_SNAPSHOT_RECORDS:
@@ -93,7 +93,7 @@ def parse_profile_snapshot(payload: bytes) -> ParsedProfileSnapshot:
         raise ValidationError('Profile snapshot count is invalid.')
     validate_bytes(records, is_length=count * PROFILE_REPLICA_RECORD_LENGTH)
 
-    # Reconstruct only Receiver-safe public replicas, then validate set-wide invariants.
+    # Decode the Receiver's public records before checking the complete snapshot.
     profiles = tuple(ProfileReplica.deserialize(record)
                      for record in split_byte_string(records, PROFILE_REPLICA_RECORD_LENGTH))
     return ParsedProfileSnapshot(profiles, OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(active_bytes)))
@@ -105,7 +105,7 @@ def parse_profile_create(payload: bytes) -> ProfileReplica:
 
 
 def parse_profile_rename(payload: bytes) -> ProfileReplica:
-    """Parse one exact profile rename record and reject non-canonical spare fields."""
+    """Parse one exact profile rename record and reject spare fields."""
     profile = ProfileReplica.deserialize(payload)
     if profile.order_no != PROFILE_RENAME_UNUSED_ORDER:
         raise ValidationError('Profile rename command had a non-zero unused order.')
@@ -156,12 +156,9 @@ def profile_create(ser_cmd      : 'SerializedCommand',
 
     with profile_database_update(profiles, contact_list, group_list, key_store):
         profiles.add_profile(profile)
-        if contact_list is not None:
-            contact_list.store_contacts()
-        if group_list is not None:
-            group_list.store_groups()
-        if key_store is not None:
-            key_store.update_profiles(tuple(profiles.profile_pub_keys()))
+        if contact_list is not None: contact_list.store_contacts()
+        if group_list   is not None: group_list.store_groups()
+        if key_store    is not None: key_store.update_profiles(tuple(profiles.profile_pub_keys()))
 
 
 def profile_rename(ser_cmd  : 'SerializedCommand',
@@ -190,12 +187,9 @@ def profile_delete(ser_cmd      : 'SerializedCommand',
 
     with profile_database_update(profiles, contact_list, group_list, key_store):
         profiles.remove_profile(profile_pub_key)
-        if contact_list is not None:
-            contact_list.store_contacts()
-        if group_list is not None:
-            group_list.store_groups()
-        if key_store is not None:
-            key_store.update_profiles(tuple(profiles.profile_pub_keys()))
+        if contact_list is not None: contact_list.store_contacts()
+        if group_list   is not None: group_list.store_groups()
+        if key_store    is not None: key_store.update_profiles(tuple(profiles.profile_pub_keys()))
 
 
 def profile_select(ser_cmd  : 'SerializedCommand',

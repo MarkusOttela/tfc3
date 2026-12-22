@@ -238,8 +238,11 @@ class EphemeralMsgLogMixin:
                 if message.message_id == message_id and message.is_from_user:
                     revisions = message.revisions or (MessageRevision(message.timestamp, message.content),)
 
-                    messages[index] = replace(message, content=content, cancel_batch_id='', cancel_kind='',
-                                               revisions=(*revisions, MessageRevision(timestamp, content)))
+                    messages[index] = replace(message,
+                                              content         = content,
+                                              cancel_batch_id = '',
+                                              cancel_kind     = '',
+                                              revisions       = (*revisions, MessageRevision(timestamp, content)))
         if _as_transmitter_window(self).selected_address == address:
             self.render_message_history(address, preserve_scroll=True)
 
@@ -259,8 +262,13 @@ class EphemeralMsgLogMixin:
 
             def render_revision(revision: MessageRevision) -> str:
                 """Render one revision with the conversation's existing bubble style."""
-                row = replace(message, timestamp=revision.timestamp, content=revision.content,
-                               revisions=(), delete_at=0, cancel_batch_id='', cancel_kind='')
+                row = replace(message,
+                              timestamp       = revision.timestamp,
+                              content         = revision.content,
+                              revisions       = (),
+                              delete_at       = 0,
+                              cancel_batch_id = '',
+                              cancel_kind     = '')
                 return self._message_row_html(row, show_sender_names=window.is_group_selector(address))
 
             try:
@@ -350,18 +358,14 @@ class EphemeralMsgLogMixin:
 
         # Prefer merged stored/session rows, then explain security or empty-session state.
         if messages:
-            self.set_messages_html(
-                self._message_history_html(messages,
-                                           show_sender_names=window.is_group_selector(address)),
-                preserve_scroll=keep_scroll,
-                scroll_value=saved_scroll,
-            )
+            self.set_messages_html(self._message_history_html(messages, show_sender_names=window.is_group_selector(address)),
+                                   preserve_scroll = keep_scroll,
+                                   scroll_value    = saved_scroll)
             return
 
         if stored_messages is None and self.contact_waiting_for_receiver_psk(address):
             contact = window.contacts_by_address[address]
-            self._set_psk_warning_html(self._receiver_psk_pending_warning_html(contact.kex_type),
-                                      preserve_scroll=preserve_scroll)
+            self._set_psk_warning_html(self._receiver_psk_pending_warning_html(contact.kex_type), preserve_scroll=preserve_scroll)
             return
 
         self.set_messages_html('', preserve_scroll=keep_scroll, scroll_value=saved_scroll)
@@ -395,10 +399,9 @@ class EphemeralMsgLogMixin:
     def store_message_history(self, address: str, messages: list[MessageHistoryDisplay]) -> None:
         """Cache backend-confirmed stored transcript rows for an address."""
         uid = self.message_history_uid(address)
-
         now = int(time.time())
-        self._stored_message_history_by_uid[uid] = [
-            message for message in messages if not message.delete_at or message.delete_at > now]
+        self._stored_message_history_by_uid[uid] = [message for message in messages
+                                                    if not message.delete_at or message.delete_at > now]
 
     def move_message_history(self, old_uid: WindowUID, new_uid: WindowUID) -> None:
         """Retain cached private history after a backend-confirmed conversation change."""
@@ -497,18 +500,18 @@ class EphemeralMsgLogMixin:
         content_html   = html.escape(message.content).replace('\n', '<br>')
         timestamp_text = message.timestamp.strftime('%H:%M:%S')
         timestamp_html = timestamp_tooltip_html(timestamp_text, message.timestamp, timestamp_color)
+
         if message.canceled:
             timestamp_html = f'<s style="color:{timestamp_color};">{timestamp_html}</s>'
 
-        return MessageRowRenderState(
-            sender_html       = sender_html,
-            content_html      = content_html,
-            timestamp_html    = timestamp_html,
-            bubble_background = bubble_background,
-            bubble_text_color = bubble_text_color,
-            timestamp_color   = timestamp_color,
-            body_text_color   = body_text_color,
-            cancel_button_html = self._message_cancel_button_html(message, body_text_color))
+        return MessageRowRenderState(sender_html        = sender_html,
+                                     content_html       = content_html,
+                                     timestamp_html     = timestamp_html,
+                                     bubble_background  = bubble_background,
+                                     bubble_text_color  = bubble_text_color,
+                                     timestamp_color    = timestamp_color,
+                                     body_text_color    = body_text_color,
+                                     cancel_button_html = self._message_cancel_button_html(message, body_text_color))
 
     @staticmethod
     def _file_message_row_html(message           : MessageHistoryDisplay,
@@ -523,19 +526,18 @@ class EphemeralMsgLogMixin:
         if message.canceled:
             file_content = f'<s style="color:{state.timestamp_color};">{file_content}</s>'
 
-        return message_bubble_html(
-            content_html    = file_content,
-            timestamp_html  = state.timestamp_html,
-            outgoing        = True,
-            background      = state.bubble_background,
-            text_color      = state.bubble_text_color,
-            header_html     = state.sender_html if show_sender_names else '',
-            header_color    = state.bubble_text_color,
-            trailing_html   = state.cancel_button_html,
-            timestamp_color = state.timestamp_color,
-            delete_at       = message.delete_at,
-            sent_actions    = message.is_from_user,
-            forward_text    = message.content)
+        return message_bubble_html(content_html    = file_content,
+                                   timestamp_html  = state.timestamp_html,
+                                   outgoing        = True,
+                                   background      = state.bubble_background,
+                                   text_color      = state.bubble_text_color,
+                                   header_html     = state.sender_html if show_sender_names else '',
+                                   header_color    = state.bubble_text_color,
+                                   trailing_html   = state.cancel_button_html,
+                                   timestamp_color = state.timestamp_color,
+                                   delete_at       = message.delete_at,
+                                   sent_actions    = message.is_from_user,
+                                   forward_text    = message.content)
 
     @staticmethod
     def _chat_message_row_html(message           : MessageHistoryDisplay,
@@ -549,24 +551,23 @@ class EphemeralMsgLogMixin:
                               f'<span style="color:{state.bubble_text_color};">{state.content_html}</span>'
                               '</s>')
 
-        return message_bubble_html(
-            content_html    = bubble_content,
-            timestamp_html  = state.timestamp_html,
-            outgoing        = message.is_from_user,
-            background      = state.bubble_background,
-            text_color      = state.bubble_text_color,
-            header_html     = state.sender_html if show_sender_names else '',
-            header_color    = state.bubble_text_color,
-            trailing_html   = state.cancel_button_html,
-            timestamp_color = state.timestamp_color,
-            whisper         = message.whisper,
-            delete_at       = message.delete_at,
-            sent_actions    = message.is_from_user and not message.canceled,
-            message_id      = message.message_id,
-            forward_text    = message.content,
-            revisions_link  = (message_revisions_link(message.message_id, message.timestamp,
-                                                       message.sender, message.is_from_user)
-                               if len(message.revisions) > 1 else ''))
+        return message_bubble_html(content_html    = bubble_content,
+                                   timestamp_html  = state.timestamp_html,
+                                   outgoing        = message.is_from_user,
+                                   background      = state.bubble_background,
+                                   text_color      = state.bubble_text_color,
+                                   header_html     = state.sender_html if show_sender_names else '',
+                                   header_color    = state.bubble_text_color,
+                                   trailing_html   = state.cancel_button_html,
+                                   timestamp_color = state.timestamp_color,
+                                   whisper         = message.whisper,
+                                   delete_at       = message.delete_at,
+                                   sent_actions    = message.is_from_user and not message.canceled,
+                                   message_id      = message.message_id,
+                                   forward_text    = message.content,
+                                   revisions_link  = (message_revisions_link(message.message_id, message.timestamp,
+                                                                             message.sender, message.is_from_user)
+                                                      if len(message.revisions) > 1 else ''))
 
     @staticmethod
     def _event_message_row_html(message : MessageHistoryDisplay,
@@ -672,17 +673,14 @@ class EphemeralMsgLogMixin:
         """Remove a traffic-masking cancel button from a live transcript row."""
         messages = self._message_history_by_uid[uid]
 
-        self._message_history_by_uid[uid] = [
-            replace(message,
-                    cancel_batch_id = '',
-                    cancel_kind     = '',
-                    canceled        = message.canceled or canceled)
-            if message.cancel_batch_id == batch_id else message
-            for message in messages
-        ]
+        self._message_history_by_uid[uid] = [replace(message, cancel_batch_id='', cancel_kind='', canceled=message.canceled or canceled)
+                                             if message.cancel_batch_id == batch_id else message for message in messages]
+
         window           = _as_transmitter_window(self)
         selected_address = window.selected_address
-        if (rerender and selected_address is not None and not window.is_add_contact_placeholder_address(selected_address)
+        if (rerender
+                and selected_address is not None
+                and not window.is_add_contact_placeholder_address(selected_address)
                 and self.message_history_uid(selected_address) == uid):
             self.render_message_history(selected_address, preserve_scroll=preserve_scroll)
 
@@ -743,15 +741,13 @@ class EphemeralMsgLogMixin:
         window = _as_transmitter_window(self)
         self._rendered_message_uid = WindowUID.system_messages()
         window.conversation_pane.header.load_history_button.setEnabled(False)
-        saved_scroll = (None if preserve_scroll else self._conversation_scroll_by_uid.pop(
-            WindowUID.system_messages(), None))
-        keep_scroll = preserve_scroll or saved_scroll is not None
+        saved_scroll = (None if preserve_scroll else self._conversation_scroll_by_uid.pop(WindowUID.system_messages(), None))
+        keep_scroll  = preserve_scroll or saved_scroll is not None
+
         if self._system_log_history:
-            self.set_messages_html(''.join(self._system_log_history),
-                                   preserve_scroll=keep_scroll, scroll_value=saved_scroll)
+            self.set_messages_html(''.join(self._system_log_history),                   preserve_scroll=keep_scroll, scroll_value=saved_scroll)
         else:
-            self.set_messages_html('Command history for the session will appear here.',
-                                    preserve_scroll=keep_scroll, scroll_value=saved_scroll)
+            self.set_messages_html('Command history for the session will appear here.', preserve_scroll=keep_scroll, scroll_value=saved_scroll)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                         Document and Scroll Updates                       │

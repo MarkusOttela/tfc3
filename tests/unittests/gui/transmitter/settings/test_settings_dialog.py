@@ -61,7 +61,7 @@ class TestSettingsDialog(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:
-        """Build all setting groups from distinct canonical backend snapshots."""
+        """Build all setting groups from separate backend snapshots."""
         self.root = QWidget()
         self.root.resize(1000, 800)
         self.root.show()
@@ -226,7 +226,7 @@ class TestSettingsDialog(unittest.TestCase):
         self.assertEqual(cast(AccentColorSelector, masked._accent_color_selector).toolTip(), 'Disabled during Traffic Masking')
         masked.close()
 
-    def test_display_edits_return_canonical_scopes_and_retired_composer_action_uses_safe_default(self) -> None:
+    def test_display_edits_return_visibility_enums_and_retired_composer_action_uses_safe_default(self) -> None:
         """Each identity scope remains independent, and retired string actions fall back to deselection."""
         for combo, value in ((self.dialog._show_truncated_profile_address_in, ProfileAddressVisibility.HIDDEN),
                              (self.dialog._show_truncated_address_in, SecondaryIdentifierVisibility.HIDDEN),

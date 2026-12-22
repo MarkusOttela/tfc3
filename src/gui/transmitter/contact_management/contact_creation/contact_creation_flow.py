@@ -34,7 +34,6 @@ from src.gui.transmitter.contact_management.contact_creation.add_contact_dialog 
 @dataclass(frozen=True, slots=True)
 class ContactCreationFlow:
     """Restore add-contact UI state and launch the selected key-exchange flow."""
-
     initial_address  : str = ''
     initial_nick     : str = ''
     initial_kex_type : str = KexMethod.MLKEM1024_X448

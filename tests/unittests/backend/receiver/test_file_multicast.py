@@ -29,10 +29,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from src.common.crypto.algorithms.blake2b import blake2b
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.pt_ct import MulticastFileCT
 from src.common.exceptions import ValidationError
 from src.common.statics import DatagramHeader, FieldLength
@@ -71,7 +68,7 @@ def test_source_round_trip_preserves_profile_framing() -> None:
     _checks.assertEqual(at_relay.file_ct.ct_bytes, FILE_BYTES)
 
 
-def test_server_round_trip_requires_canonical_base85_and_valid_address() -> None:
+def test_server_round_trip_requires_exact_base85_encoding_and_valid_address() -> None:
     datagram = DatagramFileMulticast(MulticastFileCT(FILE_BYTES),
                                      pub_key_contact=CONTACT_A,
                                      timestamp=TIMESTAMP)
@@ -88,7 +85,7 @@ def test_server_round_trip_requires_canonical_base85_and_valid_address() -> None
         DatagramFileMulticast.from_server_b85(TIMESTAMP, b'~')
 
     invalid_address = base64.b85encode(b'!' * FieldLength.ONION_ADDRESS + FILE_BYTES)
-    with pytest.raises(ValidationError, match='Onion address'):
+    with pytest.raises(ValidationError, match='Onion Address'):
         DatagramFileMulticast.from_server_b85(TIMESTAMP, invalid_address)
 
 

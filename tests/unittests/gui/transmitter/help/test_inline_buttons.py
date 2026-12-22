@@ -33,11 +33,7 @@ from PySide6.QtWidgets import QApplication, QPushButton, QTextEdit
 
 # Test the private renderers directly to verify image geometry and control cleanup.
 # noinspection PyProtectedMember
-from src.gui.transmitter.help.inline_buttons import (
-    _button_image,
-    _keycap_image,
-    set_markdown_with_button_images,
-)
+from src.gui.transmitter.help.inline_buttons import _button_image, _keycap_image, set_markdown_with_button_images
 
 
 class TestInlineButtons(unittest.TestCase):

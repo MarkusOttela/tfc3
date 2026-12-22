@@ -41,7 +41,7 @@ class TestFourWorkingContacts(unittest.TestCase):
             run_action(self.session, side, 'check_contact_profiles', method='before')
 
     def test_confirm_all_four_people_have_three_working_contacts(self) -> None:
-        """Keep exactly three canonical contacts per user and deliver all twelve directions across restart."""
+        """Keep exactly three contacts per user and deliver messages in all twelve directions across restart."""
         session = self.session
         for phase in ('saved users', 'after restart'):
             if phase == 'after restart':

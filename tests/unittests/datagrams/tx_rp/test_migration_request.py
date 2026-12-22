@@ -26,10 +26,7 @@ from datetime import datetime
 from typing import cast, Optional as O
 from unittest.mock import patch
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.confirm_code import ConfirmationCode, ConfirmationCodeMigration
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR, SettingLimitsInt
@@ -126,7 +123,7 @@ class TestMigrationRequestRecord(unittest.TestCase):
                     MigrationRequestRecord.deserialize(cast(bytes, malformed))
 
     def test_parser_translates_invalid_addresses_in_both_profiles_and_contacts(self) -> None:
-        """Retain decoding, checksum and canonical-address failures as error causes."""
+        """Preserve the original errors for invalid encoding, checksums, and address spelling."""
         old = WORK.serialize()
         new = CYPHERPUNKS.serialize()
 
@@ -139,7 +136,7 @@ class TestMigrationRequestRecord(unittest.TestCase):
                                    ('new', old + address + ALICE.serialize()),
                                    ('contact', old + new + BOB.serialize() + address)):
                 with self.subTest(field=field, address=address):
-                    with self.assertRaisesRegex(ValidationError, 'invalid Onion address') as raised:
+                    with self.assertRaisesRegex(ValidationError, 'invalid Onion Address') as raised:
                         MigrationRequestRecord.deserialize(payload)
                     self.assertIsInstance(raised.exception.__cause__, cause)
 
@@ -287,8 +284,8 @@ class TestDatagramMigrationRequest(unittest.TestCase):
 
     def test_server_parser_validates_decoded_profile_addresses(self) -> None:
         """Reject valid Base85 that carries invalid or unchanged profile accounts."""
-        for payload, message in ((b'a' * 56 + CYPHERPUNKS.serialize(), 'invalid Onion address'),
-                                 (WORK.serialize() + b'\xff' * 56, 'invalid Onion address'),
+        for payload, message in ((b'a' * 56 + CYPHERPUNKS.serialize(), 'invalid Onion Address'),
+                                 (WORK.serialize() + b'\xff' * 56, 'invalid Onion Address'),
                                  (WORK.serialize() + WORK.serialize(), 'different destination profile')):
             with self.subTest(payload=payload):
                 with self.assertRaisesRegex(ValidationError, message):

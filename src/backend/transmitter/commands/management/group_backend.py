@@ -44,10 +44,7 @@ from src.common.statics import ContactSettingValueHeader, RxCommand
 from src.common.types_custom import BoolLogMessages, BoolShowMessagePreview, BoolShowNotifications
 from src.common.utils.validators import validate_group_name
 from src.database.db_logs import MessageLog
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
-    DatagramGroupAddMember,
-    DatagramGroupRemMember,
-)
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
 from src.datagrams.tx_rp.group_management.group_msg_flat import DatagramGroupExit, DatagramGroupInvite, DatagramGroupJoin
 
 if TYPE_CHECKING:
@@ -61,10 +58,9 @@ if TYPE_CHECKING:
 
 class GroupManagementWindow(Protocol):
     """Selected-window state required by group-management operations."""
-
-    group: O[Group]
-    traffic_masking_uid: O[bytes]
-    traffic_masking_name: str
+    group                : O[Group]
+    traffic_masking_uid  : O[bytes]
+    traffic_masking_name : str
 
     def deselect(self) -> None:
         """Clear the current recipient selection."""
@@ -188,9 +184,7 @@ class GroupManagementBackend:
     def change_group_name(self, group_id: str, name: str) -> GroupDisplay:
         """Rename a group locally and queue the Receiver-side update."""
         group = self.group_list.get_group_by_id(GroupID.from_string(group_id))
-
         self._apply_group_name_change(group, name.strip())
-
         return group_display_from_group(group)
 
     def change_group_details(self,
@@ -203,7 +197,7 @@ class GroupManagementBackend:
                              show_message_preview : bool = False,
                              ) -> GroupDisplay:
         """Apply group name, settings, and membership changes after validating the complete edit."""
-        # Resolve the canonical group and validate the complete requested state before mutation.
+        # Look up the group and validate all requested changes before applying them.
         group = self.group_list.get_group_by_id(GroupID.from_string(group_id))
 
         new_name = name.strip()
@@ -237,7 +231,7 @@ class GroupManagementBackend:
         # Removal changes Relay-visible membership state and is unavailable while masking traffic.
         raise_if_traffic_masking(self.settings)
 
-        # Bind every removal effect to one canonical profile-group identity.
+        # Use the same profile and group IDs for every part of the removal.
         group    = self.group_list.get_group_by_id(GroupID.from_string(group_id))
         members  = group.get_list_of_member_pub_keys()
         selector = group.profile_pub_key.public_bytes_raw + group.group_id.raw_bytes
@@ -254,7 +248,7 @@ class GroupManagementBackend:
                                                                    self.group_list,
                                                                   selector)
 
-        # Delete canonical local state, announce exit through Relay, and clear a stale selection.
+        # Delete the stored group, announce the exit through Relay, and clear a stale selection.
         self.group_list.remove_group_by_id(group.group_id)
         queue_relay_datagram(self.queues, DatagramGroupExit(group.group_id, members, profile_pub_key=group.profile_pub_key))
         if self.window.group is not None and self.window.group.group_id == group.group_id:
@@ -290,7 +284,7 @@ class GroupManagementBackend:
                       self.queues,
                       SerializedCommand(RxCommand.GROUP_RENAME, serialized_fields))
 
-        # Persist the canonical name and synchronize the masking lock's display label.
+        # Save the new name and update the masking lock's display label.
         group.group_name = group_name
         self.group_list.store_groups()
         if self.window.traffic_masking_uid == WindowUID.for_group(group).raw_bytes:
@@ -343,8 +337,8 @@ class GroupManagementBackend:
                                      ) -> None:
         """Queue and store validated group setting changes."""
         # Protect changes that alter the masking sender or encrypted Receiver state.
-        settings_changed = (bool(group.log_messages) != log_messages
-                            or bool(group.notifications) != notifications
+        settings_changed = (   bool(group.log_messages)         != log_messages
+                            or bool(group.notifications)        != notifications
                             or bool(group.show_message_preview) != show_message_preview)
         raise_if_traffic_masking(self.settings, only_if=settings_changed)
         store_required = False

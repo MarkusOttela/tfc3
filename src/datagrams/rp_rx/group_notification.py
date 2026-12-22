@@ -44,7 +44,6 @@ GROUP_NOTIFICATION_PAYLOAD_MAX    = (GROUP_NOTIFICATION_PAYLOAD_LENGTH
 @dataclass(frozen=True, slots=True)
 class DatagramReceiverGroupNotification(Datagram):
     """Carry a contact's group announcement into the owning Receiver profile."""
-
     HEADER      : ClassVar[DatagramHeader]
     HAS_MEMBERS : ClassVar[bool] = False
 
@@ -97,27 +96,21 @@ class DatagramReceiverGroupNotification(Datagram):
 
 class DatagramReceiverNotifyGroupJoin(DatagramReceiverGroupNotification):
     """Announce that a contact joined a group."""
-
-    __slots__ = ()
-
+    __slots__        = ()
     HEADER           = DatagramHeader.NOTIFY_GROUP_JOIN
     DATAGRAM_TYPE_HR = DatagramTypeHR.GROUP_JOIN
 
 
 class DatagramReceiverNotifyGroupExit(DatagramReceiverGroupNotification):
     """Announce that a contact left a group."""
-
-    __slots__ = ()
-
+    __slots__        = ()
     HEADER           = DatagramHeader.NOTIFY_GROUP_EXIT
     DATAGRAM_TYPE_HR = DatagramTypeHR.GROUP_EXIT
 
 
 class DatagramReceiverNotifyGroupAddMember(DatagramReceiverGroupNotification):
     """Announce the members a contact added to a group."""
-
-    __slots__ = ()
-
+    __slots__        = ()
     HEADER           = DatagramHeader.NOTIFY_GROUP_ADD_MEMBER
     DATAGRAM_TYPE_HR = DatagramTypeHR.GROUP_ADD_MEMBER
     HAS_MEMBERS      = True
@@ -125,9 +118,7 @@ class DatagramReceiverNotifyGroupAddMember(DatagramReceiverGroupNotification):
 
 class DatagramReceiverNotifyGroupRemMember(DatagramReceiverGroupNotification):
     """Announce the members a contact removed from a group."""
-
-    __slots__ = ()
-
+    __slots__        = ()
     HEADER           = DatagramHeader.NOTIFY_GROUP_REM_MEMBER
     DATAGRAM_TYPE_HR = DatagramTypeHR.GROUP_REM_MEMBER
     HAS_MEMBERS      = True

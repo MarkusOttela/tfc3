@@ -31,11 +31,7 @@ from src.gui.transmitter.main_window.conversation_pane.contact_setting_state imp
     contact_setting_enabled,
     contact_setting_values,
 )
-from src.gui.transmitter.statics import (
-    COMPOSER_COMMAND_IDENTIFIERS,
-    COMPOSER_COMMANDS_WITH_ARGUMENT_SPACE,
-    TM_CANCEL_LINK_PREFIX,
-)
+from src.gui.transmitter.statics import COMPOSER_COMMAND_IDENTIFIERS, COMPOSER_COMMANDS_WITH_ARGUMENT_SPACE, TM_CANCEL_LINK_PREFIX
 
 if TYPE_CHECKING:
     from src.gui.transmitter.main_window.transmitter_main_window import TransmitterMainWindow
@@ -52,7 +48,7 @@ def _as_transmitter_window(mixin: 'ComposerCompletionMixin') -> 'TransmitterMain
 
 
 class ComposerCompleter(QCompleter):
-    """Convert recipient labels to canonical commands during native completion."""
+    """Complete recipient commands using addresses and group IDs."""
 
     def __init__(self,
                  model  : QStringListModel,
@@ -64,7 +60,7 @@ class ComposerCompleter(QCompleter):
 
     # noinspection PyPep8Naming
     def pathFromIndex(self, index: QModelIndex | QPersistentModelIndex) -> str:
-        """Return the canonical command for keyboard and mouse completion."""
+        """Return the command text to insert on keyboard or mouse selection."""
         completion = super().pathFromIndex(index)
         return self.recipient_commands.get(completion, completion)
 
@@ -122,7 +118,7 @@ class ComposerCompletionMixin:
             prefix = contact.address[:5]
             prefix_counts[prefix] = prefix_counts.get(prefix, 0) + 1
 
-        # Keep visible names and prefixes bound to canonical recipient identities.
+        # Map each visible recipient label to an address or group ID.
         recipients: dict[str, str] = {}
         for contact in sorted(window.contacts_by_address.values(), key=lambda row: row.nick.casefold()):
             recipients[f'{contact.nick} ({contact.address})'] = contact.address
@@ -185,7 +181,7 @@ class ComposerCompletionMixin:
         completer     = window.message_completer
         message_input = window.message_input
 
-        # Keep completed canonical recipient commands out of the label popup.
+        # Hide the recipient suggestions once a complete command has been entered.
         if not message_input.document().isModified() and text in completer.recipient_commands.values():
             return
 
@@ -304,7 +300,7 @@ class ComposerCompletionMixin:
         return message_completer.currentCompletion()
 
     def _insert_message_completion(self, completion: str) -> None:
-        """Insert the canonical command without re-resolving its displayed name."""
+        """Insert the command text already resolved for the displayed name."""
         window = _as_transmitter_window(self)
         popup  = cast(QAbstractItemView, window.message_completer.popup())
 

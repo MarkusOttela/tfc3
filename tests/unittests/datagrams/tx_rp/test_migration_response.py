@@ -26,10 +26,7 @@ from datetime import datetime
 from typing import cast, Optional as O
 from unittest.mock import patch
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.confirm_code import ConfirmationCode
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR
@@ -240,7 +237,7 @@ class TestDatagramMigrationResponse(unittest.TestCase):
                 self.assertIsInstance(raised.exception.__cause__, ValueError)
 
     def test_both_parsers_translate_invalid_addresses_in_each_identity_field(self) -> None:
-        """Retain decoding, checksum and canonical-address errors from either transport."""
+        """Preserve the original address validation errors from either transport."""
         profile = WORK.serialize()
         old     = ALICE.serialize()
         new     = BOB.serialize()
@@ -254,10 +251,10 @@ class TestDatagramMigrationResponse(unittest.TestCase):
                                    ('old', profile + address + new),
                                    ('new', profile + old + address)):
                 with self.subTest(field=field, address=address):
-                    with self.assertRaisesRegex(ValidationError, 'invalid Onion address') as local_error:
+                    with self.assertRaisesRegex(ValidationError, 'invalid Onion Address') as local_error:
                         DatagramMigrationResponse.from_txp_rep_bytes(TIMESTAMP, payload)
                     self.assertIsInstance(local_error.exception.__cause__, cause)
-                    with self.assertRaisesRegex(ValidationError, 'invalid Onion address') as server_error:
+                    with self.assertRaisesRegex(ValidationError, 'invalid Onion Address') as server_error:
                         DatagramMigrationResponse.from_server_b85(TIMESTAMP, base64.b85encode(payload))
                     self.assertIsInstance(server_error.exception.__cause__, cause)
 

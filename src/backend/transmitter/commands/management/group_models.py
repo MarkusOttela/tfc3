@@ -28,26 +28,23 @@ from src.common.types_custom import IntOrderNo, IntOrderNoPinned
 @dataclass(frozen=True, slots=True)
 class GroupDisplay:
     """Presentation-neutral summary of one Transmitter group."""
-
-    name             : str
-    group_id         : str
-    member_addresses : tuple[str, ...]
-    log_messages     : bool
-    notifications    : bool
-    order_no         : IntOrderNo       = IntOrderNo(0)
-    order_no_pinned  : IntOrderNoPinned = IntOrderNoPinned(0)
-
-    show_message_preview : bool = False
+    name                 : str
+    group_id             : str
+    member_addresses     : tuple[str, ...]
+    log_messages         : bool
+    notifications        : bool
+    order_no             : IntOrderNo       = IntOrderNo(0)
+    order_no_pinned      : IntOrderNoPinned = IntOrderNoPinned(0)
+    show_message_preview : bool             = False
 
 
 def group_display_from_group(group: Group) -> GroupDisplay:
-    """Build an immutable summary from canonical group state."""
-    return GroupDisplay(
-        name                 = group.group_name.value,
-        group_id             = group.group_id.hr_value,
-        member_addresses      = tuple(member.onion_address for member in group),
-        log_messages         = bool(group.log_messages),
-        notifications        = bool(group.notifications),
-        show_message_preview = bool(group.show_message_preview),
-        order_no             = group.order_no,
-        order_no_pinned      = group.order_no_pinned)
+    """Build an immutable summary of the stored group."""
+    return GroupDisplay(name                 = group.group_name.value,
+                        group_id             = group.group_id.hr_value,
+                        member_addresses     = tuple(member.onion_address for member in group),
+                        log_messages         = bool(group.log_messages),
+                        notifications        = bool(group.notifications),
+                        show_message_preview = bool(group.show_message_preview),
+                        order_no             = group.order_no,
+                        order_no_pinned      = group.order_no_pinned)

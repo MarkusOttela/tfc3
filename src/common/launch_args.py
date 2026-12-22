@@ -43,12 +43,11 @@ class LaunchArgumentsTCB:
     local_test         : BoolLocalTest
     data_diode_sockets : BoolDataDiodeSockets
     qubes              : BoolQubes
-    test_run           : BoolTestRun         = BoolTestRun(False)
-    local_test_profile : IntLocalTestProfile = DEFAULT_LOCAL_TEST_PROFILE
-    launch_test        : bool                = False
-
-    local_test_input  : O['LocalTestDiodeLink'] = None
-    local_test_output : O['LocalTestDiodeLink'] = None
+    test_run           : BoolTestRun             = BoolTestRun(False)
+    local_test_profile : IntLocalTestProfile     = DEFAULT_LOCAL_TEST_PROFILE
+    launch_test        : bool                    = False
+    local_test_input   : O['LocalTestDiodeLink'] = None
+    local_test_output  : O['LocalTestDiodeLink'] = None
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -58,14 +57,13 @@ class LaunchArgumentsRelay:
     data_diode_sockets   : BoolDataDiodeSockets
     qubes                : BoolQubes
     test_run             : BoolTestRun
-    local_test_profile   : IntLocalTestProfile = DEFAULT_LOCAL_TEST_PROFILE
-    program_id           : ProgramID           = ProgramID.RP
-    program_name         : ProgramName         = ProgramName.RELAY
-    e2e_test_port_number : O[int]              = None
-    launch_test          : bool                = False
-
-    local_test_input  : O['LocalTestDiodeLink'] = None
-    local_test_output : O['LocalTestDiodeLink'] = None
+    local_test_profile   : IntLocalTestProfile     = DEFAULT_LOCAL_TEST_PROFILE
+    program_id           : ProgramID               = ProgramID.RP
+    program_name         : ProgramName             = ProgramName.RELAY
+    e2e_test_port_number : O[int]                  = None
+    launch_test          : bool                    = False
+    local_test_input     : O['LocalTestDiodeLink'] = None
+    local_test_output    : O['LocalTestDiodeLink'] = None
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -179,7 +177,7 @@ def process_arguments_relay() -> LaunchArgumentsRelay:
                         action  = 'store_true',
                         default = False,
                         dest    = 'test_run',
-                        help    = 'Spin random test Onion Service. Used to test Relay Program functions properly.')
+                        help    = 'publish two test profiles that send each other a contact request')
 
     add_local_test_profile_argument(parser)
     parser.add_argument('--launch-test', action='store_true', help='show the window, then exit without starting Tor')

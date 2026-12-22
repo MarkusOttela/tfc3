@@ -24,10 +24,7 @@ import unittest
 from unittest.mock import patch
 
 from src.backend.receiver.payload_buffer import PayloadBuffer, PayloadKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.assembly_packet import (
     FileAssemblyPacketContact,
     FileAssemblyPacketUser,

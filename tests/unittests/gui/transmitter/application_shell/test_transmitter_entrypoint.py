@@ -195,7 +195,7 @@ class TestTransmitterEntrypoint(unittest.TestCase):
                 app.aboutToQuit.disconnect.assert_called_once_with(app.aboutToQuit.connect.call_args.args[0])
 
     def test_event_loop_failure_disconnects_quit_callback_without_shredding(self) -> None:
-        """Release the shutdown callback and propagate event-loop failure without wiping."""
+        """Release the shutdown callback, preserve local data, and raise the event-loop error."""
         app = Mock()
         app.exec.side_effect = RuntimeError('Event loop failed')
         window = Mock(wipe_requested=True)

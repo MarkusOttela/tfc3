@@ -117,9 +117,10 @@ class DatagramClassifyFileFragment(DatagramLocal):
         validate_bytes(classify_file_token, label='classify file token', is_length=32)
         if isinstance(packet_number, bool) or isinstance(packet_total, bool):
             raise ValidationError('Classify fragment numbers must be integers.')
-        validate_int(packet_number, label='packet_number', min_value=1, max_value=CLASSIFY_MAX_FRAGMENT_COUNT)
-        validate_int(packet_total, label='packet_total', min_value=1, max_value=CLASSIFY_MAX_FRAGMENT_COUNT)
-        validate_bytes(payload_fragment, label='classify fragment', max_length=RelayLimits.FILE_FRAGMENT_SIZE)
+        validate_int(packet_number,      label='packet_number', min_value=1, max_value=CLASSIFY_MAX_FRAGMENT_COUNT)
+        validate_int(packet_total,       label='packet_total',  min_value=1, max_value=CLASSIFY_MAX_FRAGMENT_COUNT)
+        validate_bytes(payload_fragment, label='classify fragment',         max_length=RelayLimits.FILE_FRAGMENT_SIZE)
+
         if packet_number > packet_total:
             raise ValidationError('Classify fragment number exceeded packet count.')
         if packet_number == packet_total:
@@ -150,8 +151,10 @@ class DatagramClassifyFileFragment(DatagramLocal):
     @classmethod
     def from_rep_rxp_bytes(cls, timestamp: datetime, datagram_bytes: bytes) -> Self:
         """Parse one bounded import fragment without allocating a complete file."""
-        validate_bytes(datagram_bytes, label='classify fragment', min_length=49,
-                       max_length=48 + RelayLimits.FILE_FRAGMENT_SIZE + 32)
+        validate_bytes(datagram_bytes,
+                       label      = 'classify fragment',
+                       min_length = 49,
+                       max_length = 48 + RelayLimits.FILE_FRAGMENT_SIZE + 32)
         token   = datagram_bytes[:32]
         number  = bytes_to_int(datagram_bytes[32:40])
         total   = bytes_to_int(datagram_bytes[40:48])

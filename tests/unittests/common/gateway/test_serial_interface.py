@@ -28,7 +28,7 @@ from src.common.gateway.serial_interface import SerialInterfaceSettings, validat
 
 
 class TestSerialInterfaceSettings(unittest.TestCase):
-    """Test canonical device selections and their JSON representation."""
+    """Test serial device selections and their JSON representation."""
 
     def test_constructor_preserves_path_name_and_enabled_state(self) -> None:
         """Retain whitespace and accept absolute paths without connected devices."""

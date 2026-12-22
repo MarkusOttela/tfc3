@@ -35,10 +35,7 @@ import nacl.exceptions
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.entities.assembly_packet import MessageAssemblyPacket
 from src.common.entities.group_id import GroupID
 from src.common.entities.message_log_selection import MessageLogSelection
@@ -723,7 +720,7 @@ class MessageLog:
         entries_to_keep = []  # type: list[bytes]
         removed         = False
 
-        selector, contact = self.normalize_log_selector(selector)
+        selector, contact = self.parse_log_selector(selector)
 
         MessageLog.check_log_file_exists(self.path_to_db)
 
@@ -827,8 +824,8 @@ class MessageLog:
         raise SoftError(f"{action} log entries for {win_type} '{handle}'.")
 
     @staticmethod
-    def normalize_log_selector(selector: bytes) -> tuple[bytes, bool]:
-        """Normalize contact selectors to raw public bytes and identify selector type."""
+    def parse_log_selector(selector: bytes) -> tuple[bytes, bool]:
+        """Parse a log selector into raw bytes and indicate whether it selects a contact."""
         if len(selector) == 2 * CryptoVarLength.ONION_SERVICE_PUBLIC_KEY:
             profile_bytes, contact_bytes = separate_header(selector, CryptoVarLength.ONION_SERVICE_PUBLIC_KEY)
             OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(profile_bytes))

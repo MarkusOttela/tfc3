@@ -48,7 +48,7 @@ class TestReceiverMessageSearchPopover(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Show an owner and canonical sent and received messages."""
+        """Show a log owner and the stored sent and received messages."""
         self.owner = QWidget()
         self.owner.resize(900, 700)
         self.owner.show()
@@ -57,7 +57,7 @@ class TestReceiverMessageSearchPopover(unittest.TestCase):
         self.query = '  Straße <tag> & onion 🧅\n' + 'long query ' * 400 + '\t '
 
     def tearDown(self) -> None:
-        """Delete the owner after pending popover lifecycle callbacks finish."""
+        """Delete the owner after pending popover callbacks finish."""
         self.owner.close()
         self.owner.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -123,7 +123,7 @@ class TestReceiverMessageSearchPopover(unittest.TestCase):
         self.assertTrue(popover.isVisible())
 
     def test_scrolled_mouse_click_emits_the_exact_duplicate_message(self) -> None:
-        """Emit the selected canonical row once even when every result has the same body."""
+        """Send the selected row once even when every result has the same body."""
         messages = [replace(self.message, timestamp=self.message.timestamp + timedelta(seconds=index))
                     for index in range(40)]
         popover = self.open_results(messages)

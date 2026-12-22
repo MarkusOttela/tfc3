@@ -33,10 +33,7 @@ from pathlib import Path
 from src.common.statics import BufferFileDir, DataDir, ProgramID
 from src.common.utils.io import TFC_WORKING_DIR_ENV
 from src.common.utils.io_replay import FILE_CACHE_DIR_NAME, INCOMING_DIR_NAME, OUTGOING_DIR_NAME
-from tests.end_to_end.common.e2e_settings import (
-    EXTENDED_PROCESS_SHUTDOWN_TIMEOUT_SECONDS,
-    STANDALONE_SETUP_TIMEOUT_SECONDS,
-)
+from tests.end_to_end.common.e2e_settings import EXTENDED_PROCESS_SHUTDOWN_TIMEOUT_SECONDS, STANDALONE_SETUP_TIMEOUT_SECONDS
 from tests.end_to_end.common.local_test_profiles import reserve_local_test_profiles
 from tests.end_to_end.common.local_tor_router import LocalTorRouter
 from tests.end_to_end.common.prepared_users import prepared_test_users

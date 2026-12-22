@@ -1,4 +1,4 @@
-"""Test the canonical accent value and the visible button preview."""
+"""Test the saved accent color and its button preview."""
 
 import os
 import unittest
@@ -34,7 +34,7 @@ class TestAccentColorButton(unittest.TestCase):
     # │                           Styling / presentation                          │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_label_and_swatch_follow_the_canonical_color(self) -> None:
+    def test_label_and_swatch_follow_the_selected_color(self) -> None:
         """A changed color replaces both text and icon rather than retaining an old preview."""
         self.assertEqual(self.button.text(), '#112233')
         self.assertEqual(self.button.color(), '#112233')

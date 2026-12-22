@@ -34,10 +34,7 @@ from src.backend.transmitter.commands.profile_contact import serialize_contact_m
 from src.backend.transmitter.key_exchanges.key_trust_level import EXISTING_KEX_STATUSES
 from src.backend.transmitter.queue_packet.queue_packet import GeneratedMessageWindow, MessageRequest, queue_command, queue_message
 from src.backend.transmitter.sender.packet_tracking import queue_relay_datagram
-from src.common.crypto.keys.keys_asymmetric_onion_service import (
-    OnionPublicKeyContact,
-    OnionPublicKeyProfile,
-)
+from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.common.entities.profile import Profile, ProfileReplica, ProfileScheduleRow
@@ -52,10 +49,7 @@ from src.database.db_keys import KeyStore
 from src.database.db_onion import ProfileList
 from src.datagrams.tx_rp.command.close_migration_response import DatagramCloseMigrationResponse
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-from src.datagrams.tx_rp.command.profile_lifecycle import (
-    DatagramRelayBringProfileOnline,
-    DatagramRelayTakeProfileOffline,
-)
+from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles, RelayProfileSetupRecord
 from src.datagrams.tx_rp.diff_comparison.diff_comparison_address_change import DatagramRelayDiffComparisonAddressChange
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest, MigrationRequestRecord
@@ -82,7 +76,7 @@ class ProfileSnapshotPayload:
     active_profile_pub_key : OnionPublicKeyProfile
 
     def __post_init__(self) -> None:
-        """Reject a snapshot that cannot represent canonical Receiver state."""
+        """Reject a snapshot that cannot represent the Receiver's stored profile state."""
         if not isinstance(self.profiles, tuple):
             raise ValidationError('Profile snapshot records must be a tuple.')
         if not 1 <= len(self.profiles) <= MAX_PROFILE_SNAPSHOT_RECORDS:
@@ -93,6 +87,7 @@ class ProfileSnapshotPayload:
             raise ValidationError('Profile snapshot had an invalid active OnionPublicKeyProfile.')
 
         profile_pub_keys = tuple(profile.profile_pub_key for profile in self.profiles)
+
         if len(set(profile_pub_keys)) != len(profile_pub_keys):
             raise ValidationError('Profile snapshot contained duplicate IDs.')
         if len({profile.name.casefold() for profile in self.profiles}) != len(self.profiles):
@@ -140,22 +135,21 @@ class ProfileDeletionImpact:
 
 
 def profile_display(profile: Profile, *, active: bool) -> ProfileDisplay:
-    """Build a trusted profile snapshot from canonical Transmitter state."""
-    return ProfileDisplay(
-        profile_pub_key       = profile.profile_pub_key.public_bytes_raw.hex(),
-        name                  = profile.name,
-        onion_address         = profile.onion_address,
-        truncated_address     = f'U:{profile.onion_private_key.short_addr}',
-        active                = active,
-        desired_online        = profile.desired_online,
-        bring_online_on_login = profile.bring_online_on_login,
-        timezone_name         = profile.timezone_name,
-        schedule              = profile.schedule,
-        order_no_pinned       = profile.order_no_pinned)
+    """Build a trusted snapshot from the Transmitter's stored profiles."""
+    return ProfileDisplay(profile_pub_key       = profile.profile_pub_key.public_bytes_raw.hex(),
+                          name                  = profile.name,
+                          onion_address         = profile.onion_address,
+                          truncated_address     = f'U:{profile.onion_private_key.short_addr}',
+                          active                = active,
+                          desired_online        = profile.desired_online,
+                          bring_online_on_login = profile.bring_online_on_login,
+                          timezone_name         = profile.timezone_name,
+                          schedule              = profile.schedule,
+                          order_no_pinned       = profile.order_no_pinned)
 
 
 class ProfileManagementBackend:
-    """Own Source-authoritative profile state and replica propagation."""
+    """Manage Source profiles and send updates to Receiver and Relay."""
 
     queues        : 'TxQueue'
     settings      : 'Settings'
@@ -184,7 +178,7 @@ class ProfileManagementBackend:
                 for profile in ordered]
 
     def get_profile_contacts(self, profile_id_hex: str) -> list['Contact']:
-        """Return canonical contacts owned by the specified local profile."""
+        """Return the specified local profile's stored contacts."""
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(bytes.fromhex(profile_id_hex)))
         try:
             self.onion_service.profiles.get_profile(profile_pub_key)
@@ -193,7 +187,7 @@ class ProfileManagementBackend:
         return self.contact_list.get_contacts_for_profile(profile_pub_key)
 
     def get_profile_public_key(self, profile_id_hex: str) -> OnionPublicKeyProfile:
-        """Return the canonical public key of the specified local profile."""
+        """Return the specified local profile's public key."""
         profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(bytes.fromhex(profile_id_hex)))
         try:
             profile = self.onion_service.profiles.get_profile(profile_pub_key)
@@ -246,6 +240,7 @@ class ProfileManagementBackend:
         new_profile = contact.profile_pub_key_migration
         if new_profile is None:
             return None
+
         record = MigrationRequestRecord(contact.profile_pub_key, new_profile, (contact.onion_pub_key,))
         return DatagramMigrationRequest(record,
                                          recipient         = contact.onion_pub_key,
@@ -361,7 +356,7 @@ class ProfileManagementBackend:
                                    old_profile : OnionPublicKeyProfile,
                                    contact_key : OnionPublicKeyContact
                                    ) -> 'Contact':
-        """Resolve the canonical source contact and require its persisted pending migration."""
+        """Find the source contact and require a saved pending migration."""
         try:
             contact = self.contact_list.get_contact_by_pub_key(contact_key, old_profile)
         except KeyError as error:
@@ -532,7 +527,7 @@ class ProfileManagementBackend:
                                active=profile_pub_key == self.onion_service.profiles.active_profile_pub_key)
 
     def set_profile_online(self, profile_id_hex: str, online: bool) -> ProfileDisplay:
-        """Send one idempotent, explicitly directed Relay lifecycle command."""
+        """Save the requested online state and tell Relay to bring the profile online or offline."""
         raise_if_traffic_masking(self.settings)
         if not isinstance(online, bool):
             raise ValidationError('Profile online state must be boolean.')
@@ -602,6 +597,9 @@ class ProfileManagementBackend:
 
             if acknowledgment != (KeyDBMgmt.CONFIRM_SYNC,):
                 raise RuntimeError('Timed out waiting for KeyStore synchronization.')
+
+            # The live sender owns pending writes, including writes started after its acknowledgment.
+            return KeyStore(self.master_key, self.settings, self.onion_service.profiles, recover_pending_write=False)
 
         return KeyStore(self.master_key, self.settings, self.onion_service.profiles)
 

@@ -38,7 +38,7 @@ from src.gui.transmitter.main_window.on_screen_keyboard import OnScreenKeyboard
 
 
 class TestOnScreenKeyboard(unittest.TestCase):
-    """Exercise keyboard controls, editable field boundaries, and window lifecycle."""
+    """Exercise keyboard controls, editable field boundaries, and window visibility."""
 
     app: ClassVar[QApplication]
 
@@ -142,7 +142,7 @@ class TestOnScreenKeyboard(unittest.TestCase):
         self.assertTrue(self.keyboard.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
 
     def test_randomization_runs_after_character_and_control_presses_and_restores_order(self) -> None:
-        """Shuffle a copy of the keys on each press and restore canonical order when disabled."""
+        """Shuffle a copy of the keys on each press and restore the original order when disabled."""
         original = self.key_order()
         with patch('src.gui.transmitter.main_window.on_screen_keyboard.SystemRandom') as random:
             random.return_value.shuffle.side_effect = lambda buttons: buttons.reverse()

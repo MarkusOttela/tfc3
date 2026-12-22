@@ -48,7 +48,7 @@ class TestDatagramContactOnlineStatus(unittest.TestCase):
                          + ALICE.serialize() + b'\x01')
 
     def test_profiled_status_round_trips_for_both_boolean_values(self) -> None:
-        """Preserve profile scope and canonical online state from the wire."""
+        """Preserve the profile scope and online status from the wire."""
         for is_online in (False, True):
             with self.subTest(is_online=is_online):
                 payload = (WORK.public_bytes_raw

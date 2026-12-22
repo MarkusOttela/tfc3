@@ -88,20 +88,13 @@ def change_self_destruct_msg_timer(ser_cmd      : 'SerializedCommand',
 
 def get_contact_setting(contact: 'Contact', attr: ContactSettingAttr) -> bool:
     """Return a contact-level boolean setting."""
-    if attr == ContactSettingAttr.LOG_MESSAGES:
-        return contact.log_messages
-    elif attr == ContactSettingAttr.FILE_RECEPTION:
-        return contact.file_reception
-    elif attr == ContactSettingAttr.NOTIFICATIONS:
-        return contact.notifications
-    elif attr == ContactSettingAttr.MESSAGE_PREVIEW:
-        return contact.show_message_preview
-    elif attr == ContactSettingAttr.RESPECT_WHISPER:
-        return contact.respect_whisper_msg
-    elif attr == ContactSettingAttr.RESPECT_SELF_DESTRUCT:
-        return contact.respect_self_destruct_msg
-    else:  # attr == ContactSettingAttr.RESPECT_MSG_DEL
-        return contact.respect_msg_del_req
+    if   attr == ContactSettingAttr.LOG_MESSAGES:          return contact.log_messages
+    elif attr == ContactSettingAttr.FILE_RECEPTION:        return contact.file_reception
+    elif attr == ContactSettingAttr.NOTIFICATIONS:         return contact.notifications
+    elif attr == ContactSettingAttr.MESSAGE_PREVIEW:       return contact.show_message_preview
+    elif attr == ContactSettingAttr.RESPECT_WHISPER:       return contact.respect_whisper_msg
+    elif attr == ContactSettingAttr.RESPECT_SELF_DESTRUCT: return contact.respect_self_destruct_msg
+    else:                                                  return contact.respect_msg_del_req  # attr == ContactSettingAttr.RESPECT_MSG_DEL
 
 
 def set_contact_setting(contact : 'Contact',
@@ -109,32 +102,22 @@ def set_contact_setting(contact : 'Contact',
                         value   : BoolSettingValue
                         ) -> None:
     """Update a contact-level boolean setting."""
-    if attr == ContactSettingAttr.LOG_MESSAGES:
-        contact.log_messages = BoolLogMessages(bool(value))
-    elif attr == ContactSettingAttr.FILE_RECEPTION:
-        contact.file_reception = BoolFileReception(bool(value))
-    elif attr == ContactSettingAttr.NOTIFICATIONS:
-        contact.notifications = BoolShowNotifications(bool(value))
-    elif attr == ContactSettingAttr.MESSAGE_PREVIEW:
-        contact.show_message_preview = BoolShowMessagePreview(bool(value))
-    elif attr == ContactSettingAttr.RESPECT_WHISPER:
-        contact.respect_whisper_msg = BoolRespectWhisperMsg(bool(value))
-    elif attr == ContactSettingAttr.RESPECT_SELF_DESTRUCT:
-        contact.respect_self_destruct_msg = BoolRespectSelfDestructMsg(bool(value))
-    else:  # attr == ContactSettingAttr.RESPECT_MSG_DEL
-        contact.respect_msg_del_req = BoolRespectMsgDelReq(bool(value))
+    if   attr == ContactSettingAttr.LOG_MESSAGES:          contact.log_messages              = BoolLogMessages            (bool(value))
+    elif attr == ContactSettingAttr.FILE_RECEPTION:        contact.file_reception            = BoolFileReception          (bool(value))
+    elif attr == ContactSettingAttr.NOTIFICATIONS:         contact.notifications             = BoolShowNotifications      (bool(value))
+    elif attr == ContactSettingAttr.MESSAGE_PREVIEW:       contact.show_message_preview      = BoolShowMessagePreview     (bool(value))
+    elif attr == ContactSettingAttr.RESPECT_WHISPER:       contact.respect_whisper_msg       = BoolRespectWhisperMsg      (bool(value))
+    elif attr == ContactSettingAttr.RESPECT_SELF_DESTRUCT: contact.respect_self_destruct_msg = BoolRespectSelfDestructMsg (bool(value))
+    else:                                                  contact.respect_msg_del_req       = BoolRespectMsgDelReq       (bool(value))  # attr == ContactSettingAttr.RESPECT_MSG_DEL
 
 
 def get_group_setting(group : 'Group',
                       attr  : ContactSettingAttr
                       ) -> bool:
     """Return a group-level boolean setting."""
-    if attr == ContactSettingAttr.LOG_MESSAGES:
-        return group.log_messages
-    if attr == ContactSettingAttr.NOTIFICATIONS:
-        return group.notifications
-    if attr == ContactSettingAttr.MESSAGE_PREVIEW:
-        return group.show_message_preview
+    if   attr == ContactSettingAttr.LOG_MESSAGES:    return group.log_messages
+    elif attr == ContactSettingAttr.NOTIFICATIONS:   return group.notifications
+    elif attr == ContactSettingAttr.MESSAGE_PREVIEW: return group.show_message_preview
     raise ValueError(f'Invalid group setting attribute {attr}.')
 
 
@@ -240,13 +223,13 @@ def change_contact_setting(ser_cmd      : 'SerializedCommand',
     setting, win_uid_bytes = separate_header(ser_cmd.command_bytes, FieldLength.CONTACT_SETTING_HEADER)
 
     rx_command, desc, contact_only = {
-        RxCommand.CH_LOGGING:         (ContactSettingAttr.LOG_MESSAGES,    'Logging of messages',                False),
-        RxCommand.CH_FILE_RECV:       (ContactSettingAttr.FILE_RECEPTION,  'Reception of files',                 True),
-        RxCommand.CH_MSG_PREVIEW:     (ContactSettingAttr.MESSAGE_PREVIEW, 'Message preview',                    False),
-        RxCommand.CH_NOTIFY:          (ContactSettingAttr.NOTIFICATIONS,   'Unread counter',                     False),
-        RxCommand.CH_RESPECT_WHISPER: (ContactSettingAttr.RESPECT_WHISPER, 'Respect whisper messages',           True),
-        RxCommand.CH_RESPECT_SELF_DESTRUCT: (ContactSettingAttr.RESPECT_SELF_DESTRUCT, 'Respect self-destructing messages',       True),
-        RxCommand.CH_RESPECT_MSG_DEL: (ContactSettingAttr.RESPECT_MSG_DEL, 'Respect message-deletion requests', True),
+        RxCommand.CH_LOGGING               : (ContactSettingAttr.LOG_MESSAGES,          'Logging of messages',               False),
+        RxCommand.CH_FILE_RECV             : (ContactSettingAttr.FILE_RECEPTION,        'Reception of files',                True),
+        RxCommand.CH_MSG_PREVIEW           : (ContactSettingAttr.MESSAGE_PREVIEW,       'Message preview',                   False),
+        RxCommand.CH_NOTIFY                : (ContactSettingAttr.NOTIFICATIONS,         'Unread counter',                    False),
+        RxCommand.CH_RESPECT_WHISPER       : (ContactSettingAttr.RESPECT_WHISPER,       'Respect whisper messages',          True),
+        RxCommand.CH_RESPECT_SELF_DESTRUCT : (ContactSettingAttr.RESPECT_SELF_DESTRUCT, 'Respect self-destructing messages', True),
+        RxCommand.CH_RESPECT_MSG_DEL       : (ContactSettingAttr.RESPECT_MSG_DEL,       'Respect message-deletion requests', True),
     }[header]
 
     setting_header = ContactSettingValueHeader(setting)
@@ -279,10 +262,12 @@ def set_contact_blocked(ser_cmd      : 'SerializedCommand',
     payload = ser_cmd.command_bytes
     try:
         validate_bytes(payload, is_length=PROFILE_CONTACT_IDENTITY_LENGTH + FieldLength.ENCODED_BOOLEAN)
+
         profile_pub_key, onion_pub_key = parse_profile_contact_identity(payload[:-FieldLength.ENCODED_BOOLEAN])
-        blocked_byte = payload[-FieldLength.ENCODED_BOOLEAN:]
+        blocked_byte                   = payload[-FieldLength.ENCODED_BOOLEAN:]
+
         if blocked_byte not in (b'\x00', b'\x01'):
-            raise ValidationError('Contact blocking state was not a canonical boolean.')
+            raise ValidationError('Contact blocking state must be encoded as 0x00 or 0x01.')
     except ValidationError as exc:
         raise SoftError('Error: Received invalid contact blocking setting.') from exc
 

@@ -121,7 +121,7 @@ class TestRatchetStateAdvancement(TFCTestCase):
     """Test monotonic, immutable state advancement and overflow handling."""
 
     def test_increment_returns_the_same_concrete_type_without_mutating_source(self) -> None:
-        """Advance into a fresh state while retaining subclasses through Self semantics."""
+        """Create a fresh state of the same concrete type."""
         for state_type in (RatchetState, DerivedRatchetState):
             with self.subTest(state_type=state_type.__name__):
                 state = state_type(41)

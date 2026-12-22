@@ -36,7 +36,7 @@ DELIVERY_TIMEOUT       = (Delay.RELAY_CLIENT_CONNECT_TIMEOUT.value, 30)
 
 
 def decode_delete_token(encoded: str) -> bytes:
-    """Decode one canonical, fixed-length hexadecimal acknowledgement token."""
+    """Decode a fixed-length acknowledgement token from lowercase hexadecimal."""
     if len(encoded) != 2 * DELIVERY_CHECKSUM_SIZE:
         raise ValueError('Invalid delivery token length.')
     token = bytes.fromhex(encoded)

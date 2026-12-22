@@ -85,7 +85,7 @@ class MigrationRequestsPage(QWidget):
         layout.addWidget(self._scroll)
 
     def apply_requests(self, requests: list[RelayMigrationRequest]) -> None:
-        """Create address cards from canonical, profile-attributed backend notices."""
+        """Create address cards from backend notices tied to the profile."""
         for request in requests:
             identity = (request.profile_address, request.existing_address)
             old_card = self._cards.get(identity)
