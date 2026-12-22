@@ -141,16 +141,15 @@ def queue_normal_file(path     : Path,
 
     data.extend(read_attachment(path))
 
-    file_pt  = MulticastFilePT(bytes(zlib.compress(bytes(data), level=CompressionLiterals.COMPRESSION_LEVEL)))
+    file_pt = MulticastFilePT(bytes(zlib.compress(bytes(data), level=CompressionLiterals.COMPRESSION_LEVEL)))
+
     file_key = MulticastFileKey()
     file_ct  = file_key.encrypt_and_sign(file_pt)
 
     recipient_pub_keys = [contact.onion_pub_key for contact in window.window_contacts]
     profile_pub_keys   = {contact.profile_pub_key for contact in window.window_contacts}
-
     if None in profile_pub_keys or len(profile_pub_keys) != 1:
         raise SoftError('Error: File recipients must belong to one profile.')
-
     profile_pub_key = next(iter(profile_pub_keys))
 
     queue_relay_datagram(queues, DatagramFileMulticast(file_ct, recipient_pub_keys, profile_pub_key=profile_pub_key))

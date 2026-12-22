@@ -57,7 +57,7 @@ class TestForwardMessagePanel(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Provide profiles with available and unavailable recipients."""
+        """Provide canonical profiles with available and unavailable recipients."""
         self.work = nick_to_profile_pub_key('Work')
         self.home = nick_to_profile_pub_key('Home')
         self.work_id = self.work.public_bytes_raw.hex()

@@ -77,15 +77,18 @@ DialogWidgetT = TypeVar('DialogWidgetT', bound=QDialog | PopoverBase)
 
 class ChangeMasterPasswordPopover(PopoverBase):
     """Let the user replace the current master password from an anchored form."""
-    submitted          = Signal(str, str)
+
+    submitted = Signal(str, str)
+
     SUCCESS_DISMISS_MS = 1500
-    ARROW_HEIGHT       = 12
-    ARROW_WIDTH        = 22
-    ARROW_MARGIN       = 42
-    BORDER_RADIUS      = 8
-    BUBBLE_BACKGROUND  = POPOVER_BACKGROUND
-    BUBBLE_BORDER      = CARD_OUTLINE
-    DRAW_ARROW_JOIN    = True
+
+    ARROW_HEIGHT      = 12
+    ARROW_WIDTH       = 22
+    ARROW_MARGIN      = 42
+    BORDER_RADIUS     = 8
+    BUBBLE_BACKGROUND = POPOVER_BACKGROUND
+    BUBBLE_BORDER     = CARD_OUTLINE
+    DRAW_ARROW_JOIN   = True
 
     # --------------------------------------------------------------------------
 
@@ -453,10 +456,10 @@ class AboutPopover(PopoverBase):
 
     def __init__(self,
                  parent       : QWidget,
-                 accent_color : str           = ACCENT,
+                 accent_color : str = ACCENT,
                  notice       : O[InfoNotice] = None,
                  *,
-                 copy_links   : bool          = False,
+                 copy_links   : bool = False,
                  ) -> None:
         """Create the About popover."""
         self._copy_feedback       : QLabel
@@ -530,7 +533,7 @@ class AboutPopover(PopoverBase):
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form.setHorizontalSpacing(self.STANDARD_SPACING)
         form.setVerticalSpacing(self.STANDARD_SPACING)
-        form.addRow('Website', self._link_widget('https://github.com/maqp/tfc/', form_content))
+        form.addRow('Website', self._link_widget('https://github.com/MarkusOttela/tfc3/', form_content))
         wiki_link = self._link_widget('https://github.com/maqp/tfc/wiki', form_content)
         form.addRow('Wiki page', wiki_link)
         if not self._copy_links:
@@ -747,7 +750,7 @@ def _forget_modeless_dialog(owner  : QWidget,
 def show_modeless_question(owner    : QWidget,
                            title    : str,
                            text     : str,
-                           accepted : Callable[[],   None],
+                           accepted : Callable[[], None],
                            rejected : O[Callable[[], None]] = None,
                            ) -> QMessageBox:
     """Show a non-modal yes/no question and run the selected action."""

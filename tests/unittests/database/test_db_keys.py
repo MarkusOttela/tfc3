@@ -27,10 +27,16 @@ from types import SimpleNamespace
 from typing import cast, Optional as O
 from unittest.mock import Mock, patch
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyUser, MasterKeyRekeying, MessageKeyContact, MessageKeyUser
 from src.common.crypto.pt_ct import MessageAssemblyPacketUserPT
-from src.common.entities.assembly_packet import MessageAssemblyPacket, MessageAssemblyPacketUser
+from src.common.entities.assembly_packet import (
+    MessageAssemblyPacket,
+    MessageAssemblyPacketUser,
+)
 from src.common.exceptions import CriticalError, ValidationError
 from src.common.queues import TxQueue
 from src.common.statics import AsmPacket, CompoundFieldLength, DBName, KeyDBMgmt, KeyLength, ProgramID

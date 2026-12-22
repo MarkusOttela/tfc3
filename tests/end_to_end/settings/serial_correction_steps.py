@@ -155,7 +155,7 @@ def reject_serial_input(journey: 'PreparedUsersJourney') -> None:
     QTest.keyClick(control, Qt.Key.Key_Backspace)
     QTest.keyClicks(control, journey.expected_text)
     if control.text() != journey.expected_text:
-        raise AssertionError('Serial error correction changed the complete draft')
+        raise AssertionError('Serial error correction clipped or normalized the complete draft')
     before = [(setting.key, setting.value) for setting in tx.backend.list_system_settings()]
     files: dict[Path, bytes] = {}
     for backend in (window.transmitter.backend, window.relay.backend, window.receiver.backend):

@@ -44,6 +44,7 @@ from src.gui.transmitter.statics import MESSAGE_TEXT_BACKGROUND_GRAY
 
 class MessageTextContrastSlider(QWidget):
     """Message text contrast slider with a live value preview."""
+
     SLIDER_WIDTH = 190
 
     def __init__(self,
@@ -96,6 +97,7 @@ class MessageTextContrastSlider(QWidget):
 
 class SettingsToggleSwitch(QCheckBox):
     """Phone-style boolean switch for settings rows."""
+
     TRACK_WIDTH  = 54
     TRACK_HEIGHT = 28
     KNOB_MARGIN  = 3
@@ -165,6 +167,7 @@ class SettingsToggleSwitch(QCheckBox):
 
 class AccessControlInfoPopover(PopoverBase):
     """Explain the effect of switching off an action's password requirement."""
+
     BUBBLE_BACKGROUND = BG_INSET
     DRAW_ARROW_JOIN   = True
 

@@ -335,7 +335,7 @@ impl RsCtx {
             // Reuse the updated dividend coefficient from the preceding steps.
             let coef = msg_out[i];
             if coef != 0 {
-                // The leading coefficient is 1. Start with the next term.
+                // Skip the monic leading term: no normalization is needed.
                 for j in 1..divisor.len() {
                     let dj = divisor[j];
                     if dj != 0 {

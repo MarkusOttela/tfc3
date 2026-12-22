@@ -29,7 +29,7 @@ from src.common.utils.encoding import (
     bound_public_key_encoded_length,
     convert_bound_public_key_text,
     decode_bound_public_key,
-    filter_bound_public_key_text,
+    normalize_bound_public_key_text,
 )
 from src.gui.common.theme.fonts import atkinson_mono_font, atkinson_mono_qss
 from src.gui.common.widgets.chunked_input import ChunkBoxBase, ChunkGridInput
@@ -40,7 +40,7 @@ class PublicKeyChunkBox(ChunkBoxBase):
     """One manual public-key chunk input."""
 
     focus_received = Signal(object)
-    clicked        = Signal()
+    clicked = Signal()
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                           Styling / presentation                          │
@@ -76,6 +76,7 @@ class PublicKeyChunkBox(ChunkBoxBase):
 
 class PublicKeyChunkInput(ChunkGridInput):
     """Chunked public-key input for manual MLKEM1024-X448 key exchange."""
+
     text_changed          = Signal(str)
     focused_chunk_changed = Signal(object)
     clicked               = Signal()
@@ -91,8 +92,9 @@ class PublicKeyChunkInput(ChunkGridInput):
                          margins            = (14, 10, 14, 10),
                          horizontal_spacing = 18)
 
-        self._encoding         : bytes  = bytes(PublicKeyEncoding.BASE32)
-        self._validation_color : O[str] = None
+        self._encoding: bytes = bytes(PublicKeyEncoding.BASE32)
+
+        self._validation_color: O[str] = None
 
         self._key_owner_address     = ''
         self._key_recipient_address = ''
@@ -137,7 +139,7 @@ class PublicKeyChunkInput(ChunkGridInput):
         self.text_changed.emit(self.partial_public_key_text())
 
     def public_key_text(self) -> str:
-        """Join the public-key text from all fields."""
+        """Return the public key as one normalized string."""
         return ''.join(field.text() for field in self._fields)
 
     def set_public_key_text(self,
@@ -147,13 +149,13 @@ class PublicKeyChunkInput(ChunkGridInput):
                             ) -> None:
         """Set public-key chunk fields from cached text."""
         if preserve_positions:
-            key_text = public_key[:self._key_length()].ljust(self._key_length())
+            normalized_key = public_key[:self._key_length()].ljust(self._key_length())
         else:
-            key_text = self._filter_key_text(public_key)[:self._key_length()]
+            normalized_key = self._normalize_text(public_key)[:self._key_length()]
 
-        self.set_chunk_text(key_text,
+        self.set_chunk_text(normalized_key,
                             emit_changed = emit_changed,
-                            filter_input = preserve_positions)
+                            normalize    = preserve_positions)
 
     def partial_public_key_text(self) -> str:
         """Return partial input while preserving chunk positions."""
@@ -199,9 +201,9 @@ class PublicKeyChunkInput(ChunkGridInput):
         """Return a styled public-key chunk field."""
         return PublicKeyChunkBox(validator)
 
-    def _filter_chunk_text(self, text: str) -> str:
+    def _normalize_chunk_text(self, text: str) -> str:
         """Return public-key input filtered for the active encoding."""
-        return self._filter_key_text(text)
+        return self._normalize_text(text)
 
     def _changed_text(self) -> str:
         """Return partial public-key text for text_changed."""
@@ -225,9 +227,9 @@ class PublicKeyChunkInput(ChunkGridInput):
 
         self.set_public_key_text(public_key, emit_changed=True)
 
-    def _filter_key_text(self, text: str) -> str:
+    def _normalize_text(self, text: str) -> str:
         """Return input text filtered for the active encoding."""
-        return filter_bound_public_key_text(text, self._encoding)
+        return normalize_bound_public_key_text(text, self._encoding)
 
     def _key_length(self) -> int:
         """Return the encoded hybrid public-key length for the active encoding."""

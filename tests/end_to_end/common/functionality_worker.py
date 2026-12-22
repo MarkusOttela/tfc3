@@ -357,8 +357,8 @@ class FunctionalityJourney(EmojiBrowserSteps):
                 self.check_emoji_history()
             elif command['action'] == 'exercise_emoji_suggestions':
                 self.exercise_emoji_suggestions()
-            elif command['action'] == 'check_emoji_menu_dismissal':
-                self.check_emoji_menu_dismissal()
+            elif command['action'] == 'exercise_emoji_lifecycle':
+                self.exercise_emoji_lifecycle()
             elif command['action'] == 'exercise_emoji_favorites':
                 self.exercise_emoji_favorites()
             elif command['action'] == 'sort_emoji_favorites':
@@ -1975,7 +1975,10 @@ def main(side                 : User,
         conditions = hold_database_commit(journey.file(side, 'database_interruption'),
                                           journey.file(side, 'database_commit_reached'))
     elif os.environ.get('TFC_E2E_RATCHET_CATCHUP') == '1':
-        from tests.end_to_end.one_on_one_messages.ratchet_catchup_steps import RatchetCatchupJourney, ratchet_catchup_conditions
+        from tests.end_to_end.one_on_one_messages.ratchet_catchup_steps import (
+            RatchetCatchupJourney,
+            ratchet_catchup_conditions,
+        )
         journey = RatchetCatchupJourney(side, shared, deadline)
         if side == User.Alice:
             conditions = ratchet_catchup_conditions(shared)
@@ -1983,12 +1986,12 @@ def main(side                 : User,
         from tests.end_to_end.common.prepared_users_steps import PreparedUsersJourney
         journey = PreparedUsersJourney(side, shared, working, deadline, e2e_test_port_number)
         if os.environ.get('TFC_E2E_PSK_IMPORT_INTERRUPTION') == '1':
-            from tests.end_to_end.key_exchanges.psk_exchange_steps import interrupt_psk_import
+            from tests.end_to_end.key_exchanges.psk_lifecycle_steps import interrupt_psk_import
             conditions = interrupt_psk_import(journey.file(side, 'psk_import_interruption'),
                                               journey.file(side, 'psk_import_write_reached'),
                                               journey.file(side, 'psk_import_release_write'))
         elif side == User.Bob and os.environ.get('TFC_E2E_OBSERVE_PENDING_PSK_MESSAGES') == '1':
-            from tests.end_to_end.key_exchanges.psk_exchange_steps import observe_pending_psk_messages
+            from tests.end_to_end.key_exchanges.psk_lifecycle_steps import observe_pending_psk_messages
             conditions = observe_pending_psk_messages(shared / 'bob.pending_psk_message')
     elif os.environ.get('TFC_E2E_MIGRATION') == '1':
         from tests.end_to_end.profile_migration.profile_migration_steps import ProfileMigrationJourney
@@ -2005,7 +2008,7 @@ def main(side                 : User,
         from tests.end_to_end.infrastructure.receive_recovery_steps import receive_fault_conditions
         conditions = receive_fault_conditions(receive_fault, shared / 'alice.corrupt_next_message')
 
-    argon2_costs = small_argon2_costs(minimum_memory=os.environ.get('TFC_E2E_MINIMUM_ARGON2_MEMORY') == '1')
+    argon2_costs = nullcontext() if os.environ.get('TFC_E2E_REAL_ARGON2') == '1' else small_argon2_costs()
     idle_clocks  = (control_inactivity_clocks(shared, side)
                     if os.environ.get('TFC_E2E_INACTIVITY_CLOCK') == '1' else nullcontext())
 
@@ -2046,9 +2049,8 @@ def main(side                 : User,
             'id': journey.settings_exit_id,
             'programs_closed': str(programs_closed),
             'children_stopped': str(children_stopped)})
-    error_file = journey.file(side, 'error')
-    if not journey.done and journey.error is None and not error_file.is_file():
-        publish(error_file, {
+    if not journey.done and journey.error is None:
+        publish(journey.file(side, 'error'), {
             'stage': journey.stage, 'traceback': 'Local-testing application exited early.'})
 
     return 0 if journey.done else 1

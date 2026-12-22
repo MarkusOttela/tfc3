@@ -26,7 +26,10 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.exceptions import ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength

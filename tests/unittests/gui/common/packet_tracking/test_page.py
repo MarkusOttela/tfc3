@@ -100,7 +100,7 @@ class TestPacketTrackingPage(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_factories_use_program_titles_and_expected_table_columns(self) -> None:
-        """Program packet pages open empty with the columns and actions for each stream."""
+        """Program packet pages expose only the identities and actions relevant to each stream."""
         for factory, title, headers in (
                 (PacketTrackingPage.for_transmitter, 'Transmitter Packets',
                  [['ID', 'Timestamp', 'Type', 'Dir', 'Nick', 'Receiver', 'Status', 'Redundancy', 'Resend']]),
@@ -117,7 +117,6 @@ class TestPacketTrackingPage(unittest.TestCase):
                 self.assertEqual(len(tables), len(headers))
                 for table, expected in zip(tables, headers):
                     model = self.model(table)
-                    self.assertEqual(model.rowCount(), 0)
                     self.assertEqual([model.headerData(i, Qt.Orientation.Horizontal) for i in range(model.columnCount())], expected)
                 self.assertTrue(self.button(page, 'Configure Data Diode').isEnabled())
                 if title == 'Transmitter Packets':
@@ -184,8 +183,6 @@ class TestPacketTrackingPage(unittest.TestCase):
     def test_auto_scroll_follows_each_tab_and_can_be_deactivated(self) -> None:
         """Page-level following affects both Relay tables and resumes the selected tab at its newest row."""
         page = self.show_page(PacketTrackingPage.for_relay())
-        for direction in (PacketDirection.RELAY_FROM_SOURCE, PacketDirection.RELAY_TO_DESTINATION):
-            page.apply_events([self.event(direction, packet_id, 'Alice') for packet_id in range(1, 41)])
         tables = self.tables(page)
         tabs = cast(QTabWidget, page.findChild(QTabWidget))
         page.activate_auto_scroll()
@@ -352,6 +349,22 @@ class TestPacketTrackingPage(unittest.TestCase):
         self.assertFalse(self.button(transmitter, 'Resend Range').isEnabled())
         self.assertIsNone(receiver.findChild(PacketRangeResendPopover))
 
+    def test_require_resends_changes_only_scaffold_rows_and_preserves_live_history(self) -> None:
+        """Toggling resend policy cannot replace a live packet stream with diagnostic mock rows."""
+        page = self.show_page(PacketTrackingPage.for_relay(require_resends_enabled=True))
+        source, destination = self.tables(page)
+        self.assertEqual(self.rows(source)[0].status, 'CORRUPT')
+        page.set_require_resends_enabled(False)
+        self.assertEqual(self.rows(source)[0].status, 'Received')
+        page.apply_events([self.event(PacketDirection.RELAY_FROM_SOURCE, 41, 'Alice')])
+        page.set_require_resends_enabled(True)
+        self.assertEqual([(row.packet_id, row.nick) for row in self.rows(source)], [(41, 'Alice')])
+        self.assertEqual(self.rows(destination)[0].status, 'Sent')
+        page.set_require_resends_enabled(True)
+        self.assertEqual([(row.packet_id, row.nick) for row in self.rows(source)], [(41, 'Alice')])
+        receiver = self.show_page(PacketTrackingPage.for_receiver(require_resends_enabled=True))
+        self.assertEqual(self.rows(self.tables(receiver)[0])[64].status, 'MISSED')
+
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                             Backend connection                            │
     # └───────────────────────────────────────────────────────────────────────────┘
@@ -423,21 +436,19 @@ class TestPacketTrackingPage(unittest.TestCase):
         self.assertFalse(page.has_live_events())
 
     def test_resend_without_handler_is_safe_and_receiver_history_can_be_cleared(self) -> None:
-        """Resend without a backend callback leaves history intact."""
+        """A scaffold page with no backend callback must not invent an operation."""
         page = self.show_page(PacketTrackingPage.for_transmitter())
         table = self.tables(page)[0]
-        page.apply_events([self.event(PacketDirection.TX_TO_RELAY, 41, 'Alice', PacketStatus.SENT)])
         table.selectRow(0)
         self.assertTrue(self.button(page, 'Resend Selected').isEnabled())
         QTest.mouseClick(self.button(page, 'Resend Selected'), Qt.MouseButton.LeftButton)
-        self.assertEqual([(row.packet_id, row.status) for row in self.rows(table)], [(41, 'Sent')])
+        self.assertEqual(self.model(table).rowCount(), 150)
         receiver = self.show_page(PacketTrackingPage.for_receiver())
-        receiver.apply_events([self.event(PacketDirection.RECEIVER_FROM_RELAY, 42, 'Bob')])
         receiver.clear_history()
         self.assertEqual(self.model(self.tables(receiver)[0]).rowCount(), 0)
 
     def test_persisted_rows_are_loaded_for_exact_namespace_and_direction(self) -> None:
-        """Restore only the saved direction and leave the other table empty."""
+        """One restored direction must not mark another stream live or erase its scaffold."""
         page = self.show_page(PacketTrackingPage.for_relay())
         source, destination = self.tables(page)
         stored = PacketTrackingRow(41, NOW, 'Message', 'From', 'Bob', 'bob', status='Received')
@@ -446,13 +457,12 @@ class TestPacketTrackingPage(unittest.TestCase):
         self.assertEqual(load.call_args_list, [call('bob-profile', PacketDirection.RELAY_FROM_SOURCE, buffer_key=None),
                                               call('bob-profile', PacketDirection.RELAY_TO_DESTINATION, buffer_key=None)])
         self.assertFalse(source.has_live_events())
-        self.assertEqual(self.rows(source), [])
         self.assertTrue(destination.has_live_events())
         self.assertEqual([(row.packet_id, row.nick) for row in self.rows(destination)], [(41, 'Bob')])
 
-    def test_blocker_focus_selects_tab_with_live_missed_packet(self) -> None:
-        """Focus the missed destination packet when the source stream has no blocker."""
-        page = self.show_page(PacketTrackingPage.for_relay())
+    def test_blocker_focus_ignores_scaffold_and_selects_correct_live_tab(self) -> None:
+        """A live missed destination packet must select its tab without trusting mock corruption."""
+        page = self.show_page(PacketTrackingPage.for_relay(require_resends_enabled=True))
         self.assertFalse(page.has_blocking_packets())
         self.assertEqual(page.blocking_packet_keys(), set())
         self.assertFalse(page.focus_first_blocking_packet())

@@ -123,7 +123,7 @@ class TestRelayMigrationInbox(unittest.TestCase):
             ([[contact, source,    source,      timestamp]],  'another route'),
             ([[contact, unrelated, destination, timestamp]],  'another route'),
             ([[contact, source,    destination, 'invalid']],  'invalid timestamp'),
-            ([[contact, source,    destination, spaced]],     'timestamp did not match the saved ISO format'),
+            ([[contact, source,    destination, spaced]],     'non-canonical timestamp'),
         )
         cases = [(b'\xff', 'invalid JSON'), (b'{', 'invalid JSON')]
         cases.extend((json.dumps(records).encode(), message) for records, message in record_cases)
@@ -236,7 +236,7 @@ class TestRelayMigrationResponses(unittest.TestCase):
         self.assertEqual(restored.get_list_of_migration_responses(), [self.response])
         self.assertEqual(restored.get_confirmation_codes(), [(self.alice, self.destination, self.code)])
 
-    def test_replacement_preserves_receipt_order_and_saved_responses_and_codes(self) -> None:
+    def test_replacement_preserves_receipt_order_and_canonical_response_and_code_payloads(self) -> None:
         """Move a replacement to the end without sorting by its older timestamp."""
         bob = replace(self.response, contact_address=self.bob,
                       timestamp=self.timestamp.replace(tzinfo=None))
@@ -553,13 +553,13 @@ class TestRelayMigrationResponses(unittest.TestCase):
                     self.load_plaintext(json.dumps(payload).encode())
 
     def test_load_rejects_invalid_response_timestamps_and_addresses_without_repairs(self) -> None:
-        """Reject wrong field types and timestamps or identities with unexpected spellings."""
+        """Reject invalid types, noncanonical timestamps and noncanonical identities."""
         record: dict[str, object] = {'timestamp': self.timestamp.isoformat(), 'contact_address': self.alice,
                                     'new_address': self.destination, 'confirmation_code': None}
         invalid: tuple[tuple[str, object, str], ...] = (
             ('timestamp', 7, 'timestamp'),
             ('timestamp', 'yesterday', 'invalid timestamp'),
-            ('timestamp', '2026-10-08T12:34:56.123456Z', 'timestamp did not match the saved ISO format'),
+            ('timestamp', '2026-10-08T12:34:56.123456Z', 'non-canonical timestamp'),
             ('contact_address', 7, 'contact_address'),
             ('new_address', 7, 'new_address'),
             ('contact_address', 'invalid', 'address length'),
@@ -611,11 +611,11 @@ class TestRelayMigrationResponses(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, message):
                     self.load_plaintext(json.dumps(payload).encode())
 
-    def test_load_rejects_invalid_or_uppercase_hex_codes_in_both_collections(self) -> None:
-        """Reject codes with unexpected letter case or whitespace."""
+    def test_load_rejects_invalid_or_noncanonical_hex_codes_in_both_collections(self) -> None:
+        """Reject malformed code encodings instead of normalizing their case or whitespace."""
         invalid: tuple[tuple[object, str], ...] = (
             (7, 'confirmation_code'), ('', 'invalid code'), ('gg', 'invalid code'),
-            ('a', 'invalid code'), ('af00', 'invalid code'), ('0AF', 'must use three lowercase hexadecimal digits'),
+            ('a', 'invalid code'), ('af00', 'invalid code'), ('0AF', 'non-canonical code'),
             ('0a f', 'invalid code'), (' 0af ', 'invalid code'),
         )
         for collection in ('responses', 'confirmation_codes'):

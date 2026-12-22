@@ -26,7 +26,10 @@ from multiprocessing import Process
 from PySide6.QtCore import QObject, Signal
 
 from src.backend.transmitter.process_log_writer import process_log_writer
-from src.backend.transmitter.process_noise_generator import process_noise_command_generator, process_noise_message_generator
+from src.backend.transmitter.process_noise_generator import (
+    process_noise_command_generator,
+    process_noise_message_generator,
+)
 from src.backend.transmitter.process_scheduled_messages import process_scheduled_messages
 from src.backend.transmitter.process_sender import process_sender
 from src.common.exceptions import CriticalError, SerialInterfaceError
@@ -50,6 +53,7 @@ from src.gui.transmitter.backend_and_state.window_state import TxWindow
 
 class TransmitterStartupSignals(QObject):
     """Carry Transmitter backend startup results from the worker to the GUI thread."""
+
     started       = Signal(object)
     failed        = Signal(str)
     serial_failed = Signal(str)

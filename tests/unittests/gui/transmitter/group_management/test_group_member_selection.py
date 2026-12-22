@@ -1,4 +1,4 @@
-"""Test group-member identification and delayed selection feedback."""
+"""Test canonical group-member identities and delayed selection feedback."""
 
 import os
 import unittest

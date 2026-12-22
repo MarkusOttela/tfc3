@@ -179,7 +179,7 @@ class RelayProfileSetupRecord:
                              ciphertext      : bytes,
                              associated_data : bytes,
                              ) -> 'RelayProfileSetupRecord':
-        """Authenticate and decode a profile record bound to its identity."""
+        """Authenticate and decode one canonical profile record bound to its identity."""
         try:
             plaintext = buffer_key.auth_and_decrypt(ciphertext, ad=associated_data)
         except CryptoError as error:
@@ -188,15 +188,15 @@ class RelayProfileSetupRecord:
         profile, offset = _parse_relay_profile_setup_record(buffer_key=buffer_key, serialized_records=plaintext, offset=0)
         if (profile.profile_pub_key != profile_id or offset != len(plaintext)
                 or profile._serialize_plaintext() != plaintext):
-            raise ValidationError('Relay profile setup used an unexpected record format or mismatched identity.')
+            raise ValidationError('Relay profile setup used a non-canonical encoding or mismatched identity.')
         return profile
 
 
 def _decode_relay_boolean(encoded: bytes, *, label: str) -> bool:
-    """Decode a Relay boolean field that uses 0x00 or 0x01."""
+    """Decode one canonical Relay boolean field."""
     if encoded == b'\x00': return False
     if encoded == b'\x01': return True
-    raise ValidationError(f'Relay profile setup {label} must be a boolean byte of 0x00 or 0x01.')
+    raise ValidationError(f'Relay profile setup {label} was not a canonical boolean.')
 
 
 def _validate_relay_profile_fields(*,
@@ -212,23 +212,23 @@ def _validate_relay_profile_fields(*,
                                    migration_count_bytes : bytes,
                                    ) -> None:
     """Validate every fixed-width field before constructing domain values."""
-    validate_bytes(onion_key_bytes,       label='relay_profile_onion_private_key', is_length=KeyLength.ONION_SERVICE_PRIVATE_KEY, not_all_zeros=True)
-    validate_bytes(confirmation_bytes,    label='relay_profile_confirmation_code', is_length=FieldLength.CONFIRM_CODE)
-    validate_bytes(desired_online_bytes,  label='relay_profile_desired_online',    is_length=FieldLength.ENCODED_BOOLEAN)
-    validate_bytes(generation_bytes,      label='relay_profile_generation',        is_length=FieldLength.ENCODED_INTEGER)
-    validate_bytes(login_online_bytes,    label='relay_profile_login_online',      is_length=FieldLength.ENCODED_BOOLEAN)
-    validate_bytes(timezone_bytes,        label='relay_profile_timezone',          is_length=FieldLength.PADDED_UTF32_STR)
-    validate_bytes(schedule_bytes,        label='relay_profile_schedule',          is_length=WEEKLY_SCHEDULE_LENGTH)
-    validate_bytes(pending_count_bytes,   label='relay_profile_pending_count',     is_length=FieldLength.ENCODED_INTEGER)
-    validate_bytes(existing_count_bytes,  label='relay_profile_existing_count',    is_length=FieldLength.ENCODED_INTEGER)
-    validate_bytes(migration_count_bytes, label='relay_profile_migration_count',   is_length=FieldLength.ENCODED_INTEGER)
+    validate_bytes(onion_key_bytes,      label='relay_profile_onion_private_key', is_length=KeyLength.ONION_SERVICE_PRIVATE_KEY, not_all_zeros=True)
+    validate_bytes(confirmation_bytes,   label='relay_profile_confirmation_code', is_length=FieldLength.CONFIRM_CODE)
+    validate_bytes(desired_online_bytes, label='relay_profile_desired_online',    is_length=FieldLength.ENCODED_BOOLEAN)
+    validate_bytes(generation_bytes,     label='relay_profile_generation',        is_length=FieldLength.ENCODED_INTEGER)
+    validate_bytes(login_online_bytes,   label='relay_profile_login_online',      is_length=FieldLength.ENCODED_BOOLEAN)
+    validate_bytes(timezone_bytes,       label='relay_profile_timezone',          is_length=FieldLength.PADDED_UTF32_STR)
+    validate_bytes(schedule_bytes,       label='relay_profile_schedule',          is_length=WEEKLY_SCHEDULE_LENGTH)
+    validate_bytes(pending_count_bytes,  label='relay_profile_pending_count',     is_length=FieldLength.ENCODED_INTEGER)
+    validate_bytes(existing_count_bytes, label='relay_profile_existing_count',    is_length=FieldLength.ENCODED_INTEGER)
+    validate_bytes(migration_count_bytes, label='relay_profile_migration_count',  is_length=FieldLength.ENCODED_INTEGER)
 
 
 def _decode_relay_profile_policy(*,
                                  timezone_bytes : bytes,
                                  schedule_bytes : bytes,
                                  ) -> tuple[str, tuple[ProfileScheduleRow, ...]]:
-    """Decode the stored timezone name and seven-row weekly schedule."""
+    """Decode the canonical timezone and seven-row weekly schedule."""
     try:
         timezone_name = padded_bytes_to_str(timezone_bytes)
         schedule      = tuple(ProfileScheduleRow.deserialize(row_bytes)

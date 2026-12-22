@@ -57,7 +57,7 @@ class TestSystemLog(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_label_and_selection_style_start_unchecked(self) -> None:
-        """Identify the system log by its fixed title and theme role."""
+        """Identify the system log through its canonical title and semantic theme role."""
         self.assertEqual(self.button.text(), SYSTEM_LOG_TITLE)
         self.assertEqual(self.button.property('role'), 'systemLog')
         self.assertTrue(self.button.isCheckable())

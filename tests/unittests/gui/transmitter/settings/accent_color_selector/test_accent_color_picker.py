@@ -33,7 +33,7 @@ class TestAccentColorPicker(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def assert_color(self, expected: str) -> None:
-        """Check that the RGB, hex, and visual pickers show the same color."""
+        """Check RGB, hex and visual pickers against the same canonical color."""
         color = QColor(expected)
         self.assertEqual(self.picker._color.name(), expected)
         self.assertEqual(self.picker._hex.text(), expected[1:])

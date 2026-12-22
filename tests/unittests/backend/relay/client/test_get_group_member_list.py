@@ -105,8 +105,8 @@ class TestGroupMemberListParsing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Group member list response was too large'):
             load_bounded_group_member_list_response(response)
 
-    def test_parser_trims_address_lines_and_skips_blank_lines(self) -> None:
-        """Return full account addresses in received order, including duplicates."""
+    def test_parser_normalizes_valid_addresses_and_ignores_blank_lines(self) -> None:
+        """Return canonical accounts in received order, including duplicates."""
         alice = nick_to_onion_address('Alice')
         bob   = nick_to_onion_address('Bob')
         data  = f'  {alice}  \n\n{bob}\n{alice}\n'.encode()
@@ -114,7 +114,7 @@ class TestGroupMemberListParsing(unittest.TestCase):
         self.assertEqual(parse_group_member_list(data), (alice, bob, alice))
 
     def test_parser_rejects_invalid_unicode_and_addresses(self) -> None:
-        """Reject malformed text and invalid Onion Addresses at the ingress boundary."""
+        """Reject malformed text and invalid Onion addresses at the ingress boundary."""
         cases = [(b'\xff', UnicodeDecodeError),
                  (b'not-an-onion-address\n', ValidationError)]
         for malformed, error_type in cases:

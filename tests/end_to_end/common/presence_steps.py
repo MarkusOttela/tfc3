@@ -75,7 +75,7 @@ class PresenceSteps(KeySteps):
                 and len(relay_rows) == 1 and relay_rows[0].online == self.expected_online)
 
     def set_profile_online(self) -> None:
-        """Use the online or offline button in the Transmitter profile menu."""
+        """Use the Transmitter profile context menu's lifecycle button."""
         tx      = self.window.transmitter._conversation_page
         profile = self.presence_profile()
         label   = 'Bring Profile Online' if self.expected_online else 'Take Profile Offline'

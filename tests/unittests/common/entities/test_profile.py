@@ -220,8 +220,8 @@ class TestProfile(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     validate_profile_timezone(timezone_name)  # type: ignore[arg-type]
 
-    def test_constructor_rejects_wrong_field_types_and_trims_name(self) -> None:
-        """Require the expected types and trim surrounding whitespace from printable names."""
+    def test_constructor_rejects_invalid_typed_fields_and_normalizes_name(self) -> None:
+        """Enforce domain types while retaining normalized printable profile names."""
         self.assertEqual(profile(name='  Work  ').name, 'Work')
         cases = ({'name': 1},
                  {'onion_private_key': b'key'},
@@ -277,7 +277,7 @@ class TestProfileReplica(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'contain exactly'):
             ProfileReplica.deserialize(serialized)
 
-    def test_replica_rejects_invalid_unicode_and_alternate_name_encoding(self) -> None:
+    def test_replica_rejects_invalid_unicode_and_noncanonical_name_encoding(self) -> None:
         """Reject malformed UTF-32 and padding that does not reserialize identically."""
         serialized = bytearray(ProfileReplica.from_profile(profile()).serialize())
         name_offset = 32
@@ -287,7 +287,7 @@ class TestProfileReplica(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'name was not valid UTF-32'):
             ProfileReplica.deserialize(bytes(malformed_unicode))
 
-        alternate_encoding = serialized[:]
-        alternate_encoding[name_offset + 4 + len('Work') * 4:name_offset + 8 + len('Work') * 4] = b'\xfa\x00\x00\x00'
-        with self.assertRaisesRegex(ValidationError, 'did not match the stored binary format'):
-            ProfileReplica.deserialize(bytes(alternate_encoding))
+        noncanonical = serialized[:]
+        noncanonical[name_offset + 4 + len('Work') * 4:name_offset + 8 + len('Work') * 4] = b'\xfa\x00\x00\x00'
+        with self.assertRaisesRegex(ValidationError, 'used a non-canonical encoding'):
+            ProfileReplica.deserialize(bytes(noncanonical))

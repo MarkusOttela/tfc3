@@ -29,7 +29,9 @@ from src.backend.relay.delivery_receipt import verify_delivery_response
 from src.common.exceptions import SoftError
 from src.common.statics import DatagramHeader
 from tests.end_to_end.common.actions import run_action
-from tests.end_to_end.common.blocking_checks import deliver_file, wait_for_profile_route, wait_for_relay_buffers
+from tests.end_to_end.common.blocking_checks import (
+    deliver_file, wait_for_profile_route, wait_for_relay_buffers,
+)
 from tests.end_to_end.common.prepared_users import load_test_users
 from tests.end_to_end.common.session import FunctionalitySession
 from tests.end_to_end.common.statics import MsgDir, User

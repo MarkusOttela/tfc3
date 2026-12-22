@@ -382,7 +382,7 @@ class TestProfileSnapshots(ProfileDirectoryTestCase):
                          {first.profile_pub_key: (True, 0)})
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                         Serialization Validation                          │
+    # │                         Serialization Invariants                          │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_serialize_rejects_inconsistent_internal_state(self) -> None:
@@ -400,7 +400,7 @@ class TestProfileSnapshots(ProfileDirectoryTestCase):
              'active profile is absent'))
         for index, (changes, message) in enumerate(cases):
             with self.subTest(message=message):
-                database  = MemoryDatabase(self.path / f'invalid_profile_state_{index}')
+                database  = MemoryDatabase(self.path / f'invariant_{index}')
                 candidate = open_directory(database, max_profiles=1)
                 for attribute, value in changes.items():
                     setattr(candidate, attribute, value)
@@ -408,11 +408,11 @@ class TestProfileSnapshots(ProfileDirectoryTestCase):
                     candidate.serialize()
 
 
-class TestProfileDirectoryChanges(ProfileDirectoryTestCase):
+class TestProfileLifecycle(ProfileDirectoryTestCase):
     """Test incremental profile creation, mutation, and deletion."""
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                             Profile Management                            │
+    # │                            Profile Lifecycle                              │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_normal_order_preserves_pins_identity_and_active_selection_after_reload(self) -> None:
@@ -498,7 +498,7 @@ class TestProfileDirectoryChanges(ProfileDirectoryTestCase):
             self.assertEqual(database.store_calls, stores)
 
     def test_add_select_rename_and_query_profiles(self) -> None:
-        """Save profile changes and expose the selected profile."""
+        """Persist lifecycle changes and expose the selected profile."""
         directory, _database = self.directory()
         first                = replica(1, 'First', 0)
         second               = replica(2, 'Second', 1)

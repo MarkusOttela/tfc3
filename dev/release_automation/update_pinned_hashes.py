@@ -83,8 +83,8 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def repo_relative_path(path_text: str) -> str:
-    """Strip whitespace and a leading ./, then use forward slashes."""
+def normalize_repo_path(path_text: str) -> str:
+    """Normalize the repo path."""
     path_text = path_text.strip()
     if path_text.startswith('./'):
         path_text = path_text[2:]
@@ -111,39 +111,39 @@ def collect_whitelisted_paths(project_root   : Path,
     seen           : set[str]  = set()
 
     for relative_path in manifest_files:
-        repo_path = repo_relative_path(relative_path)
-        absolute  = project_root / repo_path
+        normalized = normalize_repo_path(relative_path)
+        absolute   = project_root / normalized
 
         if not absolute.exists():
-            raise FileNotFoundError(f'Whitelisted file does not exist: {repo_path}')
+            raise FileNotFoundError(f'Whitelisted file does not exist: {normalized}')
         if not absolute.is_file():
-            raise RuntimeError(f'Whitelisted file is not a file: {repo_path}')
+            raise RuntimeError(f'Whitelisted file is not a file: {normalized}')
 
-        if repo_path not in seen:
-            expected_paths.append(repo_path)
-            seen.add(repo_path)
+        if normalized not in seen:
+            expected_paths.append(normalized)
+            seen.add(normalized)
 
     for relative_dir in manifest_dirs:
-        repo_dir     = repo_relative_path(relative_dir)
-        absolute_dir = project_root / repo_dir
+        normalized_dir = normalize_repo_path(relative_dir)
+        absolute_dir   = project_root / normalized_dir
 
         if not absolute_dir.exists():
-            raise FileNotFoundError(f'Whitelisted directory does not exist: {repo_dir}')
+            raise FileNotFoundError(f'Whitelisted directory does not exist: {normalized_dir}')
         if not absolute_dir.is_dir():
-            raise RuntimeError(f'Whitelisted directory is not a directory: {repo_dir}')
+            raise RuntimeError(f'Whitelisted directory is not a directory: {normalized_dir}')
 
         for path in sorted(p for p in absolute_dir.rglob('*') if p.is_file()):
-            repo_path = path.relative_to(project_root).as_posix()
-            if repo_path == repo_relative_path(DEFAULT_HASH_LIST.relative_to(project_root).as_posix()):
+            normalized = path.relative_to(project_root).as_posix()
+            if normalized == normalize_repo_path(DEFAULT_HASH_LIST.relative_to(project_root).as_posix()):
                 continue
             if '__pycache__' in path.parts:
                 continue
             if path.suffix in {'.pyc', '.pyo'}:
                 continue
 
-            if repo_path not in seen:
-                expected_paths.append(repo_path)
-                seen.add(repo_path)
+            if normalized not in seen:
+                expected_paths.append(normalized)
+                seen.add(normalized)
 
     return expected_paths
 

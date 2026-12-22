@@ -78,8 +78,8 @@ class MasterKeyLoginWorker(QObject):
         """Use the entered password to create or authenticate the master key."""
         if self._master_key is None:
             return MasterKey(self._launch_arguments,
-                             password_provider      = self._password_provider,
-                             cost_progress_callback = self._report_cost_progress)
+                             password_provider=self._password_provider,
+                             cost_progress_callback=self._report_cost_progress)
 
         if not self._master_key.authenticate_password(self._password):
             raise InvalidPassword
@@ -131,8 +131,8 @@ class MasterKeyLoginPageBase(Page):
         self._locked_master_key        : O[MasterKey] = None
         self._pending_login_failure    : O[str]       = None
 
-        self._new_install                   = not MasterKey.login_database_exists(launch_arguments)
-        self._force_compact_login_layout    = bool(launch_arguments.local_test)
+        self._new_install = not MasterKey.login_database_exists(launch_arguments)
+        self._force_compact_login_layout = bool(launch_arguments.local_test)
         self._compact_login_layout: O[bool] = None
 
         self._panel        : Panel
@@ -593,9 +593,8 @@ class MasterKeyLoginPageBase(Page):
             return
 
         master_key = self._authenticated_master_key
-
         self._authenticated_master_key = None
-        self._locked_master_key        = None
+        self._locked_master_key = None
 
         self.unlocked.emit(master_key)
 

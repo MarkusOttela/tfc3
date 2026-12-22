@@ -24,7 +24,10 @@ import unittest
 from dataclasses import replace
 from typing import Any, Callable, cast
 
-from src.backend.relay.profile_registry import RelayProfileRegistry, RelayProfileRuntimeRecord
+from src.backend.relay.profile_registry import (
+    RelayProfileRegistry,
+    RelayProfileRuntimeRecord,
+)
 from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyProfile, OnionServicePrivateKey
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.entities.confirm_code import ConfirmationCode
@@ -61,7 +64,7 @@ class TestRelayProfileRuntimeRecord(unittest.TestCase):
     """Test Relay-safe property projections from one validated setup record."""
 
     def test_properties_preserve_credentials_contacts_and_typed_profile_identity(self) -> None:
-        """Expose the full account address, role-specific ID, key, and immutable contact partitions."""
+        """Expose the canonical account, role-specific ID, key, and immutable contact partitions."""
         pending = nick_to_contact_pub_key('Pending')
         existing = nick_to_contact_pub_key('Existing')
         setup = setup_record('Work', pending=(pending,), existing=(existing,))
@@ -233,7 +236,7 @@ class TestRelayProfileRegistry(unittest.TestCase):
         self.assertEqual(registry.get(setup.onion_address).existing_contacts, frozenset())
 
     def test_client_routes_are_profile_scoped_sorted_and_filterable(self) -> None:
-        """Keep matching contacts separate by profile and filter by online state."""
+        """Retain duplicate remote identities across profiles and filter lifecycle state."""
         shared = nick_to_contact_pub_key('Shared')
         other = nick_to_contact_pub_key('Other')
         first = setup_record('First', pending=(shared,), existing=(other,))

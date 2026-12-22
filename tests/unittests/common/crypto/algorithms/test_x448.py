@@ -97,7 +97,7 @@ class TestX448(unittest.TestCase):
     """
 
     def test_generate_private_key_function_returns_private_key_object(self) -> None:
-        """Return an X448 private-key object from cryptography."""
+        """Return a canonical cryptography X448 private-key object."""
         self.assertIsInstance(X448.generate_private_key(), X448PrivateKey)
 
     def test_x448_private_key_size(self) -> None:
@@ -106,7 +106,7 @@ class TestX448(unittest.TestCase):
         self.assertEqual(len(private_key_bytes), KeyLength.X448_PRIVATE_KEY)
 
     def test_private_key_public_key_returns_public_key_with_correct_type_and_size(self) -> None:
-        """Derive an X448 public-key object with the required length."""
+        """Derive a canonical public-key object with the required length."""
         private_key = X448.generate_private_key()
         public_key  = private_key.public_key()
 

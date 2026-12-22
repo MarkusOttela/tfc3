@@ -62,7 +62,10 @@ from src.datagrams.rp_rx.whois_group_member import DatagramWhoisGroupMember
 from src.datagrams.tx_rp.buffer_key import DatagramRelayBufferKey
 from src.datagrams.tx_rp.classify_file_token import DatagramClassifyFileToken
 from src.datagrams.tx_rp.command.block_contact import DatagramBlockContact
-from src.datagrams.tx_rp.command.change_setting import DatagramRelayChangeSetting, DatagramRelayRuntimeSettings
+from src.datagrams.tx_rp.command.change_setting import (
+    DatagramRelayChangeSetting,
+    DatagramRelayRuntimeSettings,
+)
 from src.datagrams.tx_rp.command.change_setting_accent_color import DatagramSetAccentColor
 from src.datagrams.tx_rp.command.clear_public_key_input import DatagramRelayClearPublicKeyInput
 from src.datagrams.tx_rp.command.close_migration_request import DatagramCloseMigrationRequest
@@ -81,8 +84,14 @@ from src.datagrams.tx_rp.command.delete_public_key import DatagramRelayDeletePub
 from src.datagrams.tx_rp.command.export_fingerprints import DatagramRelayExportFingerprints
 from src.datagrams.tx_rp.command.group_structure import DatagramRelayGroupStructure
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
-from src.datagrams.tx_rp.command.setup_complete import DatagramRelaySetupComplete, DatagramRelaySetupConfirmation
+from src.datagrams.tx_rp.command.profile_lifecycle import (
+    DatagramRelayBringProfileOnline,
+    DatagramRelayTakeProfileOffline,
+)
+from src.datagrams.tx_rp.command.setup_complete import (
+    DatagramRelaySetupComplete,
+    DatagramRelaySetupConfirmation,
+)
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
 from src.datagrams.tx_rp.contact_card import DatagramRelayContactCard
 from src.datagrams.tx_rp.declassify_file import DatagramDeclassifyFile
@@ -93,7 +102,10 @@ from src.datagrams.tx_rp.diff_comparison.partial_mlkem1024x448_public_key import
 from src.datagrams.tx_rp.diff_comparison.partial_tfc_address import DatagramRelayPartialTFCAddress
 from src.datagrams.tx_rp.diff_comparison.public_key_edit import DatagramRelayPublicKeyEdit
 from src.datagrams.tx_rp.file_multicast import DatagramFileMulticast
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
+    DatagramGroupAddMember,
+    DatagramGroupRemMember,
+)
 from src.datagrams.tx_rp.group_management.group_msg_flat import DatagramGroupExit, DatagramGroupInvite, DatagramGroupJoin
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest
 from src.datagrams.tx_rp.migration_response import DatagramMigrationResponse
@@ -216,13 +228,11 @@ class Gateway:
 
         if self.local_test_input is not None or self.local_test_output is not None:
             pass  # Socket readers and writers connect after application startup.
-
         elif self.settings.local_testing_mode:
             if self.settings.program_id in [ProgramID.TX, ProgramID.RP]:
                 self.client_establish_socket()
             if self.settings.program_id in [ProgramID.RP, ProgramID.RX]:
                 self.server_establish_socket()
-
         elif not self.settings.qubes and not self.test_run:
             if self.settings.program_id == ProgramID.RX and self.settings.serial_interfaces:
                 pass  # Configured readers open their own ports after process startup.
@@ -323,20 +333,20 @@ class Gateway:
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def write_rxp_datagram(self,
-                           datagram : (DatagramReceiverCommand
-                                       | DatagramFilePassthrough
-                                       | DatagramContactOnlineStatus
-                                       | DatagramProfileOnlineStatus
-                                       | DatagramWhoisGroupMember
-                                       | DatagramWhoisGroupID
-                                       | DatagramReceiverGroupNotification
-                                       | DatagramIncomingMessage
-                                       | DatagramOutgoingMessage
-                                       | DatagramFileMulticast
-                                       | DatagramFileMulticastFragment
-                                       | DatagramClassifyCommit
-                                       | DatagramClassifyFileCancel
-                                       | DatagramClassifyFileFragment),
+                           datagram     : (DatagramReceiverCommand
+                                           | DatagramFilePassthrough
+                                           | DatagramContactOnlineStatus
+                                           | DatagramProfileOnlineStatus
+                                           | DatagramWhoisGroupMember
+                                           | DatagramWhoisGroupID
+                                           | DatagramReceiverGroupNotification
+                                           | DatagramIncomingMessage
+                                           | DatagramOutgoingMessage
+                                           | DatagramFileMulticast
+                                           | DatagramFileMulticastFragment
+                                           | DatagramClassifyCommit
+                                           | DatagramClassifyFileCancel
+                                           | DatagramClassifyFileFragment),
                            ) -> bytes:
         """Send and return a numbered Relay packet for its in-memory repeat burst."""
         valid_datagrams = (DatagramReceiverCommand,
@@ -876,7 +886,7 @@ class Gateway:
         Output records carry decoded bytes and their receive-start anchor;
         dispatchers must bypass further transport decoding. The caller owns
         both queues and the process lifetime, monitors failures, and stops this
-        worker before closing its queues. The worker raises queue and receive errors.
+        worker before closing its queues. Queue and receive failures propagate.
         Timestamp each outcome after collection/validation, preserving the
         dispatcher's existing wall-clock receipt time separately from monotonic
         reader metadata. Failed groups publish one observed wire frame as raw
@@ -933,8 +943,8 @@ class Gateway:
         Call from the non-daemon scheduler using TFC's configured fork start
         method. Each child opens its own port and publishes to copies_queue.
         The caller must stop the returned readers before disposing of that
-        queue. If a reader fails to start, stop any readers already created
-        and raise the error. Discard the queue before retrying.
+        queue. On a launch failure, clean up all created handles and propagate
+        the failure; discard the queue before retrying a failed launch.
         """
         readers: list[Process] = []
 
@@ -994,8 +1004,7 @@ class Gateway:
         internal queue. Shutdown discards pending copies. The caller owns the
         packet output queue, monitors this scheduler, and requests shutdown and
         joins it before closing that queue. Port readiness is separate from
-        worker liveness. The caller starts the application and connects the
-        packet output queue to the dispatcher.
+        worker liveness. The caller owns application startup and dispatch wiring.
         """
         if should_stop():
             return
@@ -1213,10 +1222,9 @@ class Gateway:
         for interface in enabled:
             name = f'serial_reader:{interface.serial_interface}'
             if name not in running:
-                reader = Process(name   = name,
-                                 target = self.read_local_copies if self.local_test_input is not None
-                                          else self.read_serial_copies,
-                                 args   = (copies_queue, interface))
+                reader = Process(name=name,
+                                 target=self.read_local_copies if self.local_test_input is not None else self.read_serial_copies,
+                                 args=(copies_queue, interface))
                 readers.append(reader)
                 reader.start()
 

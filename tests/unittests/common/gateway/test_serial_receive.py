@@ -124,7 +124,7 @@ class TestSerialReception(unittest.TestCase):
         mock_sleep.assert_called_once_with(0.0001)
         self.assertEqual(mock_clock.call_count, 4)
 
-    def test_frame_reader_raises_transport_error(self) -> None:
+    def test_frame_reader_propagates_transport_failure(self) -> None:
         """Leave reconnect decisions to the caller without returning partial data."""
         port = MagicMock()
         port.read_all.side_effect = OSError('disconnected')

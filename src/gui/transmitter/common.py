@@ -42,7 +42,7 @@ from src.gui.common.theme.colors import (
     HELP_NETWORKED_COMPUTER,
     HELP_PROTECTION_KEY,
     HELP_SOURCE_COMPUTER,
-    parse_hex_color,
+    normalize_hex_color,
     PLACEHOLDER_BACKGROUND,
     TEXT_CAUTION,
     TEXT_HEADER,
@@ -60,7 +60,7 @@ from src.gui.transmitter.statics import HELP_SECTION_SPACING_PATTERN, TRANSMITTE
 
 def validated_accent_color(color: object, default: str) -> str:
     """Return a valid GUI accent color."""
-    return parse_hex_color(color, default) or default
+    return normalize_hex_color(color, default) or default
 
 
 def saved_gui_accent_color(default: str = ACCENT) -> str:

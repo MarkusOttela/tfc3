@@ -1,4 +1,4 @@
-"""Test Receiver worker setup, start and stop behavior, and stdin fallback.
+"""Test Receiver process dependency bindings, lifecycle and stdin fallback.
 
 Copyright (C) 2013-2027  Markus Ottela
 Licensed under the GNU GPL v3 or later.

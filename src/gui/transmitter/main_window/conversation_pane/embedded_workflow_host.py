@@ -218,7 +218,7 @@ class ContactCreationMixin:
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def __init__(self) -> None:
-        """Initialize the open dialogs and drafts for contact and group creation."""
+        """Create the lifecycle state owned by embedded creation workflows."""
         super().__init__()
 
         self._add_contact_dialog         : O[AddContactDialog]     = None
@@ -323,18 +323,16 @@ class ContactCreationMixin:
 
         self.clear_embedded_group_form(remove_placeholder=True)
         self.clear_embedded_key_exchange()
-
         dialog = SelectProfileDialog(window, backend.list_profiles(), window.display_settings.accent_color)
         dialog.setWindowFlags(Qt.WindowType.Widget)
         dialog.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        dialog.ok_enabled_changed.connect(window.conversation_pane.embedded_workflow_header_actions.set_add_contact_ok_enabled)
+        dialog.ok_enabled_changed.connect(
+            window.conversation_pane.embedded_workflow_header_actions.set_add_contact_ok_enabled)
         dialog.accepted.connect(self._accept_profile_selection)
         dialog.rejected.connect(self._cancel_embedded_add_contact_form)
-
         self._profile_selection_dialog = dialog
         self._contact_profile_choice   = None
         self._saved_contact_fields     = ('', '', KexMethod.MLKEM1024_X448)
-
         window.show_add_contact_placeholder('', '')
         window.conversation_pane.embedded_workflow_host.show_workflow(dialog)
         window.select_add_contact_placeholder()
@@ -356,9 +354,7 @@ class ContactCreationMixin:
                     window.conversation_pane.embedded_workflow_host.show_workflow(dialog)
                     window.update_conversation_state()
                     return
-
         self._contact_profile_choice = choice
-
         try:
             self._bind_contact_profile()
         except CONTACT_CREATION_ERRORS as error:
@@ -368,7 +364,6 @@ class ContactCreationMixin:
             window.conversation_pane.embedded_workflow_host.show_workflow(dialog)
             window.update_conversation_state()
             return
-
         dialog.dismiss_info()
         self._close_profile_selection_help()
         self.open_add_contact_dialog(*self._saved_contact_fields)
@@ -378,11 +373,9 @@ class ContactCreationMixin:
         window    = _as_transmitter_window(self)
         dialog    = self._add_contact_dialog
         selection = self._profile_selection_dialog
-
         if dialog is None or selection is None:
             self._cancel_embedded_add_contact_form()
             return
-
         self._saved_contact_fields   = (dialog.address, dialog.entered_nick, dialog.kex_type)
         self._contact_profile_choice = selection.choice
         self.clear_embedded_add_contact_form(remove_placeholder=False)
@@ -397,16 +390,13 @@ class ContactCreationMixin:
         window = _as_transmitter_window(self)
         if not committed:
             self._discard_unused_draft_profile()
-
         self._created_draft_profile_id   = None
         self._created_draft_profile_name = None
         self._previous_profile_id        = None
         self._close_profile_selection_help()
-
         dialog                         = self._profile_selection_dialog
         self._profile_selection_dialog = None
         self._contact_profile_choice   = None
-
         if dialog is not None:
             dialog.dismiss_info()
             dialog.blockSignals(True)
@@ -795,13 +785,14 @@ class ContactCreationMixin:
         window.select_add_contact_placeholder()
         window.render_add_contact_header()
 
-        # Keep the address and the appropriate nickname for each continuation.
+        # Capture the normalized flow identity in both continuation callbacks.
         disclaimer = flow.create_disclaimer(window, window.display_settings.accent_color)
         disclaimer.setWindowFlags(Qt.WindowType.Widget)
         disclaimer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        disclaimer.go_back_requested.connect(partial(self._return_to_psk_add_contact_form, flow.address, flow.entered_nick))
-        disclaimer.proceed_requested.connect(partial(self.open_psk_key_exchange, flow.address, flow.nick))
-
+        disclaimer.go_back_requested.connect(
+            partial(self._return_to_psk_add_contact_form, flow.address, flow.entered_nick))
+        disclaimer.proceed_requested.connect(
+            partial(self.open_psk_key_exchange, flow.address, flow.nick))
         window.conversation_pane.embedded_workflow_host.show_workflow(disclaimer)
         self._key_exchange_dialog = disclaimer
         window.render_add_contact_header()
@@ -872,14 +863,14 @@ class ContactCreationMixin:
             window.render_key_exchange_header(contact)
 
         pane = window.conversation_pane
-        key_exchange_dialog = MLKEM1024X448KeyExchangeDialog(window,
-                                                             backend,
-                                                             public_key,
-                                                             pane.key_exchange_ok_button,
-                                                             pane.key_exchange_help_button,
-                                                             menu_button  = pane.key_exchange_menu_button,
-                                                             accent_color = window.display_settings.accent_color)
-
+        key_exchange_dialog = MLKEM1024X448KeyExchangeDialog(
+            window,
+            backend,
+            public_key,
+            pane.key_exchange_ok_button,
+            pane.key_exchange_help_button,
+            menu_button=pane.key_exchange_menu_button,
+            accent_color=window.display_settings.accent_color)
         key_exchange_dialog.setWindowFlags(Qt.WindowType.Widget)
         key_exchange_dialog.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         pane.embedded_workflow_host.show_workflow(key_exchange_dialog)

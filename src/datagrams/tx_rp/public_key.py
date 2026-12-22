@@ -29,7 +29,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from src.common.crypto.hybrid_key_exchange import HybridPublicKey
 from src.common.crypto.keys.keys_asymmetric_hybrid_mlkem import MLKEMPublicKey
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PubKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import ValidationError
 from src.common.statics import CompoundFieldLength, CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength, MLKEMKeyMaterialType
 from src.common.utils.encoding import bool_to_bytes, bytes_to_bool
@@ -52,11 +55,11 @@ class DatagramHybridPublicKey(DatagramUser):
                  profile_pub_key       : O[OnionPublicKeyProfile] = None,
                  ) -> None:
         """Create new hybrid public-key datagram object."""
-        ml_kem_material = self._ml_kem_key_bytes(ml_kem_key_material)
+        ml_kem_material = self._normalize_ml_kem_key_material(ml_kem_key_material)
 
-        self.__hybrid_public_key = HybridPublicKey(ml_kem_type     = MLKEMKeyMaterialType(ml_kem_material[:1]),
-                                                   ml_kem_value    = ml_kem_material[1:],
-                                                   x448_public_key = x448_public_key_user)
+        self.__hybrid_public_key = HybridPublicKey(ml_kem_type   = MLKEMKeyMaterialType(ml_kem_material[:1]),
+                                                     ml_kem_value    = ml_kem_material[1:],
+                                                     x448_public_key = x448_public_key_user)
 
         self.__onion_pub_key_contact = onion_pub_key_contact
         self.__is_new_key_exchange   = is_new_key_exchange
@@ -156,7 +159,7 @@ class DatagramHybridPublicKey(DatagramUser):
                    timestamp)
 
     @staticmethod
-    def _ml_kem_key_bytes(ml_kem_key_material: MLKEMPublicKey | bytes) -> bytes:
+    def _normalize_ml_kem_key_material(ml_kem_key_material: MLKEMPublicKey | bytes) -> bytes:
         """Return typed ML-KEM key material bytes."""
         if isinstance(ml_kem_key_material, MLKEMPublicKey):
             return MLKEMKeyMaterialType.PUBLIC_KEY + ml_kem_key_material.public_bytes

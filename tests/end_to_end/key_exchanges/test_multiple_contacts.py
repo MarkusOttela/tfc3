@@ -63,7 +63,7 @@ class TestMultipleContacts(unittest.TestCase):
                        peer  : User,
                        phase : str,
                        ) -> None:
-        """Select each Work contact and check that both Receivers get their messages."""
+        """Select each canonical Work friendship and require both actual Receiver deliveries."""
         session = self.session
         run_action(session, User.Bob, 'select_navigation_contact', profile='work', which=peer)
         run_action(session, peer, 'select_navigation_contact', profile='main', which=User.Bob, method='work')

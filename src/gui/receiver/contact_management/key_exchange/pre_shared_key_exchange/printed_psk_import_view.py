@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QScrollArea, QSize
 
 from src.common.crypto.psk_printable import (
     decode_printable_psk,
-    clean_printed_psk_text,
+    normalize_printable_psk,
     PRINTABLE_PSK_ALPHABET,
     printable_psk_encoded_length,
     PRINTABLE_PSK_GROUP_SIZE,
@@ -164,9 +164,9 @@ class PrintedPSKInput(ChunkGridInput):
         """Create the printed PSK input grid."""
         super().__init__(PRINTABLE_PSK_GROUP_SIZE,
                          PRINTED_PSK_COLUMNS,
-                         margins            = (16, 12, 16, 12),
-                         horizontal_spacing = 14,
-                         vertical_spacing   = PRINTED_PSK_FIELD_ROW_SPACING)
+                         margins=(16, 12, 16, 12),
+                         horizontal_spacing=14,
+                         vertical_spacing=PRINTED_PSK_FIELD_ROW_SPACING)
         self.setObjectName('printedPSKInputGrid')
         self._build_printed_psk_fields()
         self._fields[-1].setMaxLength(PRINTED_PSK_LAST_GROUP_SIZE)
@@ -191,14 +191,14 @@ class PrintedPSKInput(ChunkGridInput):
                              printed_psk  : str,
                              emit_changed : bool = True,
                              ) -> None:
-        """Strip grouping from the printed PSK and spread it across the fields."""
+        """Spread normalized printable PSK text across the chunk grid."""
         try:
-            psk_text = clean_printed_psk_text(printed_psk)
+            normalized_psk = normalize_printable_psk(printed_psk)
         except ValueError:
-            psk_text = ''.join(char.upper() for char in printed_psk
+            normalized_psk = ''.join(char.upper() for char in printed_psk
                                      if char.upper() in PRINTABLE_PSK_ALPHABET)
 
-        self.set_chunk_text(psk_text[:PRINTED_PSK_ENCODED_LENGTH], emit_changed=False)
+        self.set_chunk_text(normalized_psk[:PRINTED_PSK_ENCODED_LENGTH], emit_changed=False)
         self._sync_input_status()
         if emit_changed:
             self.text_changed.emit(self.printed_psk_text())
@@ -275,7 +275,7 @@ class PrintedPSKInput(ChunkGridInput):
         label.setStyleSheet(f'background: transparent; color: {TEXT_MUTED}; font-weight: 700;')
         return label
 
-    def _filter_chunk_text(self, text: str) -> str:
+    def _normalize_chunk_text(self, text: str) -> str:
         """Return uppercase Base32 text only."""
         return ''.join(char.upper() for char in text if char.upper() in PRINTABLE_PSK_ALPHABET)
 
@@ -307,7 +307,7 @@ class PrintedPSKInput(ChunkGridInput):
         self.set_validation_color(TEXT_NEW)
 
     def _set_input_status(self, message: str, color: str) -> None:
-        """Show the input validation result below the printed PSK grid."""
+        """Show one semantic validation result below the printed PSK grid."""
         self._input_status.setText(message)
         self._input_status.setStyleSheet(f'background: transparent; color: {color}; font-weight: 700;')
 
@@ -447,7 +447,7 @@ class ReceiverPrintedPSKImportView(QWidget):
                    message : str,
                    color   : str = TEXT_MUTED,
                    ) -> None:
-        """Show import status text in the requested theme color."""
+        """Set import status text and semantic theme color."""
         self._status.setStyleSheet(status_label_qss(color))
         self._status.setText(message)
         self._status.setVisible(bool(message))

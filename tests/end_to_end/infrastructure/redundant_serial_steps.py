@@ -49,7 +49,7 @@ from tests.end_to_end.infrastructure.serial_notification_steps import (
 )
 from tests.end_to_end.infrastructure.simulator_steps import (
     exercise_selected_faults,
-    check_simulator_settings_after_diode_changes,
+    exercise_simulator_lifecycle,
     record_simulator_copy,
 )
 from tests.end_to_end.settings.data_diode_steps import (
@@ -220,8 +220,8 @@ class RedundantSerialJourney(DataDiodeJourney):
         elif action == 'exercise_simulator':
             if command['method'] in ('manual', 'rates'):
                 exercise_selected_faults(self, manual=command['method'] == 'manual')
-            elif command['method'] == 'settings_persistence':
-                check_simulator_settings_after_diode_changes(self)
+            elif command['method'] == 'lifecycle':
+                exercise_simulator_lifecycle(self)
             elif command['method'] == 'restart':
                 for panel in self.window._diode_panels:
                     if panel._fault_settings != {'/dev/ttyUSB0': DataDiodeSimulatorSettings()}:

@@ -47,7 +47,7 @@ from src.backend.transmitter.key_exchanges.contact_key_management import Contact
 from src.backend.transmitter.key_exchanges.hybrid_key_exchange import HybridKeyExchangeBackend
 from src.backend.transmitter.key_exchanges.hybrid_key_state import PendingMLKEM1024X448Exchange
 from src.backend.transmitter.key_exchanges.pre_shared_key import PendingPSKExchange, PreSharedKeyBackend, PSKContactAddDisplay
-from src.backend.transmitter.process_control import ProcessControlBackend
+from src.backend.transmitter.process_lifecycle import ProcessLifecycleBackend
 from src.backend.transmitter.queue_packet.outbound_delivery import OutboundDeliveryBackend
 from src.backend.transmitter.queue_packet.queue_packet import queue_command
 from src.backend.transmitter.queue_packet.scheduled_delivery import ScheduledDeliveryBackend
@@ -83,7 +83,7 @@ class TransmitterBackend(OrderManagementBackend,
                          OutboundDeliveryBackend,
                          ScheduledDeliveryBackend,
                          SenderControlBackend,
-                         ProcessControlBackend,
+                         ProcessLifecycleBackend,
                          MasterKeyManagementBackend,
                          MessageLogBackend,
                          ContactKeyManagementBackend,
@@ -94,6 +94,7 @@ class TransmitterBackend(OrderManagementBackend,
                          RelaySetupBackend,
                          LocalKeySetupBackend):
     """Expose typed Transmitter operations and state to the trusted GUI."""
+
     queues       : TxQueue
     settings     : Settings
     gateway      : Gateway
@@ -114,20 +115,25 @@ class TransmitterBackend(OrderManagementBackend,
     onion_service      : OnionService
     process_list       : list[Process]
 
-    _pending_local_key_exchange : O[PendingLocalKeyExchange]      = None
-    _pending_relay_setup        : O[PendingRelaySetup]            = None
-    _pending_mlkem1024x448      : O[PendingMLKEM1024X448Exchange] = None
-    _pending_psk                : O[PendingPSKExchange]           = None
+    _pending_local_key_exchange : O[PendingLocalKeyExchange] = None
+    _pending_relay_setup        : O[PendingRelaySetup]       = None
 
-    _history_awaiting_schedule_removal : dict[UUID, MessageHistoryDisplay]               = field(default_factory=dict)
-    _pending_address_changes           : dict[WindowUID, PendingContactAddressChange]    = field(default_factory=dict)
-    _relay_address_codes               : dict[WindowUID, ConfirmationCode]               = field(default_factory=dict)
-    _receiver_psk_import_codes         : dict[WindowUID, tuple[bytes, ConfirmationCode]] = field(default_factory=dict)
-    _used_local_key_confirmation_codes : set[bytes]                                      = field(default_factory=set)
-    _reported_dead_processes           : set[str]                                        = field(default_factory=set)
-    _scheduled_delivery_paused         : bool                                            = False
-    _packet_tracking_history_cleared   : bool                                            = False
-    _relay_setup_accent_color          : str                                             = ACCENT
+    _used_local_key_confirmation_codes: set[bytes] = field(default_factory=set)
+
+    _history_awaiting_schedule_removal : dict[UUID, MessageHistoryDisplay] = field(default_factory=dict)
+    _scheduled_delivery_paused         : bool                              = False
+
+    _pending_mlkem1024x448 : O[PendingMLKEM1024X448Exchange] = None
+    _pending_psk           : O[PendingPSKExchange]           = None
+
+    _pending_address_changes : dict[WindowUID, PendingContactAddressChange] = field(default_factory=dict)
+    _relay_address_codes     : dict[WindowUID, ConfirmationCode]            = field(default_factory=dict)
+
+    _receiver_psk_import_codes : dict[WindowUID, tuple[bytes, ConfirmationCode]] = field(default_factory=dict)
+
+    _reported_dead_processes         : set[str] = field(default_factory=set)
+    _packet_tracking_history_cleared : bool     = False
+    _relay_setup_accent_color        : str      = ACCENT
 
     _last_user_activity : float = field(default_factory=monotonic)
     _auto_lock_timeout  : int   = 0
@@ -218,15 +224,16 @@ class TransmitterBackend(OrderManagementBackend,
         self._scheduled_delivery_paused = True
         restart_required = False
         try:
-            MasterKeyManagementBackend._change_transmitter_master_password(self,
-                                                                           current_password,
-                                                                           new_password,
-                                                                           progress_callback,
-                                                                           key_store_factory     = KeyStore,
-                                                                           local_key_db_factory  = LocalKeyDB,
-                                                                           wait_key_store_halt   = wait_for_key_db_halt,
-                                                                           wait_log_writer_halt  = wait_for_log_writer_halt,
-                                                                           wait_key_store_update = wait_for_key_db_ack)
+            MasterKeyManagementBackend._change_transmitter_master_password(
+                self,
+                current_password,
+                new_password,
+                progress_callback,
+                key_store_factory     = KeyStore,
+                local_key_db_factory  = LocalKeyDB,
+                wait_key_store_halt   = wait_for_key_db_halt,
+                wait_log_writer_halt  = wait_for_log_writer_halt,
+                wait_key_store_update = wait_for_key_db_ack)
         except RekeyingError:
             restart_required = True
             self.stop_processes()
@@ -269,12 +276,8 @@ class TransmitterBackend(OrderManagementBackend,
                                            password,
                                            directory)
 
-    def synchronized_key_store(self) -> KeyStore:
-        """Read the sender-owned key store after earlier updates have committed."""
-        return self._synchronized_key_store()
-
     def complete_receiver_psk_import(self, address: str, purp_code_hex: str) -> O[ContactDisplay]:
-        """Confirm Receiver import and convert the resulting contact record for the GUI."""
+        """Confirm Receiver import and translate canonical contact state for the GUI."""
         contact = self.confirm_receiver_psk_import(address, purp_code_hex)
         if contact is None:
             return None

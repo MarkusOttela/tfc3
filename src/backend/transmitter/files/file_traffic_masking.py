@@ -160,7 +160,8 @@ class TrafficMaskedFile:
         the last assembly packet -- again for sender-based control over
         partial transmission.
         """
-        compressed      = zlib.compress(file_bytes, level=CompressionLiterals.COMPRESSION_LEVEL)
+        compressed = zlib.compress(file_bytes, level=CompressionLiterals.COMPRESSION_LEVEL)
+
         long_file_key   = LongFileKey()
         file_ciphertext = long_file_key.encrypt_and_sign(FileInnerPT(compressed))
         file_ciphertext = file_ciphertext.add_sender_based_control_key(long_file_key)

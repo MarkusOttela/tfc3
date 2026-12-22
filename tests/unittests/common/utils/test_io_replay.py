@@ -303,7 +303,7 @@ class TestRelayEncryptedCache(ReplayCacheTestCase):
             io_replay.allocate_packet_number(ProgramID.RP)
 
     def test_invalid_counters_are_preserved(self) -> None:
-        """Reject malformed counters, leading zeros, exhaustion, and failed authentication."""
+        """Reject malformed, noncanonical, exhausted, and unauthenticated counters."""
         for value in (b'invalid', b'01', str(2 ** 64 - 1).encode()):
             path = io_replay.outgoing_datagram_dir(NAMESPACE) / io_replay.COUNTER_FILE_NAME
             path.write_bytes(value)

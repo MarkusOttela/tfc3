@@ -155,7 +155,7 @@ class TestReceiverEntrypoint(unittest.TestCase):
                 app.aboutToQuit.disconnect.assert_called_once_with(app.aboutToQuit.connect.call_args.args[0])
 
     def test_event_loop_failure_disconnects_quit_callback_without_wiping(self) -> None:
-        """Release the callback, preserve the databases, and raise the event-loop error."""
+        """Release the callback and propagate event-loop failure without shredding databases."""
         arguments = LaunchArgumentsTCB(ProgramName.RECEIVER, ProgramID.RX, BoolLocalTest(False),
                                        BoolDataDiodeSockets(False), BoolQubes(False))
         app = Mock()

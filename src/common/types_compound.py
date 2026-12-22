@@ -91,7 +91,10 @@ from src.common.types_custom import (
 if TYPE_CHECKING:
     from src.backend.transmitter.sender.public_key_input import PublicKeyInputUpdate
     from src.common.crypto.keys.lkpk_hash import LKPKHash
-    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+    from src.common.crypto.keys.keys_asymmetric_onion_service import (
+        OnionPublicKeyContact,
+        OnionPublicKeyProfile,
+    )
     from src.common.crypto.keys.keys_symmetric import (
         BufferKey,
         HeaderKeyContact,

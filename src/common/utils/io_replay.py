@@ -168,7 +168,7 @@ def allocate_packet_number(namespace: str, buffer_key: O[BufferKey] = None) -> i
                 raise SoftError('Error: Stored packet counter is invalid.', clear_before=True)
             current_number = int(current)
             if current != str(current_number).encode():
-                raise SoftError('Error: Stored packet counter has extra leading zeros.', clear_before=True)
+                raise SoftError('Error: Stored packet counter is not canonical.', clear_before=True)
         else:
             current_number = max(packet_numbers_from_cache(namespace), default=0)
 

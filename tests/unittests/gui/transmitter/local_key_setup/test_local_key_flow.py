@@ -27,7 +27,10 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QStackedWidget, QWidget
 
 from src.gui.transmitter.backend_and_state.transmitter_backend import TransmitterBackend
-from src.gui.transmitter.local_key_setup.local_key_flow import LocalKeySetupReplacement, LocalKeySetupStartup
+from src.gui.transmitter.local_key_setup.local_key_flow import (
+    LocalKeySetupReplacement,
+    LocalKeySetupStartup,
+)
 from src.gui.transmitter.local_key_setup.local_key_page import LocalKeyPage
 
 
@@ -93,7 +96,7 @@ class TestLocalKeyFlow(unittest.TestCase):
                     backend.cancel_local_key_exchange.assert_called_once_with()
                     self.assertEqual(other_backend.mock_calls, [])
 
-    def test_backend_failure_raises_an_error_before_reporting_exchange_started(self) -> None:
+    def test_backend_failure_propagates_without_claiming_an_exchange_started(self) -> None:
         """Keep failure handling with the owning startup layer and never generate a key."""
         backend = self.backends[0]
         backend.cancel_local_key_exchange.side_effect = OSError('session unavailable')

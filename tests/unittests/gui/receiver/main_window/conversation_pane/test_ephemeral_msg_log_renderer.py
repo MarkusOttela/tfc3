@@ -92,7 +92,7 @@ class TestReceiverTranscriptRenderer(unittest.TestCase):
                 for index in range(60)]
 
     def search_results(self) -> list[MessageDisplay]:
-        """Read result rows from the open Receiver popover."""
+        """Read canonical result rows from the actual open Receiver popover."""
         popover = self.page._message_search_handle.popover
         if not isinstance(popover, ReceiverMessageSearchPopover):
             self.fail('Expected a Receiver message search popover.')
@@ -164,7 +164,7 @@ class TestReceiverTranscriptRenderer(unittest.TestCase):
                 self.assertIsNone(self.page._message_search_handle.popover)
 
     def test_search_clicks_jump_to_distinct_identical_messages_and_start_the_bubble_pulse(self) -> None:
-        """Resolve the selected row even when an earlier message has the same body."""
+        """Resolve the selected canonical row rather than the first matching message body."""
         messages = self.long_messages()
         for index in (10, 41):
             messages[index] = replace(messages[index], content='Repeated needle')

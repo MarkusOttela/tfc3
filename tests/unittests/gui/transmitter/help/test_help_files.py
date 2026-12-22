@@ -1,4 +1,4 @@
-"""Test help paths, the table of contents, and filesystem containment."""
+"""Test help-file normalization, declarative contents and filesystem containment."""
 
 import unittest
 
@@ -45,16 +45,16 @@ class TestHelpFiles(unittest.TestCase):
     # │                            Backend connection                             │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_relative_path_removes_application_prefix_and_keeps_nested_path(self) -> None:
+    def test_normalization_accepts_each_application_prefix_and_keeps_nested_paths(self) -> None:
         """Existing callers can name help pages with any supported GUI-relative prefix."""
         prefixes = ('', 'src/gui/transmitter/help/help_articles/', 'src/gui/transmitter/help/',
                     'transmitter/help/help_articles/', 'transmitter/help/', 'help/help_articles/',
                     'help/', 'help_articles/')
         for prefix in prefixes:
             with self.subTest(prefix=prefix):
-                self.assertEqual(self.files.relative_page_path(' /' + prefix + 'nested/article.md '), 'nested/article.md')
-        self.assertEqual(self.files.relative_page_path(''), 'overview.md')
-        self.assertEqual(self.files.relative_page_path('help\\overview.md'), 'overview.md')
+                self.assertEqual(self.files.normalized_page(' /' + prefix + 'nested/article.md '), 'nested/article.md')
+        self.assertEqual(self.files.normalized_page(''), 'overview.md')
+        self.assertEqual(self.files.normalized_page('help\\overview.md'), 'overview.md')
         self.assertEqual(self.files.resolve_path('help/overview.md'), self.article)
         self.assertEqual(self.files.read_page('overview.md'), '# Overview\n\nArticle body')
 

@@ -111,7 +111,7 @@ class TestGenericValidators(unittest.TestCase):
 
 
 class TestAddressAndRecipientValidators(unittest.TestCase):
-    """Test Onion Addresses and collision-resistant recipient labels."""
+    """Test Onion addresses and collision-resistant recipient labels."""
 
     def test_nick_and_group_name_accept_the_maximum_padded_field_length(self) -> None:
         """Allow the final usable Unicode character before the padding limit."""

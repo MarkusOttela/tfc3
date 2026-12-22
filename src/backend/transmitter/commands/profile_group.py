@@ -21,7 +21,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 from collections.abc import Sequence
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.entities.group_name import GroupName
 from src.common.exceptions import ValidationError
@@ -93,7 +96,7 @@ def _serialize_group_identity(profile_pub_key : OnionPublicKeyProfile,
 
 
 def _serialize_group_name(group_name: GroupName) -> bytes:
-    """Validate the group name and encode it as UTF-8."""
+    """Serialize a non-empty semantic group name."""
     if not isinstance(group_name, GroupName) or not isinstance(group_name.value, str):
         raise ValidationError('Group command payload requires a GroupName.')
 

@@ -38,8 +38,8 @@ from src.backend.relay.onion_service_circuits import (
     _contact_circuit_priority,
     _created_timestamp,
     _display_circuit,
-    _created_at_utc,
-    _onion_address_from_hostname,
+    _normalized_created_at,
+    _normalized_onion,
     _numeric_circuit_id,
     _raw_circuit_rank,
     _relay_hop,
@@ -114,7 +114,7 @@ class TestOnionServiceCircuitCollection(unittest.TestCase):
         self.assertEqual(collect_onion_service_circuits(controller, ()), ())
         controller.get_circuits.assert_not_called()
 
-    def test_selects_best_supported_route_per_onion_address_in_input_order(self) -> None:
+    def test_selects_best_supported_route_per_normalized_address_in_input_order(self) -> None:
         """Prefer joined rendezvous, then established intro, while filtering unrelated circuits."""
         second = OTHER_PROFILE
         controller = FakeController([
@@ -340,10 +340,10 @@ class TestContactCircuitCollection(unittest.TestCase):
 
 
 class TestCircuitHelpers(unittest.TestCase):
-    """Test Stem access, hostname and time conversion, ranking, and hop caching."""
+    """Test failure-tolerant Stem access, normalization, ranking, and hop caching."""
 
     def test_built_circuits_filters_status_and_handles_controller_failures(self) -> None:
-        """Return built circuits, tolerate ordinary controller errors, and raise SocketClosed."""
+        """Return only built circuits, tolerate ordinary failures, and propagate socket closure."""
         built = circuit('1', stem.CircPurpose.GENERAL)
         failed = circuit('2', stem.CircPurpose.GENERAL, status=stem.CircStatus.FAILED)
         self.assertEqual(_built_circuits(cast(Controller, cast(object, FakeController([built, failed])))), (built,))
@@ -356,7 +356,7 @@ class TestCircuitHelpers(unittest.TestCase):
         with self.assertRaises(stem.SocketClosed):
             _built_circuits(controller)
 
-    def test_display_requires_path_and_uses_utc_creation_time(self) -> None:
+    def test_display_requires_path_and_normalizes_created_timestamp(self) -> None:
         """Reject empty routes and project naive timestamps as UTC."""
         controller = FakeController([])
         self.assertIsNone(_display_circuit(cast(Controller, cast(object, controller)),
@@ -371,16 +371,16 @@ class TestCircuitHelpers(unittest.TestCase):
         self.assertIsNotNone(display)
         self.assertEqual(cast(RelayOnionCircuit, display).created_at, naive.replace(tzinfo=timezone.utc))
 
-    def test_hostname_time_and_rank_helpers_handle_missing_and_invalid_values(self) -> None:
-        """Check stable address text, UTC timestamps, and numeric tie breakers."""
+    def test_normalization_and_rank_helpers_cover_missing_invalid_and_aware_values(self) -> None:
+        """Return stable normalized identities, timestamps, and numeric tie breakers."""
         aware = datetime(2026, 1, 1, tzinfo=timezone(timedelta(hours=2)))
         raw = circuit('invalid', stem.CircPurpose.GENERAL, created=None)
-        self.assertEqual(_onion_address_from_hostname('ABC.onion'), 'abc')
-        self.assertEqual(_onion_address_from_hostname(None), '')
+        self.assertEqual(_normalized_onion('ABC.onion'), 'abc')
+        self.assertEqual(_normalized_onion(None), '')
         self.assertEqual(_created_timestamp(None), 0.0)
         self.assertEqual(_created_timestamp(UTC_CREATED), UTC_CREATED.timestamp())
-        self.assertIsNone(_created_at_utc('not a date'))
-        self.assertEqual(_created_at_utc(aware), aware.astimezone(timezone.utc))
+        self.assertIsNone(_normalized_created_at('not a date'))
+        self.assertEqual(_normalized_created_at(aware), aware.astimezone(timezone.utc))
         self.assertEqual(_numeric_circuit_id('12'), 12)
         self.assertEqual(_numeric_circuit_id('invalid'), 0)
         self.assertEqual(_raw_circuit_rank(raw), (0.0, 0))
@@ -427,7 +427,7 @@ class TestCircuitHelpers(unittest.TestCase):
                 controller.get_info.side_effect = error
                 self.assertEqual(_relay_hop(controller, 'fingerprint', '', {}).country_code, '')
 
-    def test_relay_hop_raises_socket_closed_from_descriptor_or_country_lookup(self) -> None:
+    def test_relay_hop_propagates_socket_closure_from_descriptor_or_country_lookup(self) -> None:
         """Let callers reconnect when either control-port operation reports closure."""
         controller = mock.Mock()
         controller.get_network_status.side_effect = stem.SocketClosed()
@@ -441,7 +441,7 @@ class TestCircuitHelpers(unittest.TestCase):
             _relay_hop(controller, 'fingerprint', '', {})
 
     def test_relay_hop_rejects_unknown_placeholder_and_non_two_letter_country_codes(self) -> None:
-        """Return only valid two-letter country codes."""
+        """Expose only normalized two-letter country codes."""
         for country in ('??', '--', 'FIN'):
             with self.subTest(country=country):
                 controller = mock.Mock()

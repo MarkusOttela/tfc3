@@ -33,7 +33,7 @@ from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.statics import DataDir, ProgramID
 from src.common.utils.io import read_bounded_file
 from src.common.utils.io_replay import CACHE_ENCRYPTION_OVERHEAD, decrypt_relay_cache, encrypt_relay_cache
-from src.gui.common.theme.colors import ACCENT, parse_hex_color
+from src.gui.common.theme.colors import ACCENT, normalize_hex_color
 
 
 RECEIVER_GUI_SETTINGS_PATH = Path(DataDir.USER_DATA) / '.rx_gui_settings.json'
@@ -50,8 +50,8 @@ def _valid_accent_color(color   : object,
                         default : str,
                         ) -> str:
     """Return a valid accent color, using the TFC accent as final fallback."""
-    valid_default = parse_hex_color(default, ACCENT) or ACCENT
-    return parse_hex_color(color, valid_default) or valid_default
+    valid_default = normalize_hex_color(default, ACCENT) or ACCENT
+    return normalize_hex_color(color, valid_default) or valid_default
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -73,15 +73,15 @@ def save_cached_accent_color(path         : Path,
                              accent_color : str,
                              buffer_key   : O[BufferKey] = None,
                              ) -> str:
-    """Try to save the accent setting and return the validated color."""
-    saved_color = _valid_accent_color(accent_color, ACCENT)
+    """Try to update a GUI settings cache and return the normalized color."""
+    normalized_color = _valid_accent_color(accent_color, ACCENT)
     if path == RELAY_GUI_SETTINGS_PATH and buffer_key is None:
-        return saved_color
+        return normalized_color
     record = _load_json_record(path, buffer_key)
-    record[ACCENT_COLOR_KEY] = saved_color
+    record[ACCENT_COLOR_KEY] = normalized_color
 
     _write_json_record(path, record, buffer_key)
-    return saved_color
+    return normalized_color
 
 
 def _load_json_record(path: Path, buffer_key: O[BufferKey]) -> dict[str, object]:

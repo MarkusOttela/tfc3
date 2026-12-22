@@ -35,7 +35,11 @@ from src.common.crypto.keys.keys_asymmetric_onion_service import (
 from src.common.exceptions import ValidationError
 from src.common.statics import DatagramHeader, FieldLength
 from src.common.utils.encoding import ts_to_bytes
-from src.datagrams.rp_rx.whois_group_member import DatagramWhoisGroupMember, WHOIS_PROFILE_ID_LENGTH, WHOIS_PROFILE_PAYLOAD_LENGTH
+from src.datagrams.rp_rx.whois_group_member import (
+    DatagramWhoisGroupMember,
+    WHOIS_PROFILE_ID_LENGTH,
+    WHOIS_PROFILE_PAYLOAD_LENGTH,
+)
 
 _checks = unittest.TestCase()
 
@@ -99,7 +103,7 @@ def test_whois_rejects_invalid_profile_and_contact_identities() -> None:
     with pytest.raises(ValidationError):
         DatagramWhoisGroupMember.from_rep_rxp_bytes(datetime.now(), bytes(payload))
 
-    with pytest.raises(ValidationError, match='invalid Onion Address'):
+    with pytest.raises(ValidationError, match='invalid Onion address'):
         DatagramWhoisGroupMember.from_rep_rxp_bytes(
             datetime.now(),
             profile.public_bytes_raw + b'!' * FieldLength.ONION_ADDRESS)

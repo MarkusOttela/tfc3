@@ -39,9 +39,9 @@ CIPHER_MATERIAL = bytes(MLKEMKeyMaterialType.CIPHERTEXT) + b'c' * CryptoVarLengt
 
 
 class TestDatagramHybridPublicKey(unittest.TestCase):
-    """Test X448 and ML-KEM key formats and byte order on the wire."""
+    """Test hybrid X448/ML-KEM material normalization and wire ordering."""
 
-    def test_typed_public_key_is_serialized_in_manual_key_order(self) -> None:
+    def test_typed_public_key_normalizes_to_manual_key_order(self) -> None:
         """Place the ML-KEM material marker before X448 and its value after X448."""
         datagram = DatagramHybridPublicKey(ALICE, X448_KEY, MLKEM_KEY)
         expected = bytes(MLKEMKeyMaterialType.PUBLIC_KEY) + X448_BYTES + MLKEM_BYTES
@@ -129,7 +129,7 @@ class TestDatagramHybridPublicKey(unittest.TestCase):
         with self.assertRaises(ValueError):
             DatagramHybridPublicKey.from_server_b85(TIMESTAMP, b'\xff')
 
-    def test_parser_coerces_exchange_flag_outside_zero_and_one(self) -> None:
+    def test_parser_currently_coerces_noncanonical_exchange_flag(self) -> None:
         """Record the current nonzero-byte boolean conversion for hybrid input."""
         hybrid_bytes = CIPHER_MATERIAL[:1] + X448_BYTES + CIPHER_MATERIAL[1:]
         payload      = WORK.public_bytes_raw + ALICE.serialize() + b'\x02' + hybrid_bytes

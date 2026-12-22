@@ -99,7 +99,7 @@ class ForwardingSteps(SettingsSteps):
                       and tx.active_key_exchange_dialog.windowTitle() == 'PSK Disclaimer',
                       self.export_pending_forwarding_psk)
         else:
-            self.wait('unfinished hybrid destination in the stored contact list',
+            self.wait('unfinished hybrid destination in the canonical contact list',
                       lambda: tx.active_key_exchange_dialog is not None
                       and any(contact.address == address and contact.kex_status == KexStatus.PUB_KEY_PENDING
                               for contact in tx.backend.list_contacts(profile_key)), self.finish_command)
@@ -172,7 +172,7 @@ class ForwardingSteps(SettingsSteps):
             self.authenticate_history_action()
 
         def synchronized() -> bool:
-            """Read the blocking setting from the contact records on both endpoints."""
+            """Read blocking from both canonical contact stores rather than the toggle."""
             rx      = self.window.receiver._conversation_page
             contact = rx._backend.contact_list.get_contact_by_address_or_nick(address, profile_key)
             return bool(tx.contacts_by_address[address].is_blocked == self.expected_enabled
@@ -207,7 +207,7 @@ class ForwardingSteps(SettingsSteps):
             QTest.mouseClick(panel.ok_button, Qt.MouseButton.LeftButton)
         elif self.expected_setting == 'hybrid':
             if len(contacts) != 1 or contacts[0].kex_status != KexStatus.PUB_KEY_PENDING or len(items) != 1:
-                raise AssertionError('Expected a stored contact with an unfinished hybrid exchange')
+                raise AssertionError('Expected a canonical unfinished hybrid destination')
             if Qt.ItemFlag.ItemIsEnabled in items[0].flags():
                 raise AssertionError('Pending hybrid forwarding destination was selectable')
             QTest.mouseClick(panel.contacts.viewport(), Qt.MouseButton.LeftButton,
@@ -269,7 +269,7 @@ class ForwardingSteps(SettingsSteps):
         self.check_forwarding_unsent()
 
     def forwarding_destination(self) -> tuple[str, str]:
-        """Find the profile and recipient IDs for the established test accounts."""
+        """Resolve canonical profile and recipient IDs from the established test accounts."""
         tx = self.window.transmitter._conversation_page
         if self.expected_profile == 'main':
             address  = self.required_record(self.side, 'address')['address']

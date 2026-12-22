@@ -180,8 +180,8 @@ class ContactPSKImportPopover(PopoverBase):
         confirmation_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         content_layout.addWidget(confirmation_label)
 
-        confirmation_code = ConfirmationCodeInput(object_name    = 'contactPSKImportConfirmationCode',
-                                                  emit_on_return = False)
+        confirmation_code = ConfirmationCodeInput(object_name='contactPSKImportConfirmationCode',
+                                                  emit_on_return=False)
         self._confirmation_code = confirmation_code
         confirmation_code.setStyleSheet(f'''
             QLineEdit#contactPSKImportConfirmationCode {{
@@ -322,6 +322,7 @@ class ContactPSKImportPopover(PopoverBase):
 
 class PSKImportCleanupWarningPopover(PopoverBase):
     """Warning shown after Receiver-side contact PSK import confirmation."""
+
     ARROW_HEIGHT      = 12
     ARROW_WIDTH       = 22
     ARROW_MARGIN      = 42

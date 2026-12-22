@@ -32,7 +32,10 @@ import stem
 
 from src.backend.relay.onion_service_manager import MultiOnionServiceManager, OnionServiceState, OnionServiceStatus
 from src.backend.relay.process_onion_service import ProfileTokenSender
-from src.backend.relay.profile_registry import RelayProfileRegistry, RelayProfileRuntimeRecord
+from src.backend.relay.profile_registry import (
+    RelayProfileRegistry,
+    RelayProfileRuntimeRecord,
+)
 # noinspection PyProtectedMember
 from src.backend.relay.profile_runtime import (
     ProcessFactory as ProfileProcessFactory,
@@ -45,7 +48,7 @@ from src.backend.relay.profile_runtime import (
     activate_profile_snapshot,
     apply_profile_policy_to_snapshot,
     profile_status_generation,
-    queue_profile_client_state,
+    queue_profile_client_lifecycle,
     reconcile_profile_snapshot,
 )
 from src.common.crypto.keys.keys_asymmetric_onion_service import OnionServicePrivateKey
@@ -113,7 +116,7 @@ def service_status(record     : RelayProfileRuntimeRecord,
 
 
 class FakeProcess:
-    """Record worker start, termination, and join calls."""
+    """Small deterministic process double that records lifecycle calls."""
 
     def __init__(self, **kwargs: Any) -> None:
         self.kwargs     = kwargs
@@ -249,7 +252,7 @@ class TestProfileActivation(unittest.TestCase):
         self.manager.status.assert_called_once_with(records[1].onion_address)
         self.assertEqual(token_senders, {records[0].onion_address: sender, records[1].onion_address: sender})
 
-        publish.assert_called_once_with(records, self.queues, 9050, test_run=False)
+        publish.assert_called_once_with(records, self.queues, 9050)
         gui_profiles.assert_called_once()
         self.assertEqual(gui_status.call_count, 2)
         self.assertEqual(tor_status.call_count, 2)
@@ -319,10 +322,10 @@ class TestProfileRuntimePublishing(unittest.TestCase):
                                            ).records()
         self.queues = relay_queues()
 
-    def test_profile_client_updates_queue_sorted_pending_and_existing_contacts(self) -> None:
+    def test_client_lifecycle_queues_sorted_pending_and_existing_sets(self) -> None:
         """Recreate or pause exact profile-bound contact clients."""
         record = self.records[0]
-        queue_profile_client_state(self.queues, record, online=True)
+        queue_profile_client_lifecycle(self.queues, record, online=True)
         pending, existing = [self.queues.from_rec_to_sch_client_contact_mgmt_commands.get_nowait() for _ in range(2)]
 
         assert isinstance(pending, tuple) and len(pending) == 7
@@ -333,7 +336,7 @@ class TestProfileRuntimePublishing(unittest.TestCase):
         self.assertEqual((existing[0], existing[2]),
                          (QueueSignal.RP_ADD_CONTACT_HEADER, False))
 
-        queue_profile_client_state(self.queues, record, online=False)
+        queue_profile_client_lifecycle(self.queues, record, online=False)
 
         removal = self.queues.from_rec_to_sch_client_contact_mgmt_commands.get_nowait()
         assert isinstance(removal, tuple)
@@ -341,30 +344,30 @@ class TestProfileRuntimePublishing(unittest.TestCase):
         self.assertEqual(removal[1], sorted((self.alice_contact, self.bob_contact),
                                             key=lambda item: item.public_bytes_raw))
 
-    def test_profile_client_updates_skip_empty_contact_sets(self) -> None:
+    def test_client_lifecycle_emits_nothing_for_empty_contact_sets(self) -> None:
         """Avoid empty scheduler commands for profiles without contacts."""
         record = self.records[1]
-        queue_profile_client_state(self.queues, record, online=True)
-        queue_profile_client_state(self.queues, record, online=False)
+        queue_profile_client_lifecycle(self.queues, record, online=True)
+        queue_profile_client_lifecycle(self.queues, record, online=False)
         self.assertTrue(self.queues.from_rec_to_sch_client_contact_mgmt_commands.empty())
 
-    def test_profile_online_state_resumes_and_pauses_migration_confirmation(self) -> None:
+    def test_client_lifecycle_resumes_and_pauses_migration_confirmation_route(self) -> None:
         """Start a confirmation-only client with its profile key and retire it on pause."""
         setup  = replace(setup_record('Alice'), migration_contacts=(self.alice_contact,))
         record = registry_with(setup).records()[0]
-        queue_profile_client_state(self.queues, record, online=True)
+        queue_profile_client_lifecycle(self.queues, record, online=True)
 
         self.assertEqual(self.queues.from_rec_to_sch_client_contact_mgmt_commands.get_nowait(),
                          (QueueSignal.RP_ADD_CONTACT_HEADER, [self.alice_contact], False,
                           None, record.profile_pub_key, record.buffer_key, True))
-        queue_profile_client_state(self.queues, record, online=False)
+        queue_profile_client_lifecycle(self.queues, record, online=False)
         self.assertEqual(self.queues.from_rec_to_sch_client_contact_mgmt_commands.get_nowait(),
                          (QueueSignal.RP_REMOVE_CONTACT_HEADER, [self.alice_contact], False, None, record.profile_pub_key, None, False))
         self.assertTrue(self.queues.from_rec_to_sch_client_contact_mgmt_commands.empty())
         self.assertTrue(self.queues.from_rec_to_crm_contact_list_mgmt.empty())
 
     def test_new_migration_route_starts_only_when_profile_remains_online(self) -> None:
-        """Let the profile's online state change start the confirmation client."""
+        """Leave confirmation-client startup to lifecycle handling when online state changes."""
         for previous_online, current_online in ((True, True), (True, False), (False, True), (False, False)):
             with self.subTest(previous_online=previous_online, current_online=current_online):
                 previous = registry_with(setup_record('Alice', online=previous_online)).records()[0]
@@ -413,7 +416,7 @@ class TestProfileRuntimePublishing(unittest.TestCase):
              mock.patch('src.backend.relay.profile_runtime.queue_relay_gui_contact_update') as gui_contact:
             _publish_profile_maps(self.records, self.queues)
             _queue_profile_catalog(self.records, self.queues)
-            _publish_profile_runtime(self.records, self.queues, IntPortNumberTor(9050), test_run=False)
+            _publish_profile_runtime(self.records, self.queues, IntPortNumberTor(9050))
 
         map_queues = (self.queues.from_onion_to_sxy_profile_buffer_keys,
                       self.queues.from_onion_to_gwd_profile_buffer_keys,
@@ -427,19 +430,6 @@ class TestProfileRuntimePublishing(unittest.TestCase):
                          (9050, self.records[0].profile_pub_key))
         self.assertEqual(gui_profiles.call_count, 1)
         self.assertEqual(gui_contact.call_count, 2)
-
-    def test_launch_test_publishes_buffer_keys_only_to_workers(self) -> None:
-        """Keep Launch-Test buffer keys out of the GUI cache queue."""
-        expected_map = {record.profile_pub_key: record.buffer_key for record in self.records}
-
-        _publish_profile_runtime(self.records, self.queues, IntPortNumberTor(9050), test_run=True)
-
-        worker_queues = (self.queues.from_onion_to_sxy_profile_buffer_keys,
-                         self.queues.from_onion_to_gwd_profile_buffer_keys,
-                         self.queues.from_txp_to_gmm_profile_buffer_keys)
-        for destination in worker_queues:
-            self.assertEqual(destination.get_nowait(), expected_map)
-        self.assertTrue(self.queues.relay_gui_profile_buffer_keys.empty())
 
     def test_contact_reconciliation_removes_and_adds_each_partition(self) -> None:
         """Send exact scheduler, manager, and GUI changes for contact-set deltas."""
@@ -553,7 +543,7 @@ class TestProfileReconciliation(unittest.TestCase):
                          {registry.get(retained.onion_address).profile_pub_key: retained.buffer_key,
                           added_record.profile_pub_key: added.buffer_key})
 
-    def test_profile_refresh_keeps_service_running_when_only_generation_changes(self) -> None:
+    def test_unchanged_profile_and_generation_only_refresh_avoid_lifecycle_changes(self) -> None:
         """Skip stable profiles and query status only for generation-only refreshes."""
         original = setup_record('Alice')
         registry = registry_with(original)
@@ -689,7 +679,7 @@ class TestProfileReconciliation(unittest.TestCase):
         self.manager.status.side_effect = status
         with mock.patch('src.backend.relay.profile_runtime._publish_profile_maps'), \
              mock.patch('src.backend.relay.profile_runtime._queue_profile_catalog'), \
-             mock.patch('src.backend.relay.profile_runtime.queue_profile_client_state') as client_state, \
+             mock.patch('src.backend.relay.profile_runtime.queue_profile_client_lifecycle') as lifecycle, \
              mock.patch('src.backend.relay.profile_runtime._queue_gui_contact_updates'):
             reconcile_profile_snapshot(snapshot(offline),
                                        registry,
@@ -701,7 +691,7 @@ class TestProfileReconciliation(unittest.TestCase):
 
         self.manager.status.assert_called_once_with(offline.onion_address)
         self.manager.bring_online.assert_not_called()
-        client_state.assert_not_called()
+        lifecycle.assert_not_called()
 
 
 class TestProfileDeactivationAndStorage(unittest.TestCase):
@@ -763,7 +753,7 @@ class TestProfileDeactivationAndStorage(unittest.TestCase):
         sender.close.assert_called_once_with()
 
     def test_deactivation_without_optional_resources_still_emits_offline_state(self) -> None:
-        """Report the profile offline even if its process and token map are already gone."""
+        """Handle an already-absent process and token map without changing semantics."""
         self.manager.unregister.return_value = service_status(self.record, OnionServiceState.OFFLINE, 1)
         with mock.patch('src.backend.relay.profile_runtime.remove_contact_server_buffer_files'), \
              mock.patch('src.backend.relay.profile_runtime._remove_profile_databases'), \

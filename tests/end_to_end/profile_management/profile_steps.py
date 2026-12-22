@@ -114,7 +114,7 @@ class ProfileSteps(HybridJourney):
             profile : str,
             peers   : list[str],
             ) -> None:
-        """Check the selected profile's stored contacts and visible rows on both endpoints."""
+        """Require the selected profile's exact canonical contacts and visible rows on both endpoints."""
         if profile == 'main':
             profile_id = self.main_profile_id
             record     = 'address'

@@ -73,7 +73,7 @@ class TestDatagramWhoisGroupMember(unittest.TestCase):
                  (profiled + b'x',                  'invalid length'),
                  (b'\x01' + profiled,               'invalid length'),
                  (bytes(32) + profiled[32:],        'all zeroes'),
-                 (profiled[:32] + b'a' * 56,        'invalid Onion Address'))
+                 (profiled[:32] + b'a' * 56,        'invalid Onion address'))
 
         for payload, message in cases:
             with self.subTest(message=message):

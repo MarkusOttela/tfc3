@@ -59,7 +59,7 @@ class ComposerActionsMixin:
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def __init__(self) -> None:
-        """Initialize message editing, send feedback, and send popovers."""
+        """Create composer action feedback and popover lifecycle state."""
         super().__init__()
 
         self._editing_message   : O[MessageHistoryDisplay] = None
@@ -174,14 +174,16 @@ class ComposerActionsMixin:
         send_message = partial(self._send_authorized_message, profile_pub_key, address, text, whisper, draft)
         if backend.settings.auth_send_message:
             action = 'Send a Whisper' if whisper else 'Send a message'
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.send_button,
-                                              on_authenticated = send_message,
-                                              arrow_edge       = 'bottom',
-                                              arrow_alignment  = 'right',
-                                              description      = f'{action} to {recipient_name}.',
-                                              blocked_widget   = window.message_input,
-                                              on_rejected      = partial(window.set_status, 'Message sending canceled.'))
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.send_button,
+                on_authenticated = send_message,
+                arrow_edge       = 'bottom',
+                arrow_alignment  = 'right',
+                description      = f'{action} to {recipient_name}.',
+                blocked_widget   = window.message_input,
+                on_rejected      = partial(window.set_status, 'Message sending canceled.'),
+            )
             return
 
         send_message()
@@ -220,14 +222,14 @@ class ComposerActionsMixin:
 
         window.append_message_history(address,
                                       MessageHistoryDisplay(timestamp       = datetime.now(),
-                                                            sender          = 'You (whisper)' if whisper else 'You',
-                                                            content         = text,
-                                                            whisper         = whisper,
-                                                            cancel_batch_id = message_display.cancel_batch_id,
-                                                            cancel_kind     = PayloadType.MESSAGE,
-                                                            is_from_user    = True,
-                                                            delete_at       = message_display.delete_at,
-                                                            message_id      = message_display.message_id))
+                                                           sender          = 'You (whisper)' if whisper else 'You',
+                                                           content         = text,
+                                                           whisper         = whisper,
+                                                           cancel_batch_id = message_display.cancel_batch_id,
+                                                           cancel_kind     = PayloadType.MESSAGE,
+                                                           is_from_user    = True,
+                                                           delete_at       = message_display.delete_at,
+                                                           message_id      = message_display.message_id))
         self._flash_send_button()
         if window.selected_address == address and window.message_input.toPlainText() == draft:
             window.message_input.clear()
@@ -258,13 +260,15 @@ class ComposerActionsMixin:
         profile_pub_key = backend.onion_service.profiles.active_profile_pub_key
         delete_message  = partial(self._delete_authorized_message, profile_pub_key, address, message_id)
         if backend.settings.auth_delete_message:
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.conversation_title,
-                                              on_authenticated = delete_message,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'left',
-                                              description      = 'Delete the selected sent message.',
-                                              on_rejected      = partial(window.set_status, 'Message deletion canceled.'))
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.conversation_title,
+                on_authenticated = delete_message,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = 'Delete the selected sent message.',
+                on_rejected      = partial(window.set_status, 'Message deletion canceled.'),
+            )
             return
 
         delete_message()
@@ -686,15 +690,15 @@ class ComposerActionsMixin:
 
         window.append_message_history(address,
                                       MessageHistoryDisplay(timestamp       = datetime.now(),
-                                                            sender          = 'You',
-                                                            content         = file_display.file_name,
-                                                            whisper         = False,
-                                                            event           = True,
-                                                            cancel_batch_id = file_display.cancel_batch_id,
-                                                            cancel_kind     = PayloadType.FILE,
-                                                            is_from_user    = True,
-                                                            file_name       = file_display.file_name,
-                                                            file_size       = file_display.file_size))
+                                                           sender          = 'You',
+                                                           content         = file_display.file_name,
+                                                           whisper         = False,
+                                                           event           = True,
+                                                           cancel_batch_id = file_display.cancel_batch_id,
+                                                           cancel_kind     = PayloadType.FILE,
+                                                           is_from_user    = True,
+                                                           file_name       = file_display.file_name,
+                                                           file_size       = file_display.file_size))
         window.message_input.clear()
         window.set_status(f"File queued: {file_display.file_name}")
 

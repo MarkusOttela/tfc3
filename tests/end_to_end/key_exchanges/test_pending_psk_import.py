@@ -71,7 +71,7 @@ class TestPendingPSKImport(unittest.TestCase):
                             *,
                             pending : bool,
                             ) -> None:
-        """Check that both computers agree on the contact type and show the expected composer restrictions."""
+        """Require the same canonical type on both computers and the expected composer restrictions."""
         for side, peer in ((User.Alice, User.Bob), (User.Bob, User.Alice)):
             run_action(self.session, side, 'check_psk_delivery_type', which=peer, method=method, enabled=pending)
 

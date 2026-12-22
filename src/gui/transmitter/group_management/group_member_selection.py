@@ -33,6 +33,7 @@ from src.gui.transmitter.statics import CLICK_FLASH_MS
 
 class GroupMemberCard(Panel):
     """Selectable contact card used by group membership forms."""
+
     toggled = Signal(str, bool)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -72,7 +73,7 @@ class GroupMemberCard(Panel):
         self.setToolTip(tooltip)
         self._apply_style()
 
-        # Show the full nickname beside a short, right-aligned address hint.
+        # Keep the canonical nickname beside a short, right-aligned address hint.
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 6, 12, 6)
         layout.setSpacing(8)

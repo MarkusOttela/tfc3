@@ -11,8 +11,7 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from src.common.packet_tracking import PacketDirection, PacketStatus, PacketTrackingEvent, PacketTrackingMetadata, PacketTrafficDirection, PacketType
-from src.gui.common.packet_tracking.models import group_packet_errors, packet_tracking_row_from_event, PacketTrackingRow
-from tests.unittests.gui.common.packet_tracking.fixtures import mock_packet_rows
+from src.gui.common.packet_tracking.models import group_packet_errors, mock_packet_rows, packet_tracking_row_from_event, PacketTrackingRow
 
 NOW = datetime(2026, 9, 22, 15, 30)
 ALICE = PacketTrackingMetadata(PacketType.MESSAGE, PacketTrafficDirection.TO, 'Alice', 'alice', 'alice.onion')
@@ -88,7 +87,7 @@ class TestPacketTrackingModels(unittest.TestCase):
 
     def test_mock_rows_keep_packet_identity_direction_and_relative_time(self) -> None:
         """Scaffold commands and contact rows retain separate target names and packet IDs."""
-        with patch('tests.unittests.gui.common.packet_tracking.fixtures.datetime', wraps=datetime) as clock:
+        with patch('src.gui.common.packet_tracking.models.datetime', wraps=datetime) as clock:
             clock.now.return_value = NOW
             rows = mock_packet_rows(41, count=8)
         self.assertEqual([row.packet_id for row in rows], list(range(41, 49)))

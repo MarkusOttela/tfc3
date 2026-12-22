@@ -195,7 +195,7 @@ class TestReceiverBackend(unittest.TestCase):
             ReceiverBackend.create(self.arguments[0], self.keys[0])
         self.create_runtime.assert_not_called()
 
-    def test_failed_runtime_creation_raises_an_error_before_starting_workers(self) -> None:
+    def test_runtime_creation_failure_propagates_without_starting_any_worker(self) -> None:
         """Gateway/process construction errors remain available to shell startup recovery."""
         self.create_runtime.side_effect = OSError('gateway unavailable')
         with self.assertRaisesRegex(OSError, 'gateway unavailable'):

@@ -44,11 +44,11 @@ class TestMessageSearchPopover(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Use Qt for popover layout, mouse clicks, and keyboard events."""
+        """Retain Qt for popover layout, mouse clicks and keyboard propagation."""
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Display a search form and retain an outgoing message."""
+        """Display a search form and retain a canonical outgoing message."""
         self.owner = QWidget()
         self.owner.resize(900, 700)
         self.owner.show()
@@ -60,7 +60,7 @@ class TestMessageSearchPopover(unittest.TestCase):
         self.app.processEvents()
 
     def tearDown(self) -> None:
-        """Delete the owner after pending popover callbacks finish."""
+        """Delete the owner after pending popover lifecycle callbacks finish."""
         self.owner.close()
         self.owner.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -123,7 +123,7 @@ class TestMessageSearchPopover(unittest.TestCase):
         self.assertEqual(selected.count(), 0)
 
     def test_escape_from_input_rejects_while_unrelated_keys_leave_search_open(self) -> None:
-        """Close on Escape from the focused input and ignore unrelated keys."""
+        """Propagate Escape from the focused input without treating other keys as submission."""
         rejected = QSignalSpy(self.popover.rejected)
         submitted = QSignalSpy(self.popover.submitted)
         self.popover.search_input.setFocus()
@@ -210,7 +210,7 @@ class TestMessageSearchPopover(unittest.TestCase):
         self.assertEqual(selected.count(), 0)
 
     def test_scrolled_result_click_emits_the_exact_duplicate_message(self) -> None:
-        """Scroll past repeated message bodies and select one result by clicking its label."""
+        """Select a canonical row once through its labels after scrolling repeated message bodies."""
         messages = [replace(self.message, timestamp=self.message.timestamp + timedelta(seconds=index))
                     for index in range(40)]
         self.popover.show_results(messages)

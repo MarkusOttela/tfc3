@@ -27,7 +27,10 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, DatagramTypeHR, FieldLength, SettingLimitsInt
 from src.common.utils.strings import separate_header, split_byte_string
@@ -154,7 +157,7 @@ class DatagramRelayContactCard(DatagramUser):
             recipients     = tuple(OnionPublicKeyContact.from_onion_address_bytes(chunk)
                                    for chunk in recipient_chunks)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Contact-card datagram contained an invalid Onion Address.') from exc
+            raise ValidationError('Contact-card datagram contained an invalid Onion address.') from exc
 
         return [cls(shared_pub_key, recipients, recipient, timestamp, profile_pub_key) for recipient in recipients]
 
@@ -179,6 +182,6 @@ class DatagramRelayContactCard(DatagramUser):
         try:
             shared_pub_key = OnionPublicKeyContact.from_onion_address_bytes(datagram_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Contact-card server payload contained an invalid Onion Address.') from exc
+            raise ValidationError('Contact-card server payload contained an invalid Onion address.') from exc
 
         return cls(shared_pub_key, timestamp=timestamp)

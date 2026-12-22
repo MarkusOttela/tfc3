@@ -96,7 +96,7 @@ class Groups:
         return self.groups[group_id]
 
     def get_list_of_group_names(self) -> list[GroupName]:
-        """Return the existing names used for validation."""
+        """Return names used by canonical validation."""
         return [group.group_name for group in self.groups.values()]
 
 

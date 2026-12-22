@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 # └───────────────────────────────────────────────────────────────────────────┘
 
 class ReceiverProfileCatalog:
-    """Expose the profile rows Receiver can display."""
+    """Expose profile rows without Onion private keys or Relay lifecycle policy."""
 
     profiles: 'ProfileDirectory'
 

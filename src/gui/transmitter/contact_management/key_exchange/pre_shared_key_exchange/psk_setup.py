@@ -64,12 +64,14 @@ PSK_PRINT_ERRORS     = (OSError, RuntimeError)
 @dataclass(frozen=True, slots=True)
 class PSKExportSelection:
     """Validated export method and optional removable-media directory."""
+
     printable : bool
     directory : O[str]
 
 
 class PSKPasswordPopover(PopoverBase):
     """Popover that shows the PSK password."""
+
     ARROW_HEIGHT                = 12
     ARROW_WIDTH                 = 22
     ARROW_MARGIN                = 42
@@ -166,6 +168,7 @@ class PSKPasswordPopover(PopoverBase):
 
 class PSKKeyExchangeDialog(QDialog):
     """PSK contact creation workflow."""
+
     ACTION_BUTTON_WIDTH = 92
     MAX_WIDGET_HEIGHT   = 16777215
 
@@ -769,7 +772,7 @@ class PSKKeyExchangeDialog(QDialog):
             self._restore_setup_after_failure(str(error))
             return None
 
-        # Keep the export result for feedback and final contact selection.
+        # Retain canonical values for export feedback and final contact selection.
         self._psk_display = psk_display
         return psk_display
 

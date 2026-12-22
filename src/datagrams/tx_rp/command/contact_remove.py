@@ -24,7 +24,10 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, FieldLength, RelayCommand
 from src.common.utils.strings import separate_header
@@ -88,6 +91,6 @@ class DatagramRelayRemoveContact(DatagramRelayCommand):
         try:
             onion_pub_key = OnionPublicKeyContact.from_onion_address_bytes(onion_address_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Contact-removal command had an invalid Onion Address.') from exc
+            raise ValidationError('Contact-removal command had an invalid Onion address.') from exc
 
         return cls(onion_pub_key, profile_pub_key, timestamp)

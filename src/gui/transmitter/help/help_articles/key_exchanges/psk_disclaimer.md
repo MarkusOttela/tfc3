@@ -70,7 +70,7 @@ Here we'll cover the worse option first:
 
 If your contact is malicious, it is possible they give you a thumb drive that contains
 
-1. Malware that uses the Destination Computer's internal hardware, or the thumb drive itself as a covert cellular modem that steals keys from your Destination computer. Attack similar to this has been pulled off with in Oct. 2026 when the `Ledger Nano X wallets` exfiltrated the users' cryptocurrency wallet private keys, over a covert cellular modem.
+1. Malware that uses the Destination Computer's internal wiring, or the thumb drive itself as a covert cellular modem that steals keys from your Destination computer. Attack similar to this has been pulled off with in Oct. 2026 when the `Ledger Nano X wallets` exfiltrated the users' cryptocurrency wallet private keys, over a covert cellular modem.
 
 2. A USB killer device that destroys Destination Computer with a high voltage electric shock.
 

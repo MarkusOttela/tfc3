@@ -90,7 +90,7 @@ class HybridSubkeys:
 def user_uses_ml_kem_public_key(user_onion_pub_key    : bytes,
                                 contact_onion_pub_key : bytes,
                                 ) -> bool:
-    """Select complementary ML-KEM roles from the two Onion public keys.
+    """Select complementary ML-KEM roles from the two canonical address keys.
 
     This function uses a very basic algorithm to randomize which user goes first.
     It sorts the keys to ensure both users have same input, hashes the concatenated

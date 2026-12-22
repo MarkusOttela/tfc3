@@ -91,7 +91,7 @@ class TestReadClassifiedFile(unittest.TestCase):
                 read_classified_file(token, Path(name))
             open_file.assert_not_called()
 
-    def test_missing_file_raises_os_error(self) -> None:
+    def test_missing_file_propagates_os_error(self) -> None:
         """Report a disappeared selection rather than creating a fake snapshot."""
         with TemporaryDirectory() as directory, self.assertRaises(FileNotFoundError):
             read_classified_file(b't' * 32, Path(directory) / 'missing.txt')

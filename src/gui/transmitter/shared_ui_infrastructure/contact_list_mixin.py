@@ -51,6 +51,7 @@ def _as_transmitter_window(mixin: 'ContactListMixin') -> 'TransmitterMainWindow'
 @dataclass(frozen=True, slots=True)
 class DraftRecipientPlaceholder:
     """Temporary contact-list row shown while add/contact/group workflows run."""
+
     title   : str = ADD_CONTACT_PLACEHOLDER_TITLE
     address : str = ''
     meta    : str = 'Draft address'
@@ -61,7 +62,7 @@ class DraftRecipientPlaceholder:
                    address : str,
                    meta    : str = 'Draft address',
                    ) -> Self:
-        """Trim the title and use lowercase address text without whitespace."""
+        """Normalize draft-recipient display values from workflow input."""
         return cls(title.strip(),
                    ''.join(address.split()).lower(),
                    meta)

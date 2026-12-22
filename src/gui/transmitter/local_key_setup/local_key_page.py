@@ -120,9 +120,9 @@ class LocalKeyChunkDisplay(QWidget):
     def set_key(self, key: str) -> None:
         """Render the key with one three-character chunk below each guide letter."""
         # Remove transport spacing before rebuilding the fixed-width chunk sequence.
-        key_digits = key.replace(' ', '')
-        chunks     = [key_digits[index:index + LOCAL_KEY_CHUNK_SIZE]
-                      for index in range(0, len(key_digits), LOCAL_KEY_CHUNK_SIZE)]
+        normalized_key = key.replace(' ', '')
+        chunks = [normalized_key[index:index + LOCAL_KEY_CHUNK_SIZE]
+                  for index in range(0, len(normalized_key), LOCAL_KEY_CHUNK_SIZE)]
 
         # Replace absent chunks with placeholders so stale key material cannot remain visible.
         for index, label in enumerate(self._chunk_labels):
@@ -302,9 +302,9 @@ class LocalKeyPage(Page):
         layout.addWidget(confirmation_label, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         # Complete only after the constrained hexadecimal field emits a full code.
-        self._confirmation_code = ConfirmationCodeInput(width          = 90,
-                                                        minimum_height = 48,
-                                                        role           = 'localKeyInput')
+        self._confirmation_code = ConfirmationCodeInput(width=90,
+                                                        minimum_height=48,
+                                                        role='localKeyInput')
         self._confirmation_code.completed.connect(self._complete)
         self._confirmation_code.clicked.connect(self._hide_local_key_protection_key)
         layout.addWidget(self._confirmation_code, alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -393,7 +393,7 @@ class LocalKeyPage(Page):
 
     def set_accent_color(self, accent_color: str) -> None:
         """Apply the active accent color to local-key help controls."""
-        # Validate the accent before updating the page's widgets.
+        # Normalize the requested accent before updating every page-local consumer.
         self._accent_color = accent_palette(accent_color)[0]
         configure_round_help_button(self._help_button, 'localKeyHelpButton', self._accent_color)
         self._receiver_delivery_countdown.set_accent_color(self._accent_color)

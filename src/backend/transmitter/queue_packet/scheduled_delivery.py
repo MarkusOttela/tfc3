@@ -163,7 +163,7 @@ class ScheduledDeliveryBackend:
                 yield message.window_uid, history_row
 
     def _scheduled_recipient(self, window_uid: WindowUID) -> 'Contact | Group':
-        """Look up the profile's conversation in the contact or group store."""
+        """Look up the profile-scoped conversation in the canonical stores."""
         try:
             return self.contact_list.get_contact_by_window_uid(window_uid)
         except KeyError:

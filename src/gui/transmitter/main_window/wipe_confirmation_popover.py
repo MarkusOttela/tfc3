@@ -40,6 +40,7 @@ from src.gui.common.widgets.popover import PopoverBase
 
 class WipeConfirmationPopover(PopoverBase):
     """Confirm a wipe of all programs or Receiver data alone."""
+
     ARROW_HEIGHT           = 12
     ARROW_WIDTH            = 22
     ARROW_MARGIN           = 42

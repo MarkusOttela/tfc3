@@ -33,6 +33,7 @@ from src.gui.transmitter.statics import ADD_CONTACT_PLACEHOLDER_TITLE
 @dataclass(frozen=True, slots=True)
 class PSKExchangeFlow:
     """Owns PSK disclaimer, setup, export, and Receiver confirmation screens."""
+
     address      : str
     nick         : str
     entered_nick : str = ''

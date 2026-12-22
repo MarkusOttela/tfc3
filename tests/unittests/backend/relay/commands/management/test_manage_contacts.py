@@ -116,7 +116,7 @@ class TestContactRegistration(unittest.TestCase):
                          (QueueSignal.RP_ADD_CONTACT_HEADER, self.contact.onion_address, self.profile.onion_address))
 
     def test_existing_contact_can_supply_buffer_key_or_defer_scheduler(self) -> None:
-        """Append the supplied buffer key and let Onion Service manage the clients."""
+        """Append a supplied buffer key and support Onion-managed client lifecycle."""
         datagram = DatagramRelayAddContact(self.contact, self.profile)
         add_existing_contact(self.queues, datagram, sentinel.buffer_key)
         self.assertEqual(self.queues.from_rec_to_sch_client_contact_mgmt_commands.get_nowait(),
@@ -173,7 +173,7 @@ class TestContactRegistration(unittest.TestCase):
 
         remove_cache.assert_called_once_with(self.queues, ProgramID.RP, sentinel.buffer_key, self.contact, self.profile)
 
-    def test_address_change_retires_old_route_and_leaves_restart_to_onion_service(self) -> None:
+    def test_address_change_retires_old_route_and_defers_new_client_to_profile_lifecycle(self) -> None:
         """Preserve offline-profile scheduling while replacing every account consumer."""
         new_address = nick_to_contact_pub_key('New Alice')
         datagram    = DatagramRelayChangeContactAddress(self.profile, self.contact, new_address, NOW)

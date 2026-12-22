@@ -27,6 +27,7 @@ from src.common.statics import PublicKeyEncoding
 @dataclass(frozen=True, slots=True)
 class MLKEM1024X448PublicKeyDisplay:
     """Trusted hybrid public-key values presented during contact setup."""
+
     contact_nick                  : str
     user_address                  : str
     contact_address               : str

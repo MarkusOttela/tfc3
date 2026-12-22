@@ -48,6 +48,7 @@ from src.gui.common.theme.colors import (
 @dataclass(frozen=True, slots=True)
 class ScrollbarSelectorGroups:
     """Selectors for each part and interaction state of a Qt scrollbar."""
+
     track   : str
     handle  : str
     hover   : str

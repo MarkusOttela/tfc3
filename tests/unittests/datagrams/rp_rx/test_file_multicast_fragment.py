@@ -147,7 +147,7 @@ class TestDatagramFileMulticastFragment(unittest.TestCase):
                            + PAYLOAD)
         incomplete_profile = WORK.public_bytes_raw + invalid_contact[:10]
 
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
             DatagramFileMulticastFragment.from_rep_rxp_bytes(TIMESTAMP, invalid_contact)
         with self.assertRaisesRegex(ValidationError, 'at least'):
             DatagramFileMulticastFragment.from_rep_rxp_bytes(TIMESTAMP, incomplete_profile)

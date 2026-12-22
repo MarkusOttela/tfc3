@@ -48,7 +48,12 @@ from src.common.entities.assembly_packet import CommandAssemblyPacket, MessageAs
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import SoftError
 from src.common.gateway.gateway import Gateway
-from src.common.packet_tracking import PacketTrackingMetadata, PacketTrackingSignal, PacketTrafficDirection, PacketType
+from src.common.packet_tracking import (
+    PacketTrackingMetadata,
+    PacketTrackingSignal,
+    PacketTrafficDirection,
+    PacketType,
+)
 from src.common.queues import TxQueue
 from src.common.statics import AsmPacket, CompoundFieldLength, CryptoVarLength, KeyDBMgmt, LocalKeyDBMgmt, TFCSettingKey
 from src.common.types_compound import NormalSenderMsgBuffer, ReplaySettingUpdate, StandardPacketQueueData
@@ -136,7 +141,7 @@ def assert_soft_error(test: unittest.TestCase, message: str,
 class TestSenderModesAndManagement(unittest.TestCase):
     """Test mode selection and management queue priority helpers."""
 
-    def test_latest_mode_drains_queue_and_apply_converts_to_bool(self) -> None:
+    def test_latest_mode_drains_queue_and_apply_normalizes_bool(self) -> None:
         modes = cast('ProcessQueue[BoolTrafficMasking]', cast(object, Queue()))
         self.assertIsNone(get_latest_sender_mode(modes))
         modes.put(BoolTrafficMasking(True))

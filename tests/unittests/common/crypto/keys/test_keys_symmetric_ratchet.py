@@ -266,7 +266,7 @@ class TestRatchetKeyCatchUp(TFCTestCase):
 
         mock_decrypt.assert_not_called()
 
-    def test_authentication_error_leaves_ratchet_state_unchanged(self) -> None:
+    def test_authentication_failure_propagates_without_advancing_the_ratchet(self) -> None:
         """Expose contact authentication failure and avoid creating a successor key."""
         key          = RatchetKeyContact(VALID_KEY, RatchetState(INITIAL_STATE))
         crypto_error = nacl.exceptions.CryptoError('Authentication failed.')

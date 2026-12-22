@@ -1,4 +1,4 @@
-"""Test help navigation through the table of contents."""
+"""Test canonical help navigation through the real table-of-contents tree."""
 
 import os
 import unittest
@@ -14,7 +14,7 @@ from src.gui.transmitter.help.table_of_contents import ToCPane
 
 
 class TestTableOfContents(unittest.TestCase):
-    """Keep nested display titles attached to their exact relative article paths."""
+    """Keep nested display titles attached to exact canonical article paths."""
 
     @classmethod
     def setUpClass(cls) -> None:

@@ -46,6 +46,7 @@ FORWARD_SELECTION_ERRORS = (KeyError, OSError, RuntimeError, SoftError, Validati
 
 class ForwardMessagePanel(NavigationPane):
     """Choose a forwarding destination without changing the active conversation."""
+
     canceled           = Signal()
     expired            = Signal()
     recipient_selected = Signal(str, str)
@@ -97,7 +98,6 @@ class ForwardMessagePanel(NavigationPane):
         self.profiles.currentItemChanged.connect(self._select_profile)
         active_row   = -1
         show_address = display_settings.show_truncated_profile_address_in.shows_profile_list()
-
         with QSignalBlocker(self.profiles):
             for row, profile in enumerate(backend.list_profiles()):
                 item = QListWidgetItem()
@@ -108,7 +108,6 @@ class ForwardMessagePanel(NavigationPane):
                 self.profiles.addItem(item)
                 if profile.active:
                     active_row = row
-
         self.profiles.setCurrentRow(active_row if active_row >= 0 else 0)
         self._update_ok_button()
 

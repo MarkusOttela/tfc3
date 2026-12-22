@@ -78,7 +78,7 @@ def process_flask_server(queues                 : 'RelayQueue',
     This process runs Flask web server from where clients of contacts
     can load messages sent to them. Making such requests requires the
     clients know the secret path (i.e. URL token), derived from the X448
-    shared key and both parties' Onion identities. The shared
+    shared key and both parties' canonical Onion identities. The shared
     key uses Relay Program's private key and the public key obtained
     from the Onion Service of the contact.
 
@@ -95,7 +95,7 @@ def process_flask_server(queues                 : 'RelayQueue',
     authenticated by the Onion Service domain name, that is, the TFC
     address pinned by the user.
 
-    Each server receives its local Onion Address and buffer key at construction
+    Each server receives its local Onion address and buffer key at construction
     and attaches the profile identity to every asynchronous ingress event.
     """
     if not unit_testing:

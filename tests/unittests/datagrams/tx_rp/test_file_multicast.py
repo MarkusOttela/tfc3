@@ -179,7 +179,7 @@ class TestDatagramFileMulticastWireFormats(unittest.TestCase):
             (scope                           + int_to_bytes(0)                       + ALICE.serialize() + file_bytes,      'invalid recipient count'),
             (scope                           + int_to_bytes(MAX_FILE_RECIPIENTS + 1) + ALICE.serialize() + file_bytes,      'invalid recipient count'),
             (scope                           + int_to_bytes(2)                       + ALICE.serialize() + file_bytes,      'invalid framing'),
-            (scope                           + int_to_bytes(1)                       + b'a' * 56         + file_bytes,      'invalid Onion Address'),
+            (scope                           + int_to_bytes(1)                       + b'a' * 56         + file_bytes,      'invalid Onion address'),
             (b'\x01' + WORK.public_bytes_raw + int_to_bytes(1)                       + ALICE.serialize() + file_bytes,      'invalid recipient count'),
             (bytes(32)                        + int_to_bytes(1)                       + ALICE.serialize() + file_bytes,      'public key'),
             (WORK.public_bytes_raw            + int_to_bytes(1)                       + ALICE.serialize() + file_bytes[:-1], 'outgoing_file'),
@@ -210,14 +210,14 @@ class TestDatagramFileMulticastWireFormats(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'no selected contact'):
             DatagramFileMulticast(MulticastFileCT(ciphertext())).to_server_b85()
 
-    def test_server_parser_rejects_bad_encoding_sizes_address_and_alternate_base85(self) -> None:
-        """Check Base85 decoding, size bounds, address validation, and rejection of alternate encodings."""
+    def test_server_parser_rejects_encoding_sizes_address_and_noncanonical_group(self) -> None:
+        """Exercise real Base85 failure, scaled bounds, address validation, and canonicality."""
         with self.assertRaisesRegex(ValidationError, 'not valid Base85'):
             DatagramFileMulticast.from_server_b85(TIMESTAMP, b'~')
         with self.assertRaisesRegex(ValidationError, 'decoded_file_server_payload'):
             DatagramFileMulticast.from_server_b85(
                 TIMESTAMP, base64.b85encode(ALICE.serialize() + ciphertext(FILE_MIN_CIPHERTEXT_LENGTH - 1)))
-        with self.assertRaisesRegex(ValidationError, 'invalid Onion Address'):
+        with self.assertRaisesRegex(ValidationError, 'invalid Onion address'):
             DatagramFileMulticast.from_server_b85(
                 TIMESTAMP, base64.b85encode(b'a' * 56 + ciphertext()))
 
@@ -229,14 +229,14 @@ class TestDatagramFileMulticastWireFormats(unittest.TestCase):
                 DatagramFileMulticast.from_server_b85(
                     TIMESTAMP, base64.b85encode(ALICE.serialize() + ciphertext(51)))
 
-        # The two-character final group lets decoding succeed so the parser checks the exact encoding.
-        payload         = ALICE.serialize() + ciphertext(44) + b'\x00'
-        encoded_payload = base64.b85encode(payload)
-        alternate_bytes = encoded_payload[:-2] + b'01'
-        self.assertEqual(base64.b85decode(alternate_bytes), payload)
-        self.assertNotEqual(alternate_bytes, encoded_payload)
-        with self.assertRaisesRegex(ValidationError, 'did not match the expected Base85 encoding'):
-            DatagramFileMulticast.from_server_b85(TIMESTAMP, alternate_bytes)
+        # A two-character final group lets decoding succeed so the parser checks canonicality.
+        payload      = ALICE.serialize() + ciphertext(44) + b'\x00'
+        canonical    = base64.b85encode(payload)
+        noncanonical = canonical[:-2] + b'01'
+        self.assertEqual(base64.b85decode(noncanonical), payload)
+        self.assertNotEqual(noncanonical, canonical)
+        with self.assertRaisesRegex(ValidationError, 'non-canonical encoding'):
+            DatagramFileMulticast.from_server_b85(TIMESTAMP, noncanonical)
 
     def test_profiled_receiver_format_preserves_sender(self) -> None:
         """Encode timestamp, profile scope, selected contact, and ciphertext in order."""
@@ -269,7 +269,7 @@ class TestDatagramFileMulticastWireFormats(unittest.TestCase):
 
 
 class TestDatagramFileMulticastFragments(unittest.TestCase):
-    """Test fragment numbering, checksums, and validation during reassembly."""
+    """Test deterministic fragmentation and invariant-preserving reassembly."""
 
     def test_fragmentation_slices_payload_and_places_checksum_on_final_fragment(self) -> None:
         """Create one-based fragments with shared context and a final whole-file checksum."""

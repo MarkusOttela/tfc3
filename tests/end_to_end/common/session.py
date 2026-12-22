@@ -56,16 +56,16 @@ class FunctionalitySession:
     """Start named endpoint stacks once, then send actions to live workers."""
 
     def __init__(self,
-                 sides                 : tuple[User, ...] = (User.Alice, User.Bob),
+                 sides          : tuple[User, ...] = (User.Alice, User.Bob),
                  *,
-                 group                 : bool             = False,
-                 wipe                  : bool             = False,
-                 settings              : bool             = False,
-                 migration             : bool             = False,
-                 prepared_users        : O[Path]          = None,
-                 build_users           : bool             = False,
-                 initial_setup         : bool             = False,
-                 minimum_argon2_memory : bool             = False,
+                 group          : bool             = False,
+                 wipe           : bool             = False,
+                 settings       : bool             = False,
+                 migration      : bool             = False,
+                 prepared_users : O[Path]          = None,
+                 build_users    : bool             = False,
+                 initial_setup  : bool             = False,
+                 real_argon2    : bool             = False,
                  ) -> None:
         """Select the live worker journey for each named participant."""
         self.sides     = sides
@@ -74,13 +74,15 @@ class FunctionalitySession:
         self.settings  = settings
         self.migration = migration
 
-        self.prepared_users        = prepared_users
-        self.build_users           = build_users
-        self.initial_setup         = initial_setup
-        self.minimum_argon2_memory = minimum_argon2_memory
+        self.prepared_users = prepared_users
+        self.build_users    = build_users
+        self.initial_setup  = initial_setup
+        self.real_argon2    = real_argon2
 
         if len(set(sides)) != len(sides) or any(side not in User or side == User.Mallory for side in sides):
             raise ValueError('Session sides must be distinct named test users')
+        if real_argon2 and (len(sides) != 1 or not initial_setup):
+            raise ValueError('Full Argon2 costs require one fresh installation')
 
         self.temporary = tempfile.TemporaryDirectory(prefix='tfc-functionality-')
         self.root      = Path(self.temporary.name)
@@ -170,8 +172,7 @@ class FunctionalitySession:
         env['TFC_E2E_PASSWORD_CHANGED'] = '1' if password_changed   else '0'
         env['TFC_E2E_AFTER_WIPE']       = '1' if reuse_working      else '0'
         env['TFC_E2E_INITIAL_SETUP']    = '1' if self.initial_setup else '0'
-
-        env['TFC_E2E_MINIMUM_ARGON2_MEMORY'] = '1' if self.minimum_argon2_memory else '0'
+        env['TFC_E2E_REAL_ARGON2']      = '1' if self.real_argon2   else '0'
 
         module = ('tests.end_to_end.wipe.wipe_worker' if self.wipe else 'tests.end_to_end.common.functionality_worker')
         self.processes[side] = launch_worker(

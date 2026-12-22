@@ -21,7 +21,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 from typing import Callable, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, HeaderKeyLocal, HeaderKeyUser, MessageKeyContact, MessageKeyLocal, MessageKeyUser
 from src.common.crypto.keys.keys_symmetric_ratchet import RatchetKeyContact, RatchetKeyLocal, RatchetKeyUser
 from src.common.crypto.keys.ratchet_state import RatchetState

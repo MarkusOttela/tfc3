@@ -60,6 +60,7 @@ def _as_receiver_main_window(mixin: 'ReceiverEphemeralMsgLogMixin') -> 'Receiver
 
 class ReceiverEphemeralMsgLogMixin:
     """Current on-screen message-log rendering behavior slice."""
+
     _backend                        : O['ReceiverBackend']
     _conversation_state             : 'ReceiverConversationState'
     _messages                       : 'EphemeralMsgLog'
@@ -241,11 +242,8 @@ class ReceiverEphemeralMsgLogMixin:
 
                 def render_revision(revision: MessageRevision) -> str:
                     """Render one revision with the Receiver's current bubble style."""
-                    row = replace(message,
-                                  timestamp = revision.timestamp,
-                                  content   = revision.content,
-                                  revisions = (),
-                                  delete_at = 0)
+                    row = replace(message, timestamp=revision.timestamp, content=revision.content,
+                                   revisions=(), delete_at=0)
                     return self._message_fragment(row)
 
                 dialog = MessageRevisionsDialog(host, message.revisions, render_revision, delete_at=message.delete_at)

@@ -40,6 +40,7 @@ from src.gui.transmitter.settings.settings_models import SettingChangePreview
 
 class SettingsCancelPopover(PopoverBase):
     """Confirm discarding the settings draft with a summary of unsaved changes."""
+
     POPOVER_WIDTH     = 480
     BUBBLE_BACKGROUND = POPOVER_BACKGROUND
     BUBBLE_BORDER     = CARD_OUTLINE
@@ -120,10 +121,8 @@ class SettingsCancelPopover(PopoverBase):
                 background: {highlight};
             }}
         ''' + scrollbar_qss('QWidget#settingsCancelPopover', accent_color,
-                            background   = POPOVER_BACKGROUND,
-                            border       = '0',
-                            track_radius = 4,
-                            orientations = ('vertical',))
+                            background=POPOVER_BACKGROUND, border='0', track_radius=4,
+                            orientations=('vertical',))
 
     @staticmethod
     def _create_change_summary(layout  : QVBoxLayout,

@@ -117,7 +117,7 @@ class TestAddContactDialog(unittest.TestCase):
     # │                  GUI interaction / state transitions                      │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_address_filter_placeholder_and_clear_keep_exact_chunk_contents(self) -> None:
+    def test_chunk_normalization_placeholder_and_clear_keep_exact_address(self) -> None:
         """Chunk formatting cannot alter the account attached to nickname and draft-row updates."""
         changed = QSignalSpy(self.dialog.placeholder_changed)
         formatted = ' '.join(VALID_ACCOUNT[index:index + 7].upper() for index in range(0, 56, 7))

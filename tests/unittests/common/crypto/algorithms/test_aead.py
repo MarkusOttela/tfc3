@@ -305,7 +305,7 @@ class TestXChaCha20Poly1305(unittest.TestCase):
                              database='path/database_filename')
 
     def test_invalid_tag_in_data_from_contact_raises_nacl_crypto_error(self) -> None:
-        """Raise the PyNaCl authentication error for contact data."""
+        """Propagate PyNaCl authentication failures for contact data."""
         with self.assertRaises(nacl.exceptions.CryptoError):
             auth_and_decrypt(self.nonce_ct_tag_ietf,
                              key=VALID_KEY)

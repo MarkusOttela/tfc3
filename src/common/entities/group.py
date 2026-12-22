@@ -21,7 +21,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 
 from typing import Callable, Iterator, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import ValidationError
 from src.common.statics import DummyID
 from src.common.types_custom import BoolShowMessagePreview, IntOrderNo, IntOrderNoPinned
@@ -165,7 +168,7 @@ class Group:
         the attribute `max_number_of_group_members` of TFC's Settings
         object. With the default setting of 300 members per group, the
         length of the serialized data is
-              56             (Owning profile's Onion Address)
+              56             (Owning profile's Onion address)
             + 1024           (Group name as padded UTF-32 bytestring)
             + 4              (32-bit Group ID)
             + 3*1            (The three boolean settings)

@@ -23,7 +23,10 @@ from dataclasses import dataclass
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.entities.group_name import GroupName
 from src.common.exceptions import CheckInputError, ValidationError
@@ -37,7 +40,7 @@ ONION_ADDRESS_LENGTH = FieldLength.ONION_ADDRESS
 
 @dataclass(frozen=True, slots=True)
 class ParsedGroupCreatePayload:
-    """Validated profile, group name, ID, and members for a creation command."""
+    """Validated semantic fields of one group-creation command."""
     profile_pub_key : OnionPublicKeyProfile
     group_id        : GroupID
     group_name      : GroupName
@@ -46,7 +49,7 @@ class ParsedGroupCreatePayload:
 
 @dataclass(frozen=True, slots=True)
 class ParsedGroupMembersPayload:
-    """Validated profile, group ID, and members for a membership command."""
+    """Validated semantic fields of one group membership command."""
     profile_pub_key : OnionPublicKeyProfile
     group_id        : GroupID
     members         : tuple[OnionPublicKeyContact, ...]
@@ -54,7 +57,7 @@ class ParsedGroupMembersPayload:
 
 @dataclass(frozen=True, slots=True)
 class ParsedGroupRenamePayload:
-    """Validated profile, group ID, and new name for a rename command."""
+    """Validated semantic fields of one group-rename command."""
     profile_pub_key : OnionPublicKeyProfile
     group_id        : GroupID
     group_name      : GroupName
@@ -115,7 +118,7 @@ def _parse_group_identity_prefix(payload: bytes) -> tuple[OnionPublicKeyProfile,
 
 
 def _parse_group_name(name_bytes: bytes) -> GroupName:
-    """Decode and validate a UTF-8 group name."""
+    """Decode one non-empty UTF-8 group name into its semantic type."""
     validate_bytes(name_bytes)
     try:
         name = name_bytes.decode()
@@ -129,7 +132,7 @@ def _parse_group_name(name_bytes: bytes) -> GroupName:
 
 
 def _parse_group_members(member_bytes: bytes) -> tuple[OnionPublicKeyContact, ...]:
-    """Parse a complete sequence of fixed-length Onion Addresses."""
+    """Parse a complete sequence of fixed-length Onion addresses."""
     validate_bytes(member_bytes,
                    empty_allowed=True,
                    len_is_mul_of=ONION_ADDRESS_LENGTH)
@@ -144,6 +147,6 @@ def _parse_group_members(member_bytes: bytes) -> tuple[OnionPublicKeyContact, ..
         try:
             member = OnionPublicKeyContact.from_onion_address_bytes(encoded_address)
         except (CheckInputError, UnicodeError, ValidationError, ValueError) as exc:
-            raise ValidationError('Group command contained an invalid Onion Address.') from exc
+            raise ValidationError('Group command contained an invalid Onion address.') from exc
         members.append(member)
     return tuple(members)

@@ -65,7 +65,7 @@ class TestEphemeralMsgLog(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Build the transcript widget with a separate backend for the test."""
+        """Build the actual transcript owner with an independent canonical backend boundary."""
         self.window = TransmitterMainWindow()
         self.window.resize(900, 600)
         self.window.show()
@@ -96,7 +96,7 @@ class TestEphemeralMsgLog(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def queued(self, batch_id: str, *, file: bool = False) -> MessageHistoryDisplay:
-        """Create a live row with the cancellation ID issued by the backend."""
+        """Create a canonical live row carrying the backend-issued cancellation identity."""
         return replace(self.message, content='archive.zip' if file else batch_id, cancel_batch_id=batch_id,
                        cancel_kind=PayloadType.FILE if file else PayloadType.MESSAGE,
                        file_name='archive.zip' if file else None, file_size='2.0MB' if file else None)
@@ -261,7 +261,7 @@ class TestEphemeralMsgLog(unittest.TestCase):
         self.backend.access_message_log.assert_not_called()
 
     def test_search_selection_jumps_to_exact_duplicate_and_stale_rows_leave_results_open(self) -> None:
-        """Use the result's message ID to jump to and highlight the matching bubble."""
+        """Navigate actual result clicks by canonical identity and pulse the destination bubble."""
         self.window.set_selected_recipient(None)
         transcript = cast(RoundedBubbleTextEdit, self.window.message_view)
         with patch.object(transcript, 'highlight_message', wraps=transcript.highlight_message) as highlight:
@@ -624,7 +624,7 @@ class TestEphemeralMsgLog(unittest.TestCase):
                     self.assertEqual(self.window.message_view.document().revision(), revision)
 
     def test_history_identity_requires_a_profile_and_retains_the_last_authenticated_owner(self) -> None:
-        """Reject unowned contact history and keep the owning profile after backend detachment."""
+        """Reject unowned contact history and retain its canonical profile after backend detachment."""
         self.window._backend = None
         self.window._message_history_profile = None
 
@@ -800,7 +800,7 @@ class TestEphemeralMsgLog(unittest.TestCase):
         self.assertEqual(self.window._merge_message_history([], []), [])
 
     def test_current_view_selects_system_normal_group_and_no_selection_documents(self) -> None:
-        """Use the selected account to choose the cache and whether to show group senders."""
+        """Selected canonical account controls the displayed cache and whether group senders are shown."""
         selector = GROUP_SELECTOR_PREFIX + self.group.group_id
         self.window.append_message_history(selector, replace(self.message, sender='Alice', content='Group only'))
         self.window.set_selected_recipient(selector)

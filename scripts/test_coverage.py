@@ -158,10 +158,10 @@ def coverage_summary(report_path: Path, relative_source: Path) -> O[float]:
     return float(summary['percent_covered'])
 
 
-def run_pair(source_path : Path,
-             test_path   : Path,
-             report_path : Path,
-             interpreter : str,
+def run_pair(source_path    : Path,
+             test_path      : Path,
+             report_path    : Path,
+             interpreter    : str,
              *,
              include_branch : bool,
              ) -> CoverageResult:

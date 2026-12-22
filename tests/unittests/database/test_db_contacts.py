@@ -29,7 +29,10 @@ from unittest import mock
 from unittest.mock import MagicMock
 
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.common.entities.nick import Nick
 from src.common.entities.window_uid import WindowUID
@@ -634,7 +637,7 @@ class TestContactListOperations(unittest.TestCase):
         self.assertFalse(restored.has_onion_pub_key(REMOTE_A, PROFILE_A))
 
     def test_profile_migration_rejects_missing_pending_state_removed_destination_and_collision(self) -> None:
-        """Reject stale migration attempts without changing the stored contact's owner."""
+        """Reject stale migration attempts without changing canonical contact ownership."""
         add_contact(self.contacts)
         contact = self.contacts.get_contact_by_pub_key(REMOTE_A, PROFILE_A)
         with self.assertRaisesRegex(ValidationError, 'no pending migration'):
@@ -697,7 +700,7 @@ class TestContactListOperations(unittest.TestCase):
 
 
 class TestContactListStorage(unittest.TestCase):
-    """Test the contact record format, loading, validation, and maintenance."""
+    """Test canonical serialization, loading, validation, and maintenance."""
 
     def setUp(self) -> None:
         """Create an isolated two-profile contact database."""
@@ -1132,7 +1135,7 @@ class TestContactListStorage(unittest.TestCase):
                         MemoryDatabase(Path(self.directory.name) / 'unknown', plaintext))
 
     def test_load_rejects_invalid_profile_addresses(self) -> None:
-        """Reject stored owner identities containing non-ASCII text or invalid address spelling."""
+        """Reject non-ASCII and noncanonical owner identities from authenticated storage."""
         database = MemoryDatabase(Path(self.directory.name) / 'valid')
         contacts = ContactList(master_key(), settings(),
                                cast(ProfileDirectory, cast(object, Profiles((PROFILE_A,), PROFILE_A))),
@@ -1200,7 +1203,7 @@ class TestContactListStorage(unittest.TestCase):
                                 cast(ProfileDirectory, cast(object, Profiles((PROFILE_A,), PROFILE_A))),
                                 MemoryDatabase(Path(self.directory.name) / f'field-{offset}', malformed))
 
-    def test_dummy_contact_has_inert_default_values_and_requires_an_owner(self) -> None:
+    def test_dummy_contact_has_canonical_inert_values_and_requires_an_owner(self) -> None:
         """Use a valid fixed-size placeholder that cannot represent a real contact."""
         dummy = self.contacts.generate_dummy_contact(PROFILE_B)
 

@@ -42,7 +42,7 @@ class TestEncryptedDatabaseSizeLimit(unittest.TestCase):
     """Verify native file ceilings for configured loads and startup recovery."""
 
     def test_fixed_formats_and_staged_names(self) -> None:
-        """Apply the same size limit to original, temporary, and rekeying files."""
+        """Include encryption overhead and normalize temporary and migration names."""
         sizes = ((DBName.BUFFER_KEY, KeyLength.SYMMETRIC_KEY),
                  (DBName.LOCAL_KEY, 2 * KeyLength.SYMMETRIC_KEY + FieldLength.ENCODED_INTEGER + FieldLength.LKPK_HASH),
                  (DBName.EMOJI_FAVORITES, EMOJI_PLAINTEXT_LENGTH),

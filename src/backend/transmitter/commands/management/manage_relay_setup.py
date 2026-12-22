@@ -32,7 +32,10 @@ from src.datagrams.tx_rp.command.block_contact import DatagramBlockContact
 from src.datagrams.tx_rp.command.change_setting import DatagramRelayRuntimeSettings
 from src.datagrams.tx_rp.command.change_setting_accent_color import DatagramSetAccentColor
 from src.datagrams.tx_rp.command.group_structure import DatagramRelayGroupStructure
-from src.datagrams.tx_rp.command.setup_complete import DatagramRelaySetupComplete, DatagramRelaySetupConfirmation
+from src.datagrams.tx_rp.command.setup_complete import (
+    DatagramRelaySetupComplete,
+    DatagramRelaySetupConfirmation,
+)
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles
 
 if TYPE_CHECKING:
@@ -52,7 +55,8 @@ class PendingRelaySetup:
 
 
 class RelaySetupBackend:
-    """Build Relay setup snapshots and handle their confirmations."""
+    """Own the ordered Relay setup projection and confirmation lifecycle."""
+
     settings      : 'Settings'
     gateway       : 'Gateway'
     contact_list  : 'ContactList'

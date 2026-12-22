@@ -54,7 +54,7 @@ class HeaderBar(QWidget):
         layout.addWidget(self.about_transmitter)
         layout.addStretch(1)
 
-        # Let the main window handle the requested actions.
+        # Forward button clicks as semantic requests owned by the main window.
         self.lock_button = IconButton('', 'Lock', LOCK_ICON_PATH)
         self.lock_button.clicked.connect(self.lock_requested.emit)
         layout.addWidget(self.lock_button)

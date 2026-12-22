@@ -50,10 +50,10 @@ def truncated_address(address: str) -> str:
 
 
 def public_key_chunks(public_key: str) -> list[str]:
-    """Remove whitespace and split the public-key text into fixed-width chunks."""
-    key_text = ''.join(public_key.split())
-    return [key_text[index:index + PUBLIC_KEY_CHUNK_SIZE]
-            for index in range(0, len(key_text), PUBLIC_KEY_CHUNK_SIZE)]
+    """Return fixed-width chunks from normalized encoded public-key text."""
+    normalized_key = ''.join(public_key.split())
+    return [normalized_key[index:index + PUBLIC_KEY_CHUNK_SIZE]
+            for index in range(0, len(normalized_key), PUBLIC_KEY_CHUNK_SIZE)]
 
 
 # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -69,8 +69,8 @@ def public_key_for_encoding(public_key            : str,
     if encoding != PublicKeyEncoding.BASE32:
         return public_key
 
-    key_text       = ''.join(public_key.split())
-    raw_public_key = decode_bound_public_key(key_text,
+    normalized_key = ''.join(public_key.split())
+    raw_public_key = decode_bound_public_key(normalized_key,
                                              PublicKeyEncoding.BASE58,
                                              key_owner_address,
                                              key_recipient_address)

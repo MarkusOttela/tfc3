@@ -38,7 +38,7 @@ class MigrationResponseCard(Panel):
     """Display a contact's address-change response and its close action."""
 
     def __init__(self, response: RelayMigrationResponse) -> None:
-        """Create the notice using addresses supplied by the backend."""
+        """Create the notice from canonical backend addresses."""
         super().__init__()
         self.response = response
 

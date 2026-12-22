@@ -106,7 +106,7 @@ class Directory:
 
 
 class TestProfileSnapshotParsing(unittest.TestCase):
-    """Test snapshot framing, unique profiles, ordering, and active profile selection."""
+    """Test strict snapshot framing and cross-record invariants."""
 
     def setUp(self) -> None:
         """Create two ordered public profile replicas."""

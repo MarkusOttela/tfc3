@@ -24,25 +24,25 @@ class TestColors(unittest.TestCase):
                 self.assertEqual(colors.rgb(value), expected)
 
     def test_hex_conversion_accepts_case_and_optional_hash(self) -> None:
-        """Six-digit hex colors map to the same independent color channels."""
+        """Canonical six-digit values map to the same independent color channels."""
         for value in ('#011080', '011080', '#A0B1C2', 'a0b1c2'):
             with self.subTest(value=value):
                 expected = (1, 16, 128) if '011080' in value else (160, 177, 194)
                 self.assertEqual(colors.hex_to_rgb(value), expected)
 
-    def test_hex_color_accepts_surrounding_whitespace_and_repeated_hashes(self) -> None:
-        """Return valid hex colors in lowercase with a single leading hash."""
+    def test_normalization_accepts_trimmed_hex_and_preserves_existing_hash_handling(self) -> None:
+        """Normalize valid accents while retaining the existing repeated-leading-hash behavior."""
         for value in ('#A0B1C2', 'a0b1c2', '  #A0b1C2\n', '###A0B1C2'):
             with self.subTest(value=value):
-                self.assertEqual(colors.parse_hex_color(value), '#a0b1c2')
+                self.assertEqual(colors.normalize_hex_color(value), '#a0b1c2')
 
     def test_invalid_external_accents_return_the_supplied_default(self) -> None:
         """Unsupported types, incomplete colors, and stylesheet text cannot become an accent."""
         for value in (None, 123, [], {}, '', '#abc', '#1234567', '#zz0000', 'red',
                       '#12 456', '#123456; background: red', '#１２３４５６'):
             with self.subTest(value=value):
-                self.assertIsNone(colors.parse_hex_color(value))
-                self.assertEqual(colors.parse_hex_color(value, '#102030'), '#102030')
+                self.assertIsNone(colors.normalize_hex_color(value))
+                self.assertEqual(colors.normalize_hex_color(value, '#102030'), '#102030')
 
     def test_mix_clamps_ratio_and_rounds_independent_channels(self) -> None:
         """Interpolation stays bounded by the two colors, including fractional channel rounding."""
@@ -93,7 +93,7 @@ class TestColors(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Shade steps must be between 0 and 1'):
                     colors.scrollbar_colors('#102030', groove_step=groove, handle_step=handle)
 
-    def test_default_palette_is_stable_for_missing_invalid_and_valid_accents(self) -> None:
+    def test_default_palette_is_stable_for_missing_invalid_and_canonical_accents(self) -> None:
         """The standard palette keeps its established highlight/muted values rather than being regenerated."""
         for accent in (None, '', 'invalid', '#15ad99', '15AD99', '  #15AD99  '):
             with self.subTest(accent=accent):

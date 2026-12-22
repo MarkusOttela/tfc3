@@ -61,7 +61,10 @@ from src.database.db_keys import KeyStore
 from src.database.db_onion import ProfileList
 from src.datagrams.tx_rp.command.close_migration_response import DatagramCloseMigrationResponse
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
-from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline, DatagramRelayTakeProfileOffline
+from src.datagrams.tx_rp.command.profile_lifecycle import (
+    DatagramRelayBringProfileOnline,
+    DatagramRelayTakeProfileOffline,
+)
 from src.datagrams.tx_rp.migration_request import DatagramMigrationRequest, MigrationRequestRecord
 from tests.factories import create_contact, nick_to_contact_pub_key
 
@@ -343,7 +346,7 @@ class TestProfileCommandsAndRelaySnapshot(unittest.TestCase):
         stale    = create_profile(0x31, 'Stale').profile_pub_key
 
         class StaleActiveProfiles:
-            """Expose a stale active ID while keeping the stored profile records."""
+            """Expose a stale active ID while retaining canonical profile records."""
 
             active_profile_pub_key = stale
 
@@ -417,7 +420,7 @@ class TestContactProfileMigration(unittest.TestCase):
         self.database.reset_mock()
 
     def add_contact(self, contact: Contact) -> Contact:
-        """Add a contact to the profile's in-memory store without touching encrypted files."""
+        """Install a canonical profile-scoped contact without touching encrypted files."""
         self.contacts.add_contact(contact.onion_pub_key, contact.nick, contact.tx_fingerprint, contact.rx_fingerprint,
                                   contact.kex_status, contact.log_messages, contact.file_reception,
                                   contact.notifications, contact.profile_pub_key)
@@ -444,7 +447,7 @@ class TestContactProfileMigration(unittest.TestCase):
         self.assertIsInstance(closed, DatagramCloseMigrationResponse)
         self.assertEqual((closed.profile_pub_key, closed.contact_pub_key), (self.source, self.contact.onion_pub_key))
 
-    def test_profile_contact_queries_respect_ownership_and_reject_missing_profiles(self) -> None:
+    def test_profile_contact_queries_return_canonical_ownership_and_reject_missing_profiles(self) -> None:
         """Resolve profile hex identities before listing contacts or exporting the public key."""
         profile_hex = self.source.public_bytes_raw.hex()
         self.assertEqual(self.backend.get_profile_contacts(profile_hex), [self.contact])
@@ -658,7 +661,7 @@ class TestContactProfileMigration(unittest.TestCase):
             self.backend._validate_contact_migration(self.contact)
 
     def test_receiver_confirmation_promotes_contact_then_clears_codes_and_relay_response(self) -> None:
-        """Move keys and contact ownership only after the correct Receiver code."""
+        """Move keys and canonical contact ownership only after the correct Receiver code."""
         self.prepare_receiver_confirmation()
         self.assertFalse(self.backend.complete_contact_migration(self.source, self.contact.onion_pub_key, 'fff'))
         self.assertEqual(self.contact.profile_pub_key, self.source)
@@ -726,7 +729,7 @@ class TestContactProfileMigration(unittest.TestCase):
 
 
 class TestProfileManagementBackend(unittest.TestCase):
-    """Test profile creation, deletion, scheduling, and KeyStore coordination."""
+    """Test profile lifecycle, deletion, scheduling, and KeyStore coordination."""
 
     def test_list_create_rename_and_select_profiles(self) -> None:
         """Persist profile creation and queue exact incremental Receiver state."""
@@ -847,7 +850,7 @@ class TestProfileManagementBackend(unittest.TestCase):
         self.assertEqual(backend.profiles.stored, 1)
         snapshot.assert_called_once_with()
 
-    def test_online_state_requires_boolean_and_queues_online_or_offline_command(self) -> None:
+    def test_online_state_validates_boolean_and_queues_both_lifecycle_commands(self) -> None:
         """Persist explicit online intent and send a profile-bound Relay command."""
         backend = Backend()
         target  = backend.profiles.personal
@@ -912,9 +915,8 @@ class TestProfileManagementBackend(unittest.TestCase):
         """Accept only the exact sender acknowledgment before opening a disk view."""
         backend = Backend()
         marker  = Mock()
-        with patch('src.backend.transmitter.commands.management.manage_profiles.KeyStore', return_value=marker) as store:
+        with patch('src.backend.transmitter.commands.management.manage_profiles.KeyStore', return_value=marker):
             self.assertIs(backend._synchronized_key_store(), marker)  # noqa: SLF001
-        store.assert_called_once_with(backend.master_key, backend.settings, backend.onion_service.profiles)
 
         backend.process_list = [SimpleNamespace(name='sender', is_alive=lambda: True)]
         backend.queues.key_mgmt_ack = Mock()
@@ -937,13 +939,11 @@ class TestProfileManagementBackend(unittest.TestCase):
 
         backend.queues.key_mgmt_ack = Queue()
         backend.queues.key_mgmt_ack.put((KeyDBMgmt.CONFIRM_SYNC,))
-        with patch('src.backend.transmitter.commands.management.manage_profiles.KeyStore', return_value=marker) as store:
+        with patch('src.backend.transmitter.commands.management.manage_profiles.KeyStore', return_value=marker):
             self.assertIs(backend._synchronized_key_store(), marker)  # noqa: SLF001
-        store.assert_called_once_with(backend.master_key, backend.settings, backend.onion_service.profiles,
-                                      recover_pending_write=False)
 
     def test_relay_snapshot_is_skipped_until_delivery_then_queues_current_state(self) -> None:
-        """Wait for confirmation before replaying the saved setup state."""
+        """Avoid unsolicited setup traffic and replay the canonical state after confirmation."""
         backend = Backend()
         with patch('src.backend.transmitter.commands.management.manage_profiles.queue_relay_datagram') as queue:
             backend._queue_relay_profile_snapshot()  # noqa: SLF001

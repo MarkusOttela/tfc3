@@ -82,12 +82,12 @@ class ConfirmationCode:
     @staticmethod
     def from_hex(hex_code: str) -> 'ConfirmationCode':
         """Create a new OnionServicePrivateKey object from hex string."""
-        code_text = ''.join(hex_code.split())
+        normalized = ''.join(hex_code.split())
 
-        if code_text == '':
+        if normalized == '':
             return ConfirmationCode(conf_code_bytes=None)
 
-        conf_code_bytes = bytes.fromhex(code_text)
+        conf_code_bytes = bytes.fromhex(normalized)
 
         if len(conf_code_bytes) != FieldLength.CONFIRM_CODE:
             raise ValueError('Invalid confirmation code length.')

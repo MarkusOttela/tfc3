@@ -27,9 +27,10 @@ from typing import cast, Optional as O, TypeAlias
 from urllib.parse import unquote
 
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QRectF, QRegularExpression, Qt, QTextBoundaryFinder, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import (QAbstractTextDocumentLayout, QAction, QColor, QContextMenuEvent, QCursor, QFontDatabase,
-                           QImage, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen, QTextBlock, QTextCharFormat,
-                           QTextCursor, QTextFormat, QTextFrame, QTextFrameFormat, QTextOption,)
+from PySide6.QtGui import (
+    QAbstractTextDocumentLayout, QAction, QColor, QContextMenuEvent, QCursor, QFontDatabase, QImage, QMouseEvent, QPainter,
+    QPainterPath, QPaintEvent, QPen, QTextBlock, QTextCharFormat, QTextCursor, QTextFormat, QTextFrame, QTextFrameFormat, QTextOption,
+)
 from PySide6.QtWidgets import QMenu, QTextEdit, QToolTip, QWidget, QWidgetAction
 
 from src.gui.common.message_bubbles import (
@@ -45,7 +46,6 @@ from src.gui.common.message_bubbles import (
     WHISPER_BUBBLE_DASH_GAP,
     WHISPER_BUBBLE_DASH_LENGTH,
 )
-
 from src.gui.common.theme.colors import BG_INPUT_FIELD, TEXT_DROP_MENU
 from src.gui.common.widgets.buttons import ButtonStyle, MenuActionButton
 

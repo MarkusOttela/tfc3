@@ -211,7 +211,7 @@ class TestFileTransfersView(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_received_link_resolves_encoded_path_and_in_root_symlink_before_reveal(self) -> None:
-        """Pass one decoded path to the desktop handler and preserve spaces."""
+        """Desktop receives one canonical path, preserving spaces and decoding the link once."""
         alias = self.root / 'alias.zip'
         alias.symlink_to(self.file)
         for path in (self.file, alias):

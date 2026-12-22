@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 
 class SenderControlBackend:
     """Own sender replay, cancellation, and packet-history control."""
+
     settings : 'Settings'
     queues   : 'TxQueue'
     window   : CancellationWindow

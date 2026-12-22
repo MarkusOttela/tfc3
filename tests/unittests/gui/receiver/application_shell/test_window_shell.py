@@ -150,7 +150,7 @@ class TestReceiverWindowShell(unittest.TestCase):
                 self.assertFalse(timer.isActive())
         self.window._poll_process_monitor()
         self.window._refresh_conversation_state()
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         with patch('src.gui.receiver.application_shell.window_shell.application_icon', return_value=QIcon()):
             self.window._configure_window()
 
@@ -173,7 +173,7 @@ class TestReceiverWindowShell(unittest.TestCase):
             window.deleteLater()
 
     def test_authenticated_accent_cache_updates_only_latest_value_and_reaches_both_pages(self) -> None:
-        """Cache only the latest authenticated color and send it to both pages."""
+        """Authenticated cache ownership and last-update semantics remain explicit."""
         self.window._apply_accent_colors([])
         self.assertFalse(self.cache.exists())
         self.window._apply_accent_colors(['#112233', '#AABBCC'])
@@ -213,7 +213,7 @@ class TestReceiverWindowShell(unittest.TestCase):
         packets.close_requested.emit()
         self.assertIs(self.window._stack.currentWidget(), self.page)
         packets.apply_events([self.packet(41)])
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertTrue(self.window._packet_warning_active)
         self.page.connection_view_requested.emit()
         self.app.processEvents()
@@ -263,7 +263,7 @@ class TestReceiverWindowShell(unittest.TestCase):
         packets = self.window._packet_tracking_page
         self.window._toggle_packet_warning_blink()
         packets.apply_events([self.packet(41)])
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertTrue(self.window._packet_warning_blink_timer.isActive())
         self.assertTrue(self.window._packet_warning_blink_on)
         self.window._packet_warning_blink_timer.timeout.emit()
@@ -271,21 +271,22 @@ class TestReceiverWindowShell(unittest.TestCase):
         self.window._set_packet_warning_active(True)
         self.window._acknowledge_packet_warning()
         self.assertFalse(self.window._packet_warning_blink_timer.isActive())
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertFalse(self.window._packet_warning_active)
         packets.apply_events([self.packet(42)])
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertTrue(self.window._packet_warning_active)
         self.backend.settings.require_resends = False
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
+        self.assertFalse(packets._require_resends_enabled)
         self.assertTrue(self.window._packet_warning_active)
         packets.apply_events([self.packet(41, PacketStatus.RECEIVED), self.packet(42, PacketStatus.RECEIVED)])
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertFalse(self.window._packet_warning_active)
         self.assertEqual(self.window._acknowledged_packet_warning_keys, set())
         self.backend.settings.require_resends = True
         packets.apply_events([self.packet(41)])
-        self.window._refresh_packet_warning()
+        self.window._sync_packet_tracking_require_resends()
         self.assertTrue(self.window._packet_warning_active)
         self.window.stop_runtime_timers()
         self.assertFalse(self.window._packet_warning_blink_timer.isActive())

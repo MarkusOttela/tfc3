@@ -36,7 +36,10 @@ from src.backend.transmitter.commands.profile_contact import (
     serialize_profile_contact_identity,
     serialize_profile_contact_rename,
 )
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.confirm_code import ConfirmationCode, ConfirmationCodeMigration
 from src.common.entities.contact import Contact
 from src.common.entities.nick import Nick

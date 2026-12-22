@@ -109,11 +109,11 @@ class RatchetCatchup:
         seconds     = (benchmark_ns * offset + denominator - 1) // denominator
 
         request = RatchetCatchupRequest(request_id = uuid4().bytes,
-                                        window_uid = WindowUID.for_contact(contact).raw_bytes,
-                                        nick       = contact.nick.value,
-                                        offset     = offset,
-                                        seconds    = seconds,
-                                        from_user  = datagram.is_from_user)
+                                       window_uid = WindowUID.for_contact(contact).raw_bytes,
+                                       nick       = contact.nick.value,
+                                       offset     = offset,
+                                       seconds    = seconds,
+                                       from_user  = datagram.is_from_user)
         self._pending = request, datagram
         self.queues.receiver_ratchet_events.put(request)
 

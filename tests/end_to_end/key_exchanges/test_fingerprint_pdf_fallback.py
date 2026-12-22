@@ -34,7 +34,7 @@ class TestFingerprintPDFFallback(unittest.TestCase):
     session: FunctionalitySession
 
     def setUp(self) -> None:
-        """Restore Alice and Bob, record their fingerprints, and prepare Relay exports."""
+        """Restore Alice and Bob, record their canonical fingerprints, and prepare actual Relay exports."""
         self.session = load_test_users(self, sides=(User.Alice, User.Bob))
         for side, peer in ((User.Alice, User.Bob), (User.Bob, User.Alice)):
             run_action(self.session, side, 'select_navigation_contact', profile='main', which=peer)

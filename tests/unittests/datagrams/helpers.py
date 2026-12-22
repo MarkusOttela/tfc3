@@ -22,7 +22,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import Any
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from tests.factories import nick_to_contact_pub_key, nick_to_profile_pub_key
 
 

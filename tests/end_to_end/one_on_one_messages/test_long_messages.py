@@ -33,7 +33,7 @@ class TestLongDirectMessages(unittest.TestCase):
     session: FunctionalitySession
 
     def setUp(self) -> None:
-        """Restore Alice and Bob and select their original profiles and contacts."""
+        """Restore Alice and Bob and choose the original canonical profile and contact identities."""
         self.session = load_test_users(self, sides=(User.Alice, User.Bob))
         for side, peer in ((User.Alice, User.Bob), (User.Bob, User.Alice)):
             run_action(self.session, side, 'select_navigation_contact', profile='main', which=peer)

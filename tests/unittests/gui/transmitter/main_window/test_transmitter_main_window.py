@@ -131,7 +131,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         return [replace(row, active=row.profile_pub_key == self.active_id) for row in self.rows]
 
     def select_profile(self, profile_id: str) -> None:
-        """Model the backend selecting only a known profile."""
+        """Model the backend selecting only a canonical known profile."""
         if profile_id not in {row.profile_pub_key for row in self.rows}:
             raise ValidationError('Unknown profile')
         self.active_id = profile_id
@@ -194,7 +194,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         return view
 
     def prepare_order_recipients(self) -> Group:
-        """Bind sidebar selectors to stored contact and group objects."""
+        """Bind sidebar selectors to canonical contact and group objects."""
         self.prepare_profile_contacts()
         group = Group(GroupName('Friends'), GroupID(b'FRND'), BoolLogMessages(True), BoolShowNotifications(True),
                       [self.alice], Mock(max_number_of_group_members=3), lambda: None, self.alice.profile_pub_key)
@@ -213,7 +213,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         return popover
 
     def prepare_pending_migration(self) -> DatagramMigrationRequest:
-        """Expose a pending contact migration through the backend snapshot."""
+        """Expose one pending contact migration through the backend's canonical snapshot."""
         self.prepare_profile_contacts()
         record = MigrationRequestRecord(self.alice.profile_pub_key, self.destination, (self.alice.onion_pub_key,))
         request = DatagramMigrationRequest(record, recipient=self.alice.onion_pub_key)
@@ -279,17 +279,17 @@ class TestTransmitterMainWindow(unittest.TestCase):
                     expected = f'{row.name}, {row.truncated_address}, last requested {state}' if show_address else f'{row.name}, last requested {state}'
                     self.assertEqual(item.data(Qt.ItemDataRole.AccessibleTextRole), expected)
 
-    def test_profile_menus_separate_online_actions_from_settings_and_removal(self) -> None:
-        """Offer the action that reverses each profile's requested online state."""
+    def test_profile_menus_separate_lifecycle_settings_and_destructive_controls(self) -> None:
+        """Only the opposite requested lifecycle transition is offered for each profile."""
         for profile, text, variant in ((self.rows[0], 'Bring Profile Online', 'positive'),
                                        (self.rows[1], 'Take Profile Offline', 'gray')):
             with self.subTest(profile=profile.name):
                 actions = self.window._build_profile_context_menu(profile).actions()
-                online_button = cast(QPushButton, cast(QWidgetAction, actions[0]).defaultWidget())
+                lifecycle = cast(QPushButton, cast(QWidgetAction, actions[0]).defaultWidget())
                 delete = cast(QPushButton, cast(QWidgetAction, actions[5]).defaultWidget())
-                self.assertEqual(online_button.text(), text)
-                self.assertEqual(online_button.property('variant'), variant)
-                self.assertTrue(online_button.isEnabled())
+                self.assertEqual(lifecycle.text(), text)
+                self.assertEqual(lifecycle.property('variant'), variant)
+                self.assertTrue(lifecycle.isEnabled())
                 self.assertTrue(actions[2].isSeparator())
                 self.assertEqual(actions[3].text(), 'Profile Settings')
                 self.assertEqual(actions[4].text(), 'Migrate Profile')
@@ -311,7 +311,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.window.set_status('Profile storage unavailable')
         self.assertEqual(self.window.status_text, 'Profile storage unavailable')
 
-    def test_conversation_drop_uses_stored_uid_and_current_pinned_section(self) -> None:
+    def test_conversation_drop_uses_canonical_uid_and_current_pinned_section(self) -> None:
         """Route contact and group drops without selecting the moved conversation."""
         group = self.prepare_order_recipients()
         selected = self.window.selected_address
@@ -359,7 +359,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
                         self.backend.move_conversation_to_index.assert_called_once()
             lookup.side_effect = None
 
-    def test_profile_drop_uses_profile_key_and_restores_active_profile(self) -> None:
+    def test_profile_drop_uses_canonical_key_and_restores_active_profile(self) -> None:
         """Apply drops in either section and rebuild rows from the backend snapshot."""
         self.prepare_profile_contacts()
         changed = QSignalSpy(self.window._profiles.currentItemChanged)
@@ -380,7 +380,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.assertEqual(changed.count(), 0)
 
     def test_profile_pin_menu_changes_the_clicked_profile_and_refreshes_its_symbol(self) -> None:
-        """Place pin and unpin below the online action and keep the selected profile."""
+        """Expose pin and unpin immediately below lifecycle controls and retain selection."""
         self.prepare_profile_contacts()
 
         def save_pinned(profile_pub_key : OnionPublicKeyProfile,
@@ -498,7 +498,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_attach_restores_authenticated_preferences_without_sending_commands(self) -> None:
-        """Attach the authenticated backend and initialize the display without changing profiles."""
+        """Authenticated attachment initializes display controls without profile or lifecycle writes."""
         self.backend.settings.accent_color = '#D946EF'
         self.backend.settings.show_truncated_profile_address_in = ProfileAddressVisibility.PROFILE_LIST
         self.backend.settings.show_truncated_address_in = SecondaryIdentifierVisibility.HIDDEN
@@ -537,7 +537,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.assertIn(call('abc', self.work_id), self.backend.queue_partial_tfc_address.call_args_list)
 
     def test_other_profiles_contacts_replace_the_list_without_adopting_the_draft(self) -> None:
-        """Keep the saved Bob contact under Home while retaining the Work account draft."""
+        """A canonical Bob contact stays under Home while a Work account draft survives."""
         bob = contact_display_from_contact(create_contact('Bob'))
         self.backend.list_contacts.side_effect = lambda: [bob] if self.active_id == self.home_id else []
         self.attach()
@@ -630,7 +630,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.assertEqual(self.window._profiles.currentRow(), 1)
 
     def test_context_menu_resolves_the_clicked_profile_from_the_latest_backend_snapshot(self) -> None:
-        """Reject menu requests for removed rows and use the clicked Home profile key."""
+        """Menu lookup rejects removed rows and lifecycle writes use the clicked Home key."""
         self.window._open_profile_context_menu(QPoint(1, 1))
         self.attach()
         self.window._open_profile_context_menu(QPoint(-1, -1))
@@ -648,15 +648,15 @@ class TestTransmitterMainWindow(unittest.TestCase):
         cast(QPushButton, cast(QWidgetAction, menu.actions()[0]).defaultWidget()).click()
         self.backend.set_profile_online.assert_called_once_with(self.home_id, False)
 
-    def test_masking_disables_online_actions_and_deletion_but_allows_rename(self) -> None:
+    def test_masking_menu_disables_lifecycle_and_deletion_but_allows_metadata_rename(self) -> None:
         """Masking preserves profile identity and exposes only trusted metadata administration."""
         self.attach()
         self.backend.settings.traffic_masking = True
         menu = self.window._build_profile_context_menu(self.rows[1])
-        online_button = cast(QPushButton, cast(QWidgetAction, menu.actions()[0]).defaultWidget())
+        lifecycle = cast(QPushButton, cast(QWidgetAction, menu.actions()[0]).defaultWidget())
         delete = cast(QPushButton, cast(QWidgetAction, menu.actions()[5]).defaultWidget())
-        self.assertFalse(online_button.isEnabled())
-        self.assertEqual(online_button.toolTip(), 'Disabled during Traffic Masking')
+        self.assertFalse(lifecycle.isEnabled())
+        self.assertEqual(lifecycle.toolTip(), 'Disabled during Traffic Masking')
         self.assertFalse(delete.isEnabled())
         self.assertFalse(menu.actions()[1].isEnabled())
         self.assertEqual(menu.actions()[3].text(), 'Rename Profile')
@@ -794,8 +794,8 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.window._change_profile_online(self.home_id, False)
         self.backend.set_profile_online.assert_not_called()
 
-    def test_online_request_failure_reports_error_and_refreshes_profile_state(self) -> None:
-        """Keep showing the saved profile state when an online request fails."""
+    def test_lifecycle_failure_is_reported_and_refreshes_authoritative_state(self) -> None:
+        """Rejected lifecycle writes keep Source state visible rather than flipping the row optimistically."""
         self.attach()
         self.backend.set_profile_online.side_effect = RuntimeError('Relay unavailable')
         menu = self.window._build_profile_context_menu(self.rows[1])
@@ -1012,7 +1012,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_migration_request_uses_selected_contacts_and_the_chosen_existing_or_new_profile(self) -> None:
-        """Send the full source, destination, and recipient IDs only after both selections."""
+        """Send the canonical source, destination and recipients only after both selections."""
         self.prepare_profile_contacts()
         for new in (False, True):
             with self.subTest(new_profile=new):
@@ -1306,7 +1306,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         self.window.open_message_search()
         self.assertIsNone(self.window._message_search_handle.popover)
 
-    def test_search_submits_exact_contact_and_group_queries_and_selects_the_matching_result(self) -> None:
+    def test_search_submits_exact_contact_and_group_queries_and_selects_the_canonical_result(self) -> None:
         """Send the full query under the selected recipient and wire result clicks to the transcript."""
         popover = self.prepare_message_search()
         self.assertTrue(self.window._message_search_handle.is_open_for(
@@ -1512,7 +1512,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def prepare_forward_recipients(self) -> None:
-        """Bind contacts and a reused group ID to the profiles that own them."""
+        """Bind contacts and a reused group ID to their canonical profile owners."""
         self.prepare_profile_contacts()
         work_alice = contact_display_from_contact(self.alice)
         home_alice = contact_display_from_contact(create_contact(profile_pub_key=self.destination))
@@ -1557,7 +1557,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
         return panel
 
     def test_bubble_forward_menu_opens_chooser_and_cancel_preserves_conversation_and_draft(self) -> None:
-        """Check that the full message text reaches the panel from the transcript."""
+        """Exercise the complete transcript-to-panel connection with canonical text."""
         self.prepare_forward_recipients()
         text = '  First line\n<tag> & "quotes" %20 🧅  '
         message = MessageHistoryDisplay(datetime(2026, 7, 16, 14, 2, 31), 'You', text, False,
@@ -1808,7 +1808,7 @@ class TestTransmitterMainWindow(unittest.TestCase):
             self.backend.rename_profile.assert_called_once_with(self.work_id, 'Renamed')
 
     def test_profile_availability_authentication_handles_missing_and_unreadable_profiles(self) -> None:
-        """Read the active identity before asking to change a profile's online state."""
+        """Read current identity before requesting authorization for a lifecycle change."""
         self.window.set_backend(self.backend)
         self.backend.settings.auth_profile_online = True
 

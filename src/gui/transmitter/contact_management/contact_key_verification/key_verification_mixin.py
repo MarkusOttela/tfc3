@@ -430,9 +430,9 @@ class KeyVerificationMixin:
                 on_authenticated = save,
                 arrow_edge       = 'bottom',
                 arrow_alignment  = 'right',
-                changes          = (SettingChangePreview(name     = 'Key verification level',
-                                                         previous = str(int(contact.trust_level)),
-                                                         new      = str(int(popover.trust_level)),),),
+                changes          = (SettingChangePreview(name = 'Key verification level',
+                                              previous        = str(int(contact.trust_level)),
+                                              new             = str(int(popover.trust_level)),),),
                 background       = AUTHENTICATION_BACKGROUND,
                 blocked_widget   = popover,
                 on_rejected      = partial(window.set_status, 'Authentication canceled.'))
@@ -513,13 +513,15 @@ class KeyVerificationMixin:
                 on_success()
 
         if backend.settings.auth_start_psk_import:
-            window.open_action_authentication(owner            = window,
-                                              anchor           = anchor,
-                                              on_authenticated = start_import,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'right',
-                                              description      = f'Start Receiver PSK import for U:{address[:FieldLength.ONION_ADDRESS_TRUNC]}.',
-                                              on_rejected      = partial(window.set_status, 'PSK import canceled.'),)
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = anchor,
+                on_authenticated = start_import,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = f'Start Receiver PSK import for U:{address[:FieldLength.ONION_ADDRESS_TRUNC]}.',
+                on_rejected      = partial(window.set_status, 'PSK import canceled.'),
+            )
             return False
 
         queued = self._queue_contact_psk_import(profile_pub_key, address, anchor)

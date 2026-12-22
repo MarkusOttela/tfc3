@@ -257,17 +257,13 @@ def process_dst_outgoing(queues       : 'RelayQueue',
             elif file_mc_queue.qsize() > 0:
                 if os.environ.get('TFC_E2E_FILE_TRACE') == '1':
                     queue_relay_gui_log(queues, 'E2E file found in Receiver queue')
-
                 pending_file_fragments.extend(file_mc_queue.get().to_fragments())
-
                 if os.environ.get('TFC_E2E_FILE_TRACE') == '1':
                     queue_relay_gui_log(queues, f'E2E file sending {len(pending_file_fragments)} fragments')
-
                 write_rxp_datagram_with_tracking(queues.packet_tracking_events,
                                                  gateway,
                                                  pending_file_fragments.popleft(),
                                                  autoreplay_times)
-
                 if os.environ.get('TFC_E2E_FILE_TRACE') == '1':
                     queue_relay_gui_log(queues, 'E2E first file fragment sent to Receiver')
                 continue

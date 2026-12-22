@@ -174,7 +174,7 @@ def seed_full_database(window: LocalTestMainWindow, kind: str) -> None:
 
 # noinspection PyProtectedMember
 def padding_identity(window: LocalTestMainWindow) -> dict[str, list[str]]:
-    """Record profile identities and local-key fingerprints without exposing key material."""
+    """Record canonical identities and local-key fingerprints without exposing key material."""
     tx = window.transmitter.backend
     rx = window.receiver.backend
     if tx is None or rx is None:

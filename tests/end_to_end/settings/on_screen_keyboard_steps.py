@@ -24,7 +24,9 @@ from typing import TYPE_CHECKING, cast, Optional as O
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QWindow
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QPlainTextEdit, QPushButton, QSlider, QStyle, QStyleOptionSlider
+from PySide6.QtWidgets import (
+    QApplication, QLineEdit, QPlainTextEdit, QPushButton, QSlider, QStyle, QStyleOptionSlider,
+)
 
 from src.gui.common.theme.colors import contrast_color, rgb
 from src.gui.transmitter.main_window.on_screen_keyboard import OnScreenKeyboard

@@ -64,7 +64,7 @@ def check_notification_settings(window        : LocalTestMainWindow,
                                 relay_restart : bool = False,
                                 ) -> None:
     """Require the saved warning policy to reach the live workers of all three programs."""
-    def notification_settings_match() -> bool:
+    def propagated() -> bool:
         """Read the shared values used by already running transport workers."""
         for shell in (window.transmitter, window.relay, window.receiver):
             backend = shell.backend
@@ -80,7 +80,7 @@ def check_notification_settings(window        : LocalTestMainWindow,
         return True
 
     try:
-        wait_for_diode('warning threshold and interval on all three programs', notification_settings_match)
+        wait_for_diode('warning threshold and interval on all three programs', propagated)
     except AssertionError as error:
         values = [(shell.backend.gateway.settings.program_id,
                    shell.backend.gateway.dead_interface_packet_thld.value,

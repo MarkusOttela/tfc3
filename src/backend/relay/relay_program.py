@@ -56,10 +56,13 @@ from src.backend.relay.process_diff_check_pub_keys import process_pub_key_diff_c
 from src.backend.relay.process_dst_outgoing import process_dst_outgoing
 from src.backend.relay.process_gateway_dispatcher import process_gateway_dispatcher
 from src.backend.relay.process_group_msg_manager import process_group_msg_manager
-from src.backend.relay.process_onion_service import process_onion_service
+from src.backend.relay.process_onion_service import process_onion_service, Tor
 from src.backend.relay.process_server_proxy import process_server_proxy
 from src.backend.relay.process_traffic_masking_void import process_traffic_masking_void
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.crypto.keys.pending_key import PendingKey, PendingKeyState
 from src.common.entities.group_id import GroupID
@@ -148,24 +151,26 @@ class RelayProgram:
                     and gateway.settings.serial_interfaces)):
             gateway_reader = process_serial_gateway_reader
 
+        flask_port = Tor.get_available_local_port()
+
         scheduler_args = ((queues, gateway)
                           if e2e_port is None else
                           (queues, gateway, BoolUnitTesting(False), e2e_port))
 
-        onion_args = ((queues, launch_arguments.test_run)
+        onion_args = ((queues, launch_arguments.test_run, flask_port)
                       if e2e_port is None else
-                      (queues, launch_arguments.test_run, e2e_port))
+                      (queues, launch_arguments.test_run, flask_port, e2e_port))
 
         process_list = [
             Process(name='gateway_reader',          target=gateway_reader,                  args=(queues, gateway                              )),
             Process(name='gateway_dispatcher',      target=process_gateway_dispatcher,      args=(queues, gateway                              )),
             Process(name='dst_outgoing',            target=process_dst_outgoing,            args=(queues, gateway                              )),
-            Process(name='client_scheduler',        target=process_client_scheduler,        args=scheduler_args                                 ),
+            Process(name='client_scheduler',        target=process_client_scheduler,        args=scheduler_args),
             Process(name='traffic_masking_void',    target=process_traffic_masking_void,    args=(queues,                                      )),
             Process(name='group_msg_manager',       target=process_group_msg_manager,       args=(queues,                                      )),
             Process(name='contact_request_manager', target=process_contact_request_manager, args=(queues,                                      )),
             Process(name='server_proxy',            target=process_server_proxy,            args=(queues,                                      )),
-            Process(name='onion_service',           target=process_onion_service,           args=onion_args                                     ),
+            Process(name='onion_service',           target=process_onion_service,           args=onion_args),
             Process(name='address_diff_checker',    target=process_address_diff_checker,    args=(queues, stdin_fn                             )),
             Process(name='pub_key_diff_checker',    target=process_pub_key_diff_checker,    args=(queues, launch_arguments.local_test          )),
         ]
@@ -576,26 +581,56 @@ class RelayProgram:
         for profile_buffer_keys in self._drain_queue(self.queues.relay_gui_profile_buffer_keys):
             profile_addresses = {profile_pub_key.onion_address for profile_pub_key in profile_buffer_keys}
 
-            self._migration_request_caches  = {address: cache for address, cache in self._migration_request_caches.items()  if address in profile_addresses}
-            self._migration_response_caches = {address: cache for address, cache in self._migration_response_caches.items() if address in profile_addresses}
-            self._contact_request_caches    = {address: cache for address, cache in self._contact_request_caches.items()    if address in profile_addresses}
+            self._migration_request_caches = {
+                address: cache for address, cache in self._migration_request_caches.items()
+                if address in profile_addresses
+            }
+            self._migration_response_caches = {
+                address: cache for address, cache in self._migration_response_caches.items()
+                if address in profile_addresses
+            }
+            self._contact_request_caches = {
+                address: cache for address, cache in self._contact_request_caches.items()
+                if address in profile_addresses
+            }
 
-            self._deferred_migration_requests  = {identity: request  for identity, request  in self._deferred_migration_requests.items()  if identity[0] in profile_addresses}
-            self._deferred_migration_responses = {identity: response for identity, response in self._deferred_migration_responses.items() if identity[0] in profile_addresses}
-            self._received_migration_responses = {identity: response for identity, response in self._received_migration_responses.items() if identity[0] in profile_addresses}
-            self._migration_requests_sent      = {identity: request  for identity, request  in self._migration_requests_sent.items()      if identity[0] in profile_addresses}
-            self._deferred_contact_requests    = {identity: request  for identity, request  in self._deferred_contact_requests.items()    if identity[0] in profile_addresses}
+            self._deferred_migration_requests = {
+                identity: request for identity, request in self._deferred_migration_requests.items()
+                if identity[0] in profile_addresses
+            }
+            self._deferred_migration_responses = {
+                identity: response for identity, response in self._deferred_migration_responses.items()
+                if identity[0] in profile_addresses
+            }
+            self._received_migration_responses = {
+                identity: response for identity, response in self._received_migration_responses.items()
+                if identity[0] in profile_addresses
+            }
+            self._migration_requests_sent = {
+                identity: request for identity, request in self._migration_requests_sent.items()
+                if identity[0] in profile_addresses
+            }
+            self._deferred_contact_requests = {
+                identity: request for identity, request in self._deferred_contact_requests.items()
+                if identity[0] in profile_addresses
+            }
 
-            self._cached_migration_requests     = [request  for request  in self._cached_migration_requests     if request.profile_address  in profile_addresses]
-            self._cached_migration_responses    = [response for response in self._cached_migration_responses    if response.profile_address in profile_addresses]
-            self._cached_contact_request_replay = [request  for request  in self._cached_contact_request_replay if request.profile_address  in profile_addresses]
+            self._cached_migration_requests = [
+                request for request in self._cached_migration_requests if request.profile_address in profile_addresses
+            ]
+            self._cached_migration_responses = [
+                response for response in self._cached_migration_responses if response.profile_address in profile_addresses
+            ]
+            self._cached_contact_request_replay = [
+                request for request in self._cached_contact_request_replay if request.profile_address in profile_addresses
+            ]
 
             self._contact_request_cache_replayed_profiles.intersection_update(profile_addresses)
 
             self.profile_pending_keys = {}
             for profile_pub_key, profile_buffer_key in profile_buffer_keys.items():
-                self._load_contact_request_cache   (profile_buffer_key, profile_pub_key)
-                self._load_migration_request_cache (profile_buffer_key, profile_pub_key)
+                self._load_contact_request_cache(profile_buffer_key, profile_pub_key)
+                self._load_migration_request_cache(profile_buffer_key, profile_pub_key)
                 self._load_migration_response_cache(profile_buffer_key, profile_pub_key)
                 try:
                     pending_keys = PendingKeys(profile_buffer_key,

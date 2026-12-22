@@ -155,7 +155,7 @@ class TestFingerprintPaperPrinting(unittest.TestCase):
                 write_temporary_fingerprint_pdf(self.entries)
 
     def test_rendering_failure_removes_incomplete_pdf(self) -> None:
-        """Remove the reserved PDF and raise any error that occurs after file creation."""
+        """Remove the reserved PDF and propagate a failure after file creation."""
         with patch('src.gui.common.fp_paper_printing.QTextDocument', side_effect=RuntimeError('render failed')):
             with self.assertRaisesRegex(RuntimeError, 'render failed'):
                 write_temporary_fingerprint_pdf(self.entries, directory=self.directory)

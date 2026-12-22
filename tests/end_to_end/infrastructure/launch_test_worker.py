@@ -34,9 +34,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QMessageBox
 
-from src.common.gateway.gateway import Gateway
-from src.common.launch_args import LaunchArgumentsRelay, process_arguments_local_test, process_arguments_relay
-from src.common.types_custom import BoolLocalTest
+from src.common.launch_args import process_arguments_local_test
 from src.gui.local_testing.local_testing import LocalTestMainWindow, run_local_test_gui
 from src.gui.receiver.application_shell.window_shell import ReceiverWindowShell
 from src.gui.relay.application_shell.window_shell import RelayMainWindow
@@ -164,66 +162,6 @@ def observe_separate_windows_shutdown(launcher    : Path,
     print('Transmitter, Receiver, and Relay closed with all workers stopped', flush=True)
 
 
-def observe_relay_contact_requests(launcher    : Path,
-                                   profile     : str,
-                                   router_port : int,
-                                   ) -> None:
-    """Run the desktop Launch-Test and check both cards over the loopback transport."""
-    sys.argv = [str(launcher), '-t', '-p', profile]
-    original_exec = QApplication.exec
-
-    def loopback_arguments() -> LaunchArgumentsRelay:
-        """Route the real Relay clients to the test router instead of Tor."""
-        arguments = process_arguments_relay()
-        return replace(arguments, local_test=BoolLocalTest(True), e2e_test_port_number=router_port)
-
-    def observed_event_loop() -> int:
-        """Observe the two cards and close Relay through its normal shutdown path."""
-        window = next(widget for widget in QApplication.topLevelWidgets() if isinstance(widget, RelayMainWindow))
-        observer = QTimer(window)
-        completed = False
-
-        # noinspection PyProtectedMember
-        def check_cards() -> None:
-            """Check that each profile shows only the request from its peer."""
-            nonlocal completed
-            backend = window.backend
-            if backend is None or len(backend.profiles) != 2:
-                return
-
-            first, second = (entry.address for entry in backend.profiles)
-            cards = window._contact_request_cards_by_address
-            if set(cards) != {(first, second), (second, first)}:
-                return
-
-            for owner, peer in ((first, second), (second, first)):
-                window._profile_tabs.setCurrentIndex(window._profile_tabs.profile_index(owner))
-                window._activate_scoped_tab(window.TAB_CONTACT_REQUESTS)
-                if not cards[(owner, peer)].isVisible() or cards[(peer, owner)].isVisible():
-                    return
-
-            completed = True
-            observer.stop()
-            window.close()
-
-        observer.timeout.connect(check_cards)
-        observer.start(50)
-        exit_code = original_exec()
-        observer.stop()
-        if not completed:
-            raise AssertionError('Launch-Test did not display both reciprocal contact requests')
-        if multiprocessing.active_children():
-            raise AssertionError('Launch-Test left Relay workers running')
-        print('Both Relay profiles displayed the contact request from their peer', flush=True)
-        return exit_code
-
-    with (patch.object(QApplication, 'exec', side_effect=observed_event_loop),
-          patch('src.gui.relay.application_shell.window_shell.process_arguments_relay', side_effect=loopback_arguments),
-          patch.object(Gateway, 'client_establish_socket'),
-          patch.object(Gateway, 'server_establish_socket')):
-        runpy.run_path(str(launcher), run_name='__main__')
-
-
 def observe_tor_failure(launcher: Path, profile: str) -> None:
     """Open Relay, acknowledge its real restart warning, and observe orderly shutdown."""
     sys.argv = [str(launcher), '-t', '-p', profile]
@@ -272,9 +210,6 @@ def main() -> None:
     configure_qt_platform()
     program, profile, *worker_arguments = sys.argv[1:]
     root = Path(__file__).resolve().parents[3]
-    if program == 'relay-contact-requests':
-        observe_relay_contact_requests(root / 'tfc-relay.py', profile, int(worker_arguments[0]))
-        return
     if program == 'relay-tor-failure':
         observe_tor_failure(root / 'tfc-relay.py', profile)
         return

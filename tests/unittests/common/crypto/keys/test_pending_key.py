@@ -185,7 +185,7 @@ class TestPendingKeyConstruction(unittest.TestCase):
 
 
 class TestPendingKeySerialization(unittest.TestCase):
-    """Test the stored byte layout and strict record decoding."""
+    """Test canonical persistence and strict record decoding."""
 
     def test_each_state_has_an_exact_record_layout_and_round_trips(self) -> None:
         """Bind each state marker to its documented fixed-width payload."""
@@ -224,7 +224,7 @@ class TestPendingKeySerialization(unittest.TestCase):
                 self.assertEqual(PendingKey.serialized_length(serialized), len(serialized))
                 self.assertEqual(PendingKey.deserialize(serialized), pending)
 
-    def test_absent_shared_secret_uses_zero_padding(self) -> None:
+    def test_absent_shared_secret_uses_canonical_zero_padding(self) -> None:
         """Round-trip an absent optional secret through its fixed-width field."""
         pending    = local_key(ml_kem_shared_secret=b'')
         serialized = pending.serialize()
@@ -245,7 +245,7 @@ class TestPendingKeySerialization(unittest.TestCase):
             PendingKey.deserialize(serialized + b'\x00')
 
     def test_deserialize_rejects_corrupted_profile_and_address_fields(self) -> None:
-        """Reject stored identities with invalid characters or non-ASCII text."""
+        """Reject non-ASCII and noncanonical identities at the persistence boundary."""
         serialized     = received_key().serialize()
         address_offset = FieldLength.ONION_ADDRESS
         cases = ((bytes([0xff]) + serialized[1:], 'profile address'),
@@ -303,7 +303,7 @@ class TestPendingKeySerialization(unittest.TestCase):
 
 
 class TestPendingKeyValidation(unittest.TestCase):
-    """Check field types and which values are allowed at each exchange stage."""
+    """Test domain types and state-specific field invariants."""
 
     def test_constructor_requires_exact_domain_field_types(self) -> None:
         """Reject primitive substitutes for enum, identity, and Boolean fields."""
@@ -326,7 +326,7 @@ class TestPendingKeyValidation(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, field):
                     PendingKey(**(base_arguments | {field: invalid_value}))
 
-    def test_address_requires_lowercase_onion_text(self) -> None:
+    def test_address_must_be_canonical_lowercase_onion_text(self) -> None:
         """Reject non-text, incorrect length, and invalid account characters."""
         cases = ((unchecked(REMOTE.encode()), 'address must be text'),
                  (REMOTE[:-1],                 'address length'),
@@ -391,7 +391,7 @@ class TestPendingKeyValidation(unittest.TestCase):
                                                       invalid_material,
                                                       PROFILE)
 
-    def test_x448_component_requires_valid_checksummed_public_key_text(self) -> None:
+    def test_x448_component_requires_canonical_checked_public_key_text(self) -> None:
         """Reject invalid types, lengths, characters, spacing, checksum, and zero keys."""
         zero_key = b58encode(bytes(CryptoVarLength.X448_PUBLIC_KEY), public_key=True)
         cases = ((unchecked(b'111'), 'public key must be text'),

@@ -109,7 +109,7 @@ class TestMessagePreviews(unittest.TestCase):
             run_action(session, viewer, 'message_preview_settings', setting='group', which='Friends',
                        value='save', enabled=True)
         for viewer, peer in ((User.Alice, User.Bob), (User.Bob, User.Alice)):
-            prefix      = f'Overlay dismissal for {viewer}'
+            prefix      = f'Overlay lifecycle for {viewer}'
             receiver_id = session.send(viewer, 'observe_preview_overlays', which=peer, text=prefix)
             for stage, kind in (('first', 'contact'), ('replacement', 'group'),
                                 ('after_whois', 'contact'), ('expiry', 'group')):

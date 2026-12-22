@@ -135,7 +135,7 @@ class LocalTorRouter:
                     return
                 if target_port is None:
                     router._trace(f'miss {address[:8]} {self.path}')
-                    self.send_error(503, 'Onion Address is offline')
+                    self.send_error(503, 'Onion address is offline')
                     return
                 drop_request = router.drop_request
                 if drop_request is not None and drop_request(address, self.path):

@@ -48,20 +48,16 @@ def receiver_metadata(header   : bytes,
                       datagram : 'O[Datagram]' = None,
                       ) -> PacketTrackingMetadata:
     """Return display-safe metadata for one Receiver-side datagram."""
-    if header in (DatagramHeader.LOCAL_KEY,
-                  DatagramHeader.COMMAND,
-                  DatagramHeader.PASSTHROUGH_FILE):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = 'Source')
+    if header in (DatagramHeader.LOCAL_KEY, DatagramHeader.COMMAND, DatagramHeader.PASSTHROUGH_FILE):
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst='Source')
 
-    if header in (DatagramHeader.CONTACT_STATUS,
-                  DatagramHeader.PROFILE_STATUS,
-                  DatagramHeader.WHOIS_GROUP_MEMBER,
-                  DatagramHeader.WHOIS_GROUP_ID):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = 'Relay')
+    if header in (DatagramHeader.CONTACT_STATUS, DatagramHeader.PROFILE_STATUS,
+                  DatagramHeader.WHOIS_GROUP_MEMBER, DatagramHeader.WHOIS_GROUP_ID):
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst='Relay')
 
     if header == DatagramHeader.MESSAGE:
         return _receiver_message_metadata(payload, datagram)
@@ -69,9 +65,9 @@ def receiver_metadata(header   : bytes,
     if header == DatagramHeader.FILE:
         return _receiver_file_metadata(payload, datagram)
 
-    return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                  traffic_direction = PacketTrafficDirection.FROM,
-                                  src_dst           = 'Relay')
+    return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                  traffic_direction=PacketTrafficDirection.FROM,
+                                  src_dst='Relay')
 
 
 def emit_receiver_received(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]',
@@ -86,9 +82,9 @@ def emit_receiver_received(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]
     _emit_receiver_event(packet_tracking_queue,
                          PacketStatus.RECEIVED,
                          timestamp,
-                         packet_number = packet_number,
-                         metadata      = receiver_metadata(header, payload, datagram),
-                         namespace     = namespace)
+                         packet_number=packet_number,
+                         metadata=receiver_metadata(header, payload, datagram),
+                         namespace=namespace)
 
 
 def emit_receiver_missed(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]',
@@ -100,8 +96,8 @@ def emit_receiver_missed(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]'
     _emit_receiver_event(packet_tracking_queue,
                          PacketStatus.MISSED,
                          timestamp,
-                         packet_number = packet_number,
-                         namespace     = namespace)
+                         packet_number=packet_number,
+                         namespace=namespace)
 
 
 def emit_receiver_corrupt(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]',
@@ -181,14 +177,13 @@ def _receiver_message_metadata(payload  : bytes,
         return _contact_metadata(PacketType.MESSAGE, PacketTrafficDirection.FROM, datagram.pub_key_contact)
 
     try:
-        address_bytes, origin_bytes, _payload = separate_headers(payload, [FieldLength.ONION_ADDRESS,
-                                                                           FieldLength.ORIGIN_HEADER])
+        address_bytes, origin_bytes, _payload = separate_headers(payload,
+                                                                 [FieldLength.ONION_ADDRESS,
+                                                                  FieldLength.ORIGIN_HEADER])
         direction = PacketTrafficDirection.TO if Origin(origin_bytes) == Origin.USER else PacketTrafficDirection.FROM
-
         return _contact_metadata(PacketType.MESSAGE,
                                  direction,
                                  OnionPublicKeyContact.from_onion_address_bytes(address_bytes))
-
     except (UnicodeDecodeError, SoftError, ValidationError, ValueError):
         return PacketTrackingMetadata(packet_type       = PacketType.MESSAGE,
                                       traffic_direction = PacketTrafficDirection.FROM)
@@ -203,11 +198,9 @@ def _receiver_file_metadata(payload  : bytes,
 
     try:
         address_bytes, _payload = separate_header(payload, FieldLength.ONION_ADDRESS)
-
         return _contact_metadata(PacketType.MC_FILE,
                                  PacketTrafficDirection.FROM,
                                  OnionPublicKeyContact.from_onion_address_bytes(address_bytes))
-
     except (UnicodeDecodeError, SoftError, ValidationError, ValueError):
         return PacketTrackingMetadata(packet_type       = PacketType.MC_FILE,
                                       traffic_direction = PacketTrafficDirection.FROM)

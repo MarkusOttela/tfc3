@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
 class ReceiverLocalKeySetupFlow:
     """Opens, cancels, aborts, and completes the local-key setup page."""
+
     _backend                : O['ReceiverBackend']
     _stack                  : QStackedWidget
     _local_key_page         : 'LocalKeySetupPage'

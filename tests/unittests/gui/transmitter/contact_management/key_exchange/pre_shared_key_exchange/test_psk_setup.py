@@ -311,7 +311,7 @@ class TestPSKSetup(unittest.TestCase):
         self.assertEqual(self.dialog._setup_status.text(), 'Device disconnected')
         self.assertFalse(self.dialog._generate_psk_button.isEnabled())
 
-    def test_print_export_uses_full_addresses_and_finishes_pdf_before_receiver_activation(self) -> None:
+    def test_print_export_uses_canonical_addresses_and_finishes_pdf_before_receiver_activation(self) -> None:
         """Printed encrypted key material and both exact identities reach the IO boundary before activation."""
         self.passwords()
         self.dialog._print_export_radio.setChecked(True)

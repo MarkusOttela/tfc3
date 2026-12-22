@@ -137,7 +137,7 @@ class PendingDeliveryDatabase(TFCBufferKeyDatabase):
 
     @staticmethod
     def _decode_buffered_file(name: object, encoded_digest: object) -> tuple[str, bytes]:
-        """Validate a buffered filename and decode its lowercase hexadecimal digest."""
+        """Validate one buffered filename and decode its canonical ciphertext digest."""
         if not isinstance(name, str) or not isinstance(encoded_digest, str):
             raise ValueError('Invalid pending delivery file entry.')
 

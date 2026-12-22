@@ -50,7 +50,7 @@ class TestDatagramRelayExportFingerprints(unittest.TestCase):
         self.assertIs(restored.ts, TIMESTAMP)
 
     def test_typed_and_zero_fingerprints_are_accepted(self) -> None:
-        """Serialize role-specific wrappers and zero fingerprints."""
+        """Serialize role-specific wrappers and canonical zero fingerprints."""
         typed = DatagramRelayExportFingerprints(FingerprintUser(USER_FINGERPRINT),
                                                 FingerprintContact(CONTACT_FINGERPRINT))
         zero  = DatagramRelayExportFingerprints(bytes(CryptoVarLength.FINGERPRINT),

@@ -126,7 +126,7 @@ class TestHybridRoleSelection(unittest.TestCase):
     def test_even_digest_assigns_public_key_to_lexicographically_smaller_identity(self,
                                                                                   mock_blake2b: MagicMock,
                                                                                   ) -> None:
-        """Assign opposite roles to the endpoints using their sorted Onion identities."""
+        """Give opposite roles to both endpoints from their canonically ordered identities."""
         self.assertTrue( user_uses_ml_kem_public_key(USER_ONION_KEY,    CONTACT_ONION_KEY))
         self.assertFalse(user_uses_ml_kem_public_key(CONTACT_ONION_KEY, USER_ONION_KEY))
 
@@ -144,7 +144,7 @@ class TestHybridRoleSelection(unittest.TestCase):
         self.assertTrue( user_uses_ml_kem_public_key(CONTACT_ONION_KEY, USER_ONION_KEY))
 
     def test_role_selection_rejects_invalid_onion_public_keys(self) -> None:
-        """Require nonzero Onion Service public keys for both identities."""
+        """Require canonical nonzero Onion Service public keys for both identities."""
         invalid_keys = (b'',
                         b'x' * (CryptoVarLength.ONION_SERVICE_PUBLIC_KEY - 1),
                         bytes(CryptoVarLength.ONION_SERVICE_PUBLIC_KEY))

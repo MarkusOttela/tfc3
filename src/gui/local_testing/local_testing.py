@@ -463,11 +463,11 @@ def _receiver_args(launch_arguments: LaunchArgumentsLocalTest) -> LaunchArgument
 
 def _relay_args(launch_arguments: LaunchArgumentsLocalTest) -> LaunchArgumentsRelay:
     """Return local-test launch arguments for Relay Program."""
-    return LaunchArgumentsRelay(local_test           = BoolLocalTest(True),
-                                data_diode_sockets   = launch_arguments.data_diode_sockets,
-                                qubes                = BoolQubes(False),
-                                test_run             = BoolTestRun(False),
-                                local_test_profile   = launch_arguments.local_test_profile,
+    return LaunchArgumentsRelay(local_test         = BoolLocalTest(True),
+                                data_diode_sockets = launch_arguments.data_diode_sockets,
+                                qubes              = BoolQubes(False),
+                                test_run           = BoolTestRun(False),
+                                local_test_profile = launch_arguments.local_test_profile,
                                 e2e_test_port_number = launch_arguments.e2e_test_port_number)
 
 
@@ -489,7 +489,7 @@ def run_local_test_gui(on_window_ready: O[Callable[[QMainWindow], None]] = None)
         return run_launch_test(app, window)
 
     def finalize_local_test_runtime() -> None:
-        """Clean up the UI once and always stop any remaining child processes."""
+        """Run idempotent UI cleanup and an unconditional final child-process sweep."""
         try:
             window.shutdown_runtime()
         except (Exception, KeyboardInterrupt):

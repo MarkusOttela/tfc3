@@ -23,7 +23,10 @@ import unittest
 
 from tests.end_to_end.common.blocking_checks import deliver_file
 from tests.end_to_end.common.actions import run_action
-from tests.end_to_end.common.profile_migration import create_replacement_migration_group, exchange_messages
+from tests.end_to_end.common.profile_migration import (
+    create_replacement_migration_group,
+    exchange_messages,
+)
 from tests.end_to_end.common.session import FunctionalitySession
 from tests.end_to_end.common.prepared_users import load_test_users
 from tests.end_to_end.common.statics import MsgDir, User

@@ -30,6 +30,7 @@ from src.gui.transmitter.help.help_files import PSK_DISCLAIMER_PATH
 
 class PSKDisclaimerDialog(QDialog):
     """Markdown disclaimer shown before the PSK contact creation workflow."""
+
     go_back_requested = Signal()
     proceed_requested = Signal()
 

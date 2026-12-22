@@ -433,7 +433,7 @@ class InitialSetupJourney(FunctionalityJourney):
         self.wait('installed local keys and synchronized profiles', self.local_setup_complete, self.finish_initial_setup)
 
     def finish_initial_setup(self) -> None:
-        """Save the profile identity from setup and finish the local-key action."""
+        """Save the canonical setup identity and finish the local-key action."""
         identity = self.setup_identity()
         self.own_address = identity['address']
         publish(self.file(self.side, 'address'), {'address': self.own_address})

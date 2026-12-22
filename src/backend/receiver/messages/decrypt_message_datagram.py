@@ -25,11 +25,18 @@ from typing import Optional as O, TypeAlias, TYPE_CHECKING
 
 import nacl.exceptions
 
-from src.common.crypto.pt_ct import (MessageAssemblyPacketContactCT, MessageHeaderContactCT,
-                                     MessageAssemblyPacketUserCT,    MessageHeaderUserCT)
-from src.common.entities.assembly_packet import (FileAssemblyPacketContact,    FileAssemblyPacketUser,
-                                                 MessageAssemblyPacketContact, MessageAssemblyPacketUser)
-
+from src.common.crypto.pt_ct import (
+    MessageAssemblyPacketContactCT,
+    MessageAssemblyPacketUserCT,
+    MessageHeaderContactCT,
+    MessageHeaderUserCT,
+)
+from src.common.entities.assembly_packet import (
+    FileAssemblyPacketContact,
+    FileAssemblyPacketUser,
+    MessageAssemblyPacketContact,
+    MessageAssemblyPacketUser,
+)
 from src.common.exceptions import SoftError, ValidationError
 from src.common.statics import HashRatchet, SECURITY_THREAT_PREFIX
 from src.datagrams.tx_rx.message import DatagramOutgoingMessage

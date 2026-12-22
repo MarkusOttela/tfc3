@@ -44,7 +44,7 @@ class TxWindow:
                  contact_list : 'ContactList',
                  group_list   : 'GroupList',
                  ) -> None:
-        """Create an empty selection backed by the contact and group stores."""
+        """Create an empty selection backed by canonical contact and group stores."""
         self.contact_list : ContactList = contact_list
         self.group_list   : GroupList   = group_list
 
@@ -121,7 +121,7 @@ class TxWindow:
 
     @property
     def message_log_selection(self) -> MessageLogSelection:
-        """Capture the selected message-log target and display name."""
+        """Snapshot the canonical identity selected for message-log access."""
         if self.contact is not None: return MessageLogSelection.for_contact(self.contact)
         if self.group   is not None: return MessageLogSelection.for_group(self.group)
         raise CriticalError('Unable to determine message log selection.')

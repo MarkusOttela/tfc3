@@ -52,7 +52,7 @@ def relay_queues() -> RelayQueue:
 
 # noinspection PyTypeChecker
 class TestManageSettingsSystem(unittest.TestCase):
-    """Test saving Relay settings, notifying workers, and reporting the result."""
+    """Test Relay setting mutation, propagation, and user feedback."""
 
     def setUp(self) -> None:
         """Create synchronous queues and inspectable setting collaborators."""
@@ -116,7 +116,7 @@ class TestManageSettingsSystem(unittest.TestCase):
                                  f'Contact requests have been {state}.')
 
     def test_require_resends_updates_dispatcher_and_destination(self) -> None:
-        """Send the resend setting to both packet-processing workers."""
+        """Propagate typed resend policy to both packet-processing consumers."""
         for enabled, state in ((True, 'enabled'), (False, 'disabled')):
             with self.subTest(enabled=enabled):
                 queues = relay_queues()

@@ -121,7 +121,7 @@ class RelaySetupPage(Page):
         self._page_layout.addStretch(1)
 
     def _create_progress(self, layout: QVBoxLayout) -> None:
-        """Create the progress indicator for Relay setup."""
+        """Create the visible Relay setup lifecycle indicator."""
         self._progress = QProgressBar()
         self._progress.setProperty('role', 'onionStatus')
         self._progress.setRange(0, 100)

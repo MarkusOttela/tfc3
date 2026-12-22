@@ -27,7 +27,6 @@ from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayoutItem, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from src.backend.relay.entities import RelayCircuitHop, RelayContactCircuits, RelayOnionCircuit
-from src.backend.relay.process_onion_service import tor_circuits_hidden
 from src.common.statics import FieldLength
 from src.gui.common.theme.colors import (
     accent_palette,
@@ -53,6 +52,7 @@ CircuitMarkerPosition: TypeAlias = Literal['first', 'middle', 'last']
 @dataclass(frozen=True)
 class _CircuitRouteRow:
     """Presentation-safe metadata for one rendered circuit row."""
+
     primary      : str
     secondary    : str  = ''
     address      : str  = ''
@@ -227,15 +227,11 @@ class MaskedAddressWidget(QWidget):
         """Reveal or mask only this local relay's identifying details."""
         self._revealed = not self._revealed
         self._relay_name_label.setText(self._relay_name if self._revealed else '•••')
-
-        if not self._revealed:   role_text = f'••• · {self._role}'
-        elif self._country_name: role_text = f'{self._country_name} · {self._role}'
-        else:                    role_text = self._role
-        self._role_label.setText(role_text)
-
-        self._country_flag_label.setText(   self._country_flag if self._revealed and self._country_flag else '⚐')
+        self._role_label.setText(
+            f'{self._country_name} · {self._role}' if self._revealed and self._country_name
+            else self._role if self._revealed else f'••• · {self._role}')
+        self._country_flag_label.setText(self._country_flag if self._revealed and self._country_flag else '⚐')
         self._country_flag_label.setToolTip(self._country_name if self._revealed else '')
-
         if self._address:
             self._address_label.setText(self._address if self._revealed else _masked_ip_address(self._address))
         self._toggle_button.setText('Hide' if self._revealed else 'Show')
@@ -446,8 +442,6 @@ class OnionCircuitTab(QScrollArea):
         self._accent_color : str                                            = accent_color
         self._sections     : dict[tuple[str, str], 'ContactCircuitSection'] = {}
 
-        self._circuits_hidden = tor_circuits_hidden()
-
         self.setWidgetResizable(True)
         self.setFrameShape(QScrollArea.Shape.NoFrame)
 
@@ -456,9 +450,7 @@ class OnionCircuitTab(QScrollArea):
         circuit_layout.setContentsMargins(18, 18, 18, 18)
         circuit_layout.setSpacing(10)
 
-        placeholder_text = ("Circuits are hidden to maximize Tor's security" if self._circuits_hidden
-                            else 'No contacts are available for this profile')
-        self._placeholder: QLabel = QLabel(placeholder_text)
+        self._placeholder: QLabel = QLabel('No contacts are available for this profile')
         self._placeholder.setObjectName('mutedLabel')
         self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._placeholder.setStyleSheet('background: transparent;')
@@ -466,7 +458,6 @@ class OnionCircuitTab(QScrollArea):
 
         self._sections_container : QWidget     = QWidget()
         self._sections_layout    : QVBoxLayout = QVBoxLayout(self._sections_container)
-
         self._sections_layout.setContentsMargins(0, 0, 0, 0)
         self._sections_layout.setSpacing(10)
         self._sections_layout.addStretch(1)
@@ -477,9 +468,6 @@ class OnionCircuitTab(QScrollArea):
 
     def set_circuits(self, profile_address: str, circuits: dict[str, RelayContactCircuits]) -> None:
         """Reconcile contact sections while preserving their expanded state."""
-        if self._circuits_hidden:
-            return
-
         wanted = {(profile_address, contact_address) for contact_address in circuits}
         for identity in tuple(self._sections):
             if identity in wanted:
@@ -540,13 +528,12 @@ class ContactCircuitSection(QWidget):
         self._arrow: CollapseChevron = CollapseChevron()
         header_layout.addWidget(self._arrow)
         truncation = FieldLength.ONION_ADDRESS_TRUNC
-
-        self._toggle: QPushButton = QPushButton(f'Onion circuit for contact {contact_address[:truncation]}')
+        self._toggle: QPushButton = QPushButton(
+            f'Onion circuit for contact {contact_address[:truncation]}')
         self._toggle.setProperty('role', 'contactCircuitToggle')
         self._toggle.setCheckable(True)
         self._toggle.setChecked(False)
         self._toggle.clicked.connect(self._set_expanded)
-
         header_layout.addWidget(self._toggle, stretch=1)
         layout.addWidget(header)
 
@@ -660,10 +647,10 @@ def _country_name(country_code: str) -> str:
 
 def _country_flag(country_code: str) -> str:
     """Return the regional-indicator emoji flag for a two-letter country code."""
-    uppercase_code = country_code.upper()
-    if len(uppercase_code) != 2 or not uppercase_code.isascii() or not uppercase_code.isalpha():
+    normalized = country_code.upper()
+    if len(normalized) != 2 or not normalized.isascii() or not normalized.isalpha():
         return ''
-    return ''.join(chr(0x1F1E6 + ord(character) - ord('A')) for character in uppercase_code)
+    return ''.join(chr(0x1F1E6 + ord(character) - ord('A')) for character in normalized)
 
 
 def _masked_ip_address(address: str) -> str:

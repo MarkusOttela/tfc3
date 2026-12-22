@@ -131,8 +131,10 @@ class ManagedNoticeOverlay(QLabel):
         y      = target.y() + self.ANCHOR_GAP
 
         # Flip overflowing edges to the opposite side of the click when space permits.
-        if x + self.width()  > parent.width()  - self.EDGE_MARGIN: x = target.x() - self.width()  - self.ANCHOR_GAP
-        if y + self.height() > parent.height() - self.EDGE_MARGIN: y = target.y() - self.height() - self.ANCHOR_GAP
+        if x + self.width() > parent.width() - self.EDGE_MARGIN:
+            x = target.x() - self.width() - self.ANCHOR_GAP
+        if y + self.height() > parent.height() - self.EDGE_MARGIN:
+            y = target.y() - self.height() - self.ANCHOR_GAP
 
         # Keep the final overlay inside the page and restart its dismissal interval.
         x = max(self.EDGE_MARGIN, x)

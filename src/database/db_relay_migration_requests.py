@@ -96,7 +96,7 @@ class RelayMigrationRequests:
                 for existing_address, (timestamp, new_address) in self.__requests.items()]
 
     def _store_requests(self, requests: dict[str, tuple[datetime, str]]) -> None:
-        """Atomically save ISO timestamps and addresses to encrypted storage."""
+        """Atomically write canonical timestamps and addresses to encrypted storage."""
         payload = {'requests': [
             {'timestamp'        : timestamp.isoformat(),
              'existing_address' : existing_address,
@@ -132,7 +132,7 @@ class RelayMigrationRequests:
             except ValueError as error:
                 raise ValidationError('Relay migration-request database had an invalid timestamp.') from error
             if timestamp.isoformat() != timestamp_value:
-                raise ValidationError('Relay migration-request database timestamp did not match the saved ISO format.')
+                raise ValidationError('Relay migration-request database had a non-canonical timestamp.')
 
             existing_address = record['existing_address']
             new_address      = record['new_address']
@@ -145,7 +145,7 @@ class RelayMigrationRequests:
 
     @staticmethod
     def _validate_addresses(existing_address: str, new_address: str) -> None:
-        """Require two distinct, valid addresses in their original spelling."""
+        """Reject malformed or identical address identities without normalizing them."""
         validate_type('existing_address', existing_address, str)
         validate_type('new_address',      new_address,      str)
         validate_onion_addr(existing_address)

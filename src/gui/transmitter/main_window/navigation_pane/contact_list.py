@@ -24,7 +24,9 @@ from typing import Callable, cast, Optional as O
 
 from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QPoint, QRect, QRectF, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QMouseEvent, QPainter, QPixmap
-from PySide6.QtWidgets import QLabel, QListWidget, QListWidgetItem, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
+from PySide6.QtWidgets import (
+    QLabel, QListWidget, QListWidgetItem, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget,
+)
 
 from src.gui.common.theme.colors import ACCENT, accent_palette, BUTTON_CANVAS, BUTTON_CARD, STATUS_OFFLINE, STATUS_ONLINE, TEXT_MUTED, TEXT_NORMAL
 from src.gui.common.widgets.icons import pin_icon, traffic_masking_icon
@@ -134,7 +136,8 @@ class RecipientListDelegate(QStyledItemDelegate):
             title      = metrics.elidedText(title, Qt.TextElideMode.ElideRight, max(0, title_rect.width() - 22))
 
             icon_x = title_rect.left() + metrics.horizontalAdvance(title) + 6
-            icon_y = (text_rect.top() + (metrics.height() - 16) // 2 if meta else text_rect.center().y() - 8)
+            icon_y = (text_rect.top() + (metrics.height() - 16) // 2 if meta
+                      else text_rect.center().y() - 8)
             traffic_masking_icon().paint(painter, QRect(icon_x, icon_y, 16, 16))
         painter.drawText(text_rect, title_alignment, title)
 
@@ -158,7 +161,7 @@ class RecipientListDelegate(QStyledItemDelegate):
             vertical_alignment = (Qt.AlignmentFlag.AlignVCenter if not title else Qt.AlignmentFlag.AlignBottom)
             painter.drawText(text_rect, Qt.AlignmentFlag.AlignLeft | vertical_alignment, meta)
 
-        # Show whether the profile was last requested online or offline.
+        # Profile rows optionally communicate their last requested lifecycle state.
         status = index.data(self.STATUS_ROLE)
         if status is not None:
             painter.setPen(Qt.PenStyle.NoPen)
@@ -215,13 +218,13 @@ class RecipientListDelegate(QStyledItemDelegate):
     @staticmethod
     def _contiguous_ranges(indices: tuple[int, ...], text_length: int) -> tuple[tuple[int, int], ...]:
         """Return half-open contiguous ranges for valid character indexes."""
-        valid_indices = sorted(set(index for index in indices if 0 <= index < text_length))
-        if not valid_indices:
+        normalized = sorted(set(index for index in indices if 0 <= index < text_length))
+        if not normalized:
             return ()
 
         ranges: list[tuple[int, int]] = []
-        start = previous = valid_indices[0]
-        for index in valid_indices[1:]:
+        start = previous = normalized[0]
+        for index in normalized[1:]:
             if index == previous + 1:
                 previous = index
                 continue

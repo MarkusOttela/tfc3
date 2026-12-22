@@ -22,7 +22,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from datetime import datetime
 from typing import Optional as O, Self
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, FieldLength, RelayCommand
 from src.common.utils.validators import validate_bytes, validate_type
@@ -58,7 +61,7 @@ class DatagramCloseMigrationRequest(DatagramRelayCommand):
         return self.__contact_pub_key
 
     def to_txp_rep_bytes(self) -> bytes:
-        """Serialize the command with two 56-byte Onion Addresses."""
+        """Serialize the command with two canonical 56-byte public addresses."""
         return (DatagramHeader.RELAY_COMMAND
                 + RelayCommand.CLOSE_MIGRATION_REQUEST
                 + self.profile_pub_key.serialize()
@@ -69,7 +72,7 @@ class DatagramCloseMigrationRequest(DatagramRelayCommand):
                            timestamp      : datetime,
                            datagram_bytes : bytes,
                            ) -> Self:
-        """Parse the profile and contact Onion Addresses from the payload."""
+        """Parse exactly two canonical addresses from an untrusted payload."""
         address_length = FieldLength.ONION_ADDRESS
         validate_bytes(datagram_bytes, label='close_migration_request', is_length=2 * address_length)
 

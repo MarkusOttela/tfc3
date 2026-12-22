@@ -34,6 +34,7 @@ from src.gui.receiver.common import SYSTEM_LOG_UID
 @dataclass(slots=True)
 class ReceiverConversationState:
     """Active selection, live messages, history loads, unread counts, and file-transfer snapshot state."""
+
     conversations_by_uid             : dict[str, ConversationDisplay]  = field(default_factory=dict)
     active_uid                       : O[str]                          = SYSTEM_LOG_UID
     rendered_messages                : list[MessageDisplay]            = field(default_factory=list)

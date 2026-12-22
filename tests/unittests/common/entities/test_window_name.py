@@ -25,7 +25,7 @@ from src.common.entities.window_name import WindowName
 
 
 class TestWindowName(unittest.TestCase):
-    """Test how window names are represented and compared."""
+    """Test window-name representation and equality semantics."""
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                            Representation                                │

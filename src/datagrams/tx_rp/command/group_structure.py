@@ -25,7 +25,10 @@ from typing import Optional as O, Self
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import CryptoVarLength, DatagramHeader, FieldLength, RelayCommand, SettingLimitsInt
@@ -122,6 +125,6 @@ class DatagramRelayGroupStructure(DatagramRelayCommand):
             members = tuple(OnionPublicKeyContact.from_onion_address_bytes(address)
                             for address in member_addr_enc)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as exc:
-            raise ValidationError('Group-structure command contained an invalid Onion Address.') from exc
+            raise ValidationError('Group-structure command contained an invalid Onion address.') from exc
 
         return cls(group_id, members, profile_pub_key, timestamp)

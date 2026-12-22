@@ -90,7 +90,7 @@ class MemoryDatabase:
 
 
 class TestLocalKeyDB(TFCTestCase):
-    """Test local key storage, use, replacement, and command encryption."""
+    """Test local key lifecycle, command crypto, storage, and maintenance."""
 
     def setUp(self) -> None:
         """Create a local-key database with isolated in-memory storage."""

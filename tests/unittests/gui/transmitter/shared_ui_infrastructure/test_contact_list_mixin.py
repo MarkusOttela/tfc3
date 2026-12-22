@@ -87,7 +87,7 @@ class TestContactListMixin(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def row(self, address: str) -> QListWidgetItem:
-        """Find a row using its account data independently of labels and position."""
+        """Find a row by its canonical account role, independently of labels and position."""
         return next(self.window.contacts_widget.item(index) for index in range(self.window.contacts_widget.count())
                     if self.window.contacts_widget.item(index).data(Qt.ItemDataRole.UserRole) == address)
 
@@ -119,8 +119,8 @@ class TestContactListMixin(unittest.TestCase):
                 self.assertEqual(group_row.data(RecipientListDelegate.META_ROLE), self.group.group_id if scope.shows_contact_list() else '')
         self.assertEqual(self.window.truncated_address(self.bob), self.bob.address[:FieldLength.ONION_ADDRESS_TRUNC])
 
-    def test_draft_input_is_trimmed_and_displays_address_or_supplied_metadata(self) -> None:
-        """Keep the draft data while identifier settings change how it is displayed."""
+    def test_draft_normalizes_only_input_and_renders_address_or_explicit_metadata(self) -> None:
+        """A draft preserves its canonical snapshot while identifier policy changes only its presentation."""
         placeholder = DraftRecipientPlaceholder.from_input('  <Bob>  ', ' AB C\nDE ', 'Pending group')
         self.assertEqual((placeholder.title, placeholder.address, placeholder.meta), ('<Bob>', 'abcde', 'Pending group'))
         self.window.show_add_contact_placeholder('  <Bob>  ', ' AB C\nDE ', 'Pending group')
@@ -255,7 +255,7 @@ class TestContactListMixin(unittest.TestCase):
         self.assertFalse(self.window.is_group_selector(None))
         self.assertFalse(self.window.is_group_selector(self.bob.address))
         self.assertTrue(self.window.is_system_log_address(SYSTEM_LOG_ACCOUNT))
-        updated = replace(self.group, name='Saved group name')
+        updated = replace(self.group, name='Canonical group name')
         self.window.apply_group_display(updated)
         self.assertIs(self.window.groups_by_id[self.group.group_id], updated)
 

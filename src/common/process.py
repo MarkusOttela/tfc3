@@ -125,8 +125,8 @@ def configure_multiprocessing_start_method() -> None:
 
     Python 3.14 changed Linux's default start method from `fork` to
     `forkserver`. TFC spawns worker processes with pre-initialized
-    gateway and database objects. Workers inherit those objects through
-    `fork`. Starting them with `forkserver` or `spawn` requires serialization.
+    gateway/database objects that rely on fork semantics and are not
+    designed to be serialized for forkserver/spawn startup.
     """
     if not sys.platform.startswith('linux'):
         return

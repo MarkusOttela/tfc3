@@ -70,7 +70,7 @@ class ComposerCommandsMixin:
     """Composer command dispatch and command-side recipient operations."""
 
     def __init__(self) -> None:
-        """Initialize composer command dialogs and pending history requests."""
+        """Create lifecycle state owned by composer command workflows."""
         super().__init__()
 
         # Destructive-action and command-feedback popovers.
@@ -322,13 +322,15 @@ class ComposerCommandsMixin:
             return
 
         if backend.settings.auth_wipe:
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.main_menu_button,
-                                              on_authenticated = self._queue_wipe,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'right',
-                                              description      = 'Permanently wipe TFC data on all three computers and shut down systems.',
-                                              on_rejected      = partial(window.set_status, 'Wipe authentication canceled.'))
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.main_menu_button,
+                on_authenticated = self._queue_wipe,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = 'Permanently wipe TFC data on all three computers and shut down systems.',
+                on_rejected      = partial(window.set_status, 'Wipe authentication canceled.'),
+            )
             return
 
         active_popover = self._wipe_confirmation_popover
@@ -470,15 +472,17 @@ class ComposerCommandsMixin:
             self._apply_contact_setting_command, command_name, enabled, apply_all, address)
         if requires_authentication:
             setting_name = self._contact_setting_name(command_name)
-            scope        = self._contact_setting_scope(command_name, apply_all, address)
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.conversation_title,
-                                              on_authenticated = apply_setting,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'left',
-                                              description      = f'Change {setting_name.lower()} for {scope}.',
-                                              changes          = (self._contact_setting_change_preview(command_name, enabled, apply_all, address),),
-                                              on_rejected      = partial(window.set_status, 'Contact setting authentication canceled.'))
+            scope = self._contact_setting_scope(command_name, apply_all, address)
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.conversation_title,
+                on_authenticated = apply_setting,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = f'Change {setting_name.lower()} for {scope}.',
+                changes          = (self._contact_setting_change_preview(command_name, enabled, apply_all, address),),
+                on_rejected      = partial(window.set_status, 'Contact setting authentication canceled.'),
+            )
             return
 
         apply_setting()
@@ -578,7 +582,6 @@ class ComposerCommandsMixin:
         scope   = self._contact_setting_scope(command_name, apply_all, address)
         message = f'{self._contact_setting_name(command_name)} is already {state} for {scope}'
         current = self._command_feedback_popover
-
         if current is not None:
             current.dismiss()
 
@@ -907,12 +910,14 @@ class ComposerCommandsMixin:
         description = f"Remove message logs for '{display_name}'."
 
         # Log deletion uses the same protected boundary as recipient removal.
-        self._open_destructive_action_confirmation(on_authorized           = remove_logs,
-                                                   authentication_required = window.contact_action_requires_authentication('remove_logs'),
-                                                   title                   = 'Remove logs',
-                                                   description             = description,
-                                                   confirm_text            = 'Remove logs',
-                                                   rejection_status        = 'Log file removal aborted.')
+        self._open_destructive_action_confirmation(
+            on_authorized           = remove_logs,
+            authentication_required = window.contact_action_requires_authentication('remove_logs'),
+            title                   = 'Remove logs',
+            description             = description,
+            confirm_text            = 'Remove logs',
+            rejection_status        = 'Log file removal aborted.',
+        )
 
     def _open_destructive_action_confirmation(self,
                                               on_authorized           : Callable[[], None],
@@ -927,27 +932,31 @@ class ComposerCommandsMixin:
         on_rejected = partial(window.set_status, rejection_status)
 
         if authentication_required:
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.conversation_title,
-                                              on_authenticated = on_authorized,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'left',
-                                              description      = description,
-                                              on_rejected      = on_rejected)
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.conversation_title,
+                on_authenticated = on_authorized,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = description,
+                on_rejected      = on_rejected,
+            )
             return
 
-        window.open_action_confirmation(owner           = window,
-                                        anchor          = window.conversation_title,
-                                        on_confirmed    = on_authorized,
-                                        title           = title,
-                                        description     = description,
-                                        confirm_text    = confirm_text,
-                                        arrow_edge      = 'top',
-                                        arrow_alignment = 'left',
-                                        on_rejected     = on_rejected)
+        window.open_action_confirmation(
+            owner           = window,
+            anchor          = window.conversation_title,
+            on_confirmed    = on_authorized,
+            title           = title,
+            description     = description,
+            confirm_text    = confirm_text,
+            arrow_edge      = 'top',
+            arrow_alignment = 'left',
+            on_rejected     = on_rejected,
+        )
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                         Replacement Key Exchange                          │
+    # │                         Replacement Key Exchange                         │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def start_new_key_exchange_from_contact_settings(self, popover: ContactSettingsCard, address: str) -> None:
@@ -961,15 +970,17 @@ class ComposerCommandsMixin:
             self._open_key_exchange_method_selector(popover, address, display_name)
 
         if window.contact_action_requires_authentication('start_new_key_exchange'):
-            window.open_action_authentication(owner            = window,
-                                              anchor           = popover.start_key_exchange_button,
-                                              on_authenticated = choose_method,
-                                              arrow_edge       = 'bottom',
-                                              arrow_alignment  = 'left',
-                                              description      = f"Choose new key-exchange keys for '{display_name}'.",
-                                              background       = popover.AUTHENTICATION_BACKGROUND,
-                                              blocked_widget   = popover,
-                                              on_rejected      = partial(window.set_status, 'New key exchange authentication canceled.'))
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = popover.start_key_exchange_button,
+                on_authenticated = choose_method,
+                arrow_edge       = 'bottom',
+                arrow_alignment  = 'left',
+                description      = f"Choose new key-exchange keys for '{display_name}'.",
+                background       = popover.AUTHENTICATION_BACKGROUND,
+                blocked_widget   = popover,
+                on_rejected      = partial(window.set_status, 'New key exchange authentication canceled.'),
+            )
             return
 
         choose_method()
@@ -1085,18 +1096,20 @@ class ComposerCommandsMixin:
         display_name = contact.nick if contact is not None else selector
 
         refresh_settings_status = partial(window.set_contact_settings_status_if_open, popover)
-        window.authenticate_or_confirm_contact_action(popover         = popover,
-                                                      action          = 'remove_logs',
-                                                      anchor          = popover.remove_logs_button,
-                                                      on_authorized   = partial(self._remove_logs_for_selector,
-                                                                                selector,
-                                                                                display_name = display_name,
-                                                                                on_done      = refresh_settings_status,
-                                                                                confirm      = False),
-                                                      title           = 'Remove logs',
-                                                      arrow_alignment = 'center',
-                                                      description     = f"Remove message logs for '{display_name}'.",
-                                                      confirm_text    = 'Remove logs')
+        window.authenticate_or_confirm_contact_action(
+            popover         = popover,
+            action          = 'remove_logs',
+            anchor          = popover.remove_logs_button,
+            on_authorized   = partial(self._remove_logs_for_selector,
+                                  selector,
+                                  display_name = display_name,
+                                  on_done      = refresh_settings_status,
+                                  confirm      = False),
+            title           = 'Remove logs',
+            arrow_alignment = 'center',
+            description     = f"Remove message logs for '{display_name}'.",
+            confirm_text    = 'Remove logs',
+        )
 
     def _remove_logs_for_selector(self,
                                   selector     : str | GroupID,
@@ -1161,19 +1174,21 @@ class ComposerCommandsMixin:
         display_name = contact.nick if contact is not None else address
 
         refresh_settings_status = partial(window.set_contact_settings_status_if_open, popover)
-        window.authenticate_or_confirm_contact_action(popover         = popover,
-                                                      action          = 'remove_contact',
-                                                      anchor          = popover.remove_contact_button,
-                                                      on_authorized   = partial(self._remove_contact_for_address,
-                                                                                address,
-                                                                                display_name = display_name,
-                                                                                on_success   = popover.reject,
-                                                                                on_done      = refresh_settings_status,
-                                                                                confirm      = False),
-                                                      title           = 'Delete contact',
-                                                      arrow_alignment = 'right',
-                                                      description     = f"Delete contact '{display_name}'.",
-                                                      confirm_text    = 'Delete contact')
+        window.authenticate_or_confirm_contact_action(
+            popover       = popover,
+            action        = 'remove_contact',
+            anchor        = popover.remove_contact_button,
+            on_authorized = partial(self._remove_contact_for_address,
+                                    address,
+                                    display_name = display_name,
+                                    on_success   = popover.reject,
+                                    on_done      = refresh_settings_status,
+                                    confirm      = False),
+            title           = 'Delete contact',
+            arrow_alignment = 'right',
+            description     = f"Delete contact '{display_name}'.",
+            confirm_text    = 'Delete contact'
+        )
 
     def _remove_contact_for_address(self,
                                     address      : str,
@@ -1241,14 +1256,16 @@ class ComposerCommandsMixin:
             return
 
         target = self._message_history_target_name(address)
-        window.authenticate_or_confirm_contact_action(popover         = popover,
-                                                      action          = 'export_logs',
-                                                      anchor          = popover.export_logs_button,
-                                                      on_authorized   = partial(self._access_message_log, address, 0, True, contact_settings=popover),
-                                                      title           = 'Export logs',
-                                                      description     = f"Export logs for '{target}' in plaintext.",
-                                                      confirm_text    = 'Export logs',
-                                                      arrow_alignment = 'center')
+        window.authenticate_or_confirm_contact_action(
+            popover         = popover,
+            action          = 'export_logs',
+            anchor          = popover.export_logs_button,
+            on_authorized   = partial(self._access_message_log, address, 0, True, contact_settings=popover),
+            title           = 'Export logs',
+            description     = f"Export logs for '{target}' in plaintext.",
+            confirm_text    = 'Export logs',
+            arrow_alignment = 'center',
+        )
 
     def _process_log_access_command(self, command_name: str, command: str) -> None:
         """Process /history and /export from the GUI composer."""
@@ -1285,20 +1302,22 @@ class ComposerCommandsMixin:
                                   notice_anchor=window.conversation_title)
 
             if backend.settings.ask_password_for_log_access:
-                self._authenticate_log_access(export_logs,
-                                              anchor          = window.conversation_title,
-                                              arrow_alignment = 'left',
-                                              description     = description)
+                self._authenticate_log_access(
+                    export_logs,
+                    anchor          = window.conversation_title,
+                    arrow_alignment = 'left',
+                    description     = description)
             else:
-                window.open_action_confirmation(owner           = window,
-                                                anchor          = window.conversation_title,
-                                                on_confirmed    = export_logs,
-                                                title           = 'Export logs',
-                                                description     = description,
-                                                confirm_text    = 'Export logs',
-                                                arrow_edge      = 'top',
-                                                arrow_alignment = 'left',
-                                                on_rejected     = partial(window.set_status, 'Log file export aborted.'))
+                window.open_action_confirmation(
+                    owner           = window,
+                    anchor          = window.conversation_title,
+                    on_confirmed    = export_logs,
+                    title           = 'Export logs',
+                    description     = description,
+                    confirm_text    = 'Export logs',
+                    arrow_edge      = 'top',
+                    arrow_alignment = 'left',
+                    on_rejected     = partial(window.set_status, 'Log file export aborted.'))
             return
 
         self._authenticate_log_access(partial(self._access_message_log, address, message_count, export,
@@ -1435,14 +1454,16 @@ class ComposerCommandsMixin:
             if on_rejected is not None:
                 on_rejected()
 
-        window.open_action_authentication(owner            = window,
-                                          anchor           = action_anchor,
-                                          on_authenticated = on_success,
-                                          arrow_edge       = arrow_edge,
-                                          arrow_alignment  = arrow_alignment,
-                                          description      = description,
-                                          blocked_widget   = window.conversation_pane.header.load_history_button if action_anchor is history_button else None,
-                                          on_rejected      = rejected)
+        window.open_action_authentication(
+            owner            = window,
+            anchor           = action_anchor,
+            on_authenticated = on_success,
+            arrow_edge       = arrow_edge,
+            arrow_alignment  = arrow_alignment,
+            description      = description,
+            blocked_widget   = window.conversation_pane.header.load_history_button if action_anchor is history_button else None,
+            on_rejected      = rejected,
+        )
 
     def _show_message_history_not_found(self,
                                         address : str,
@@ -1683,26 +1704,26 @@ class ComposerCommandsMixin:
     def _message_history_address_for_selector(self, selector: str) -> O[str]:
         """Return the GUI transcript address affected by a log selector."""
         window = _as_transmitter_window(self)
-        trimmed_selector = selector.strip()
-        if trimmed_selector == '':
+        normalized_selector = selector.strip()
+        if normalized_selector == '':
             return None
 
-        if window.is_group_selector(trimmed_selector):
-            group_id = window.group_id_from_selector(trimmed_selector)
-            return trimmed_selector if group_id in window.groups_by_id else None
+        if window.is_group_selector(normalized_selector):
+            group_id = window.group_id_from_selector(normalized_selector)
+            return normalized_selector if group_id in window.groups_by_id else None
 
         contact_matches = [contact.address for contact in window.contacts_by_address.values()
-                           if trimmed_selector in (contact.address, contact.nick)]
+                           if normalized_selector in (contact.address, contact.nick)]
         if len(contact_matches) == 1:
             return contact_matches[0]
 
         prefix_matches = [contact.address for contact in window.contacts_by_address.values()
-                          if contact.address.startswith(trimmed_selector)]
+                          if contact.address.startswith(normalized_selector)]
         if len(prefix_matches) == 1:
             return prefix_matches[0]
 
         group_matches = [window.group_selector(group.group_id) for group in window.groups_by_id.values()
-                         if trimmed_selector in (group.group_id, group.name)]
+                         if normalized_selector in (group.group_id, group.name)]
         if len(group_matches) == 1:
             return group_matches[0]
 
@@ -1724,13 +1745,14 @@ class ComposerCommandsMixin:
             if (group is not None
                     and name != group.name
                     and window.group_action_requires_authentication('change_name')):
-                window.open_action_authentication(owner            = window,
-                                                  anchor           = window.conversation_title,
-                                                  on_authenticated = partial(self._finish_group_nick_command, selected_address, name),
-                                                  arrow_edge       = 'top',
-                                                  arrow_alignment  = 'left',
-                                                  changes          = (SettingChangePreview(name='Group name', previous=group.name, new=name),),
-                                                  on_rejected      = partial(window.set_status, 'Group name change authentication canceled.'))
+                window.open_action_authentication(
+                    owner            = window,
+                    anchor           = window.conversation_title,
+                    on_authenticated = partial(self._finish_group_nick_command, selected_address, name),
+                    arrow_edge       = 'top',
+                    arrow_alignment  = 'left',
+                    changes          = (SettingChangePreview(name='Group name', previous=group.name, new=name),),
+                    on_rejected      = partial(window.set_status, 'Group name change authentication canceled.'))
                 return
             renamed = self._rename_selected_group(name)
         else:
@@ -1739,13 +1761,14 @@ class ComposerCommandsMixin:
             requires_authentication = (
                 True if backend is None else backend.settings.auth_contact_nickname)
             if contact is not None and name != contact.nick and requires_authentication:
-                window.open_action_authentication(owner            = window,
-                                                  anchor           = window.conversation_title,
-                                                  on_authenticated = partial(self._finish_contact_nick_command, contact.address, name),
-                                                  arrow_edge       = 'top',
-                                                  arrow_alignment  = 'left',
-                                                  changes          = (SettingChangePreview(name='Nickname', previous=contact.nick, new=name),),
-                                                  on_rejected      = partial(window.set_status, 'Nickname change authentication canceled.'))
+                window.open_action_authentication(
+                    owner            = window,
+                    anchor           = window.conversation_title,
+                    on_authenticated = partial(self._finish_contact_nick_command, contact.address, name),
+                    arrow_edge       = 'top',
+                    arrow_alignment  = 'left',
+                    changes          = (SettingChangePreview(name='Nickname', previous=contact.nick, new=name),),
+                    on_rejected      = partial(window.set_status, 'Nickname change authentication canceled.'))
                 return
             renamed = self._rename_selected_contact(name)
 

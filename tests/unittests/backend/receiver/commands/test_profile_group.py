@@ -79,7 +79,7 @@ class TestProfileGroupFields(unittest.TestCase):
     """Test group names and member identity sequences."""
 
     def test_create_returns_name_and_ordered_members(self) -> None:
-        """Parse all creation fields and preserve member order."""
+        """Parse every semantic field without changing member order."""
         payload = serialize_group_create_payload(PROFILE, GROUP, GroupName('Team'), (ALICE, BOB))
 
         self.assertEqual(parse_group_create_payload(payload),
@@ -114,7 +114,7 @@ class TestProfileGroupFields(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, 'no field separator'):
             parse_group_create_payload(payload)
 
-    def test_rename_rejects_missing_or_invalid_group_name(self) -> None:
+    def test_rename_rejects_empty_invalid_utf8_and_semantic_names(self) -> None:
         """Reject malformed names at the authenticated command boundary."""
         identity = serialize_group_identity_payload(PROFILE, GROUP)
         cases = (identity,

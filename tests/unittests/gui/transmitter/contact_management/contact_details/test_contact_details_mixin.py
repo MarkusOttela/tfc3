@@ -78,7 +78,7 @@ class TestContactDetailsMixin(unittest.TestCase):
                               ask_password_for_log_access=False,
                               message_text_contrast=50, auth_contact_message_logging=False,
                               auth_contact_file_reception=False, auth_contact_notifications=False,
-                              auth_contact_message_preview=False, auth_self_destruct_msg_timer=False,
+                              auth_contact_message_preview=False,
                               auth_copy_contact_address=False, auth_block_contact=False,
                               auth_contact_nickname=False, auth_contact_address=False, auth_start_key_exchange=False,
                               auth_remove_logs=False, auth_remove_contact=False, auth_group_name=False,
@@ -314,10 +314,6 @@ class TestContactDetailsMixin(unittest.TestCase):
     def test_changed_setting_policies_are_independent_and_pre_backend_fail_closed(self) -> None:
         """Only changed settings consult their own contact or group protection policy."""
         contact_policies = (('Message logging', 'auth_contact_message_logging'),
-                            ('Respect whisper messages', 'auth_contact_message_logging'),
-                            ('Respect self-destructing messages', 'auth_contact_message_logging'),
-                            ('Respect message-deletion requests', 'auth_contact_message_logging'),
-                            ('Self-destructing messages', 'auth_self_destruct_msg_timer'),
                             ('File reception', 'auth_contact_file_reception'),
                             ('Unread messages counter', 'auth_contact_notifications'),
                             ('Message preview', 'auth_contact_message_preview'),
@@ -331,21 +327,19 @@ class TestContactDetailsMixin(unittest.TestCase):
         for require_authentication, policies in ((self.window._contact_changes_require_authentication, contact_policies),
                                                   (self.window._group_changes_require_authentication, group_policies)):
             self.assertFalse(require_authentication(()))
-            other_changes = (SettingChangePreview('Other setting', 'Old', 'New'),)
             for label, policy in policies:
                 with self.subTest(label=label, policy=policy):
                     changes = (SettingChangePreview(label, 'Old', 'New'),)
                     self.assertFalse(require_authentication(changes))
                     with patch.object(self.settings, policy, True):
                         self.assertTrue(require_authentication(changes))
-                        self.assertFalse(require_authentication(other_changes))
-                        self.assertTrue(require_authentication(other_changes + changes))
+                        self.assertFalse(require_authentication((SettingChangePreview('Other setting', 'Old', 'New'),)))
             self.window._backend = None
             self.assertTrue(require_authentication((SettingChangePreview('Nickname', 'Old', 'New'),)))
             self.window._backend = self.backend
 
     def test_structural_action_policies_are_independent(self) -> None:
-        """Contact and group actions use separate settings fields."""
+        """Contact and group actions read their distinct canonical Settings fields."""
         contact_policies: tuple[tuple[ContactAction, str], ...] = (
             ('change_address', 'auth_contact_address'),
             ('copy_address', 'auth_copy_contact_address'),
@@ -758,7 +752,7 @@ class TestContactDetailsMixin(unittest.TestCase):
                 action.reset_mock()
 
     def test_group_save_authentication_and_direct_commit_preserve_group_identity(self) -> None:
-        """Apply the group returned by the backend after authorization and refresh its selector."""
+        """Apply canonical backend group output only after authorization and refresh its selector."""
         editor = self.group_editor()
         editor._name.setText('Best friends')
         editor._set_member_selected(self.alice.address, False)

@@ -76,7 +76,7 @@ class TestPSKContactKeyDelivery(unittest.TestCase):
         self.backend.cancel_pending_psk_contact_add.assert_called_once_with('bob full address')
         self.assertEqual(self.backend.activate_pending_psk_contact_add.call_count, 1)
 
-    def test_backend_error_aborts_workflow_before_activation(self) -> None:
+    def test_backend_failures_propagate_to_the_owning_workflow_without_activating(self) -> None:
         """The adapter cannot replace a failed export or inaccessible destination with fake success."""
         export_error = OSError('fixture export failed')
         self.backend.begin_psk_contact_add.side_effect = export_error

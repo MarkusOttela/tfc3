@@ -43,7 +43,10 @@ from PySide6.QtWidgets import (
 )
 
 from src.backend.transmitter.commands.management.manage_profiles import ProfileDisplay
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.entities.profile import ProfileScheduleRow
 from src.common.entities.window_uid import WindowUID
@@ -281,7 +284,7 @@ class TransmitterMainWindow(AppearanceMixin,
                                     selector : str,
                                     index    : int,
                                     ) -> None:
-        """Save the new conversation order and rebuild the list from backend state."""
+        """Save a dropped conversation and restore the list from canonical state."""
         backend = self.backend
         if backend is None:
             self.set_status('Transmitter backend is not ready')
@@ -351,14 +354,12 @@ class TransmitterMainWindow(AppearanceMixin,
         self._messages                         = conversation_pane.messages
 
         conversation_pane.header.load_history_requested.connect(self.load_selected_message_history)
-        self._messages.edit_requested     .connect(self.begin_message_edit)
-        self._messages.delete_requested   .connect(self.delete_sent_message)
-        self._messages.forward_requested  .connect(self.open_message_forwarding)
+        self._messages.edit_requested.connect(self.begin_message_edit)
+        self._messages.delete_requested.connect(self.delete_sent_message)
+        self._messages.forward_requested.connect(self.open_message_forwarding)
         self._messages.revisions_requested.connect(self.show_message_revisions)
-
         conversation_pane.composer.cancel_edit_button.clicked.connect(self.cancel_message_edit)
         conversation_pane.composer.submit_edit_button.clicked.connect(self.submit_message_edit)
-
         conversation_pane.header.complete_migration_button.clicked.connect(self._request_complete_migration)
         conversation_pane.header.search_requested.connect(self.open_message_search)
 
@@ -378,13 +379,13 @@ class TransmitterMainWindow(AppearanceMixin,
     def _configure_message_completion(self) -> None:
         """Connect command completion to the shared message input."""
         self._message_completion_model = QStringListModel(self)
-        self._message_completer        = ComposerCompleter(self._message_completion_model, self)
-
+        self._message_completer = ComposerCompleter(self._message_completion_model, self)
         self._message_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._message_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         self._message_completer.setWidget(self._message_input)
         self._message_completer.activated.connect(self._insert_message_completion)
-        self._message_input.textChanged.connect(lambda: self.update_message_completion_context(self._message_input.toPlainText()))
+        self._message_input.textChanged.connect(
+            lambda: self.update_message_completion_context(self._message_input.toPlainText()))
 
         completion_popup = cast(QAbstractItemView, self._message_completer.popup())
         completion_popup.installEventFilter(self)
@@ -423,28 +424,28 @@ class TransmitterMainWindow(AppearanceMixin,
         self._body.setSizes([300, 760])
         self._page_layout.addWidget(self._body, stretch=1)
 
-        self._contacts.itemClicked       .connect(self._close_profile_migration)
+        self._contacts.itemClicked.connect(self._close_profile_migration)
         self._contacts.currentItemChanged.connect(self._close_profile_migration)
-        self._profiles.itemClicked       .connect(self._close_profile_migration)
+        self._profiles.itemClicked.connect(self._close_profile_migration)
         self._profiles.currentItemChanged.connect(self._close_profile_migration)
-        self._add_button.clicked         .connect(self._close_profile_migration)
-        self._system_log_button.clicked  .connect(self._close_profile_migration)
+        self._add_button.clicked.connect(self._close_profile_migration)
+        self._system_log_button.clicked.connect(self._close_profile_migration)
 
-        self._contacts.itemClicked       .connect(self._close_contact_address_change)
+        self._contacts.itemClicked.connect(self._close_contact_address_change)
         self._contacts.currentItemChanged.connect(self._close_contact_address_change)
-        self._profiles.itemClicked       .connect(self._close_contact_address_change)
+        self._profiles.itemClicked.connect(self._close_contact_address_change)
         self._profiles.currentItemChanged.connect(self._close_contact_address_change)
-        self._add_button.clicked         .connect(self._close_contact_address_change)
-        self._system_log_button.clicked  .connect(self._close_contact_address_change)
+        self._add_button.clicked.connect(self._close_contact_address_change)
+        self._system_log_button.clicked.connect(self._close_contact_address_change)
 
-        self._contacts.itemClicked       .connect(self._close_forward_message_panel)
+        self._contacts.itemClicked.connect(self._close_forward_message_panel)
         self._contacts.currentItemChanged.connect(self._close_forward_message_panel)
         self._contacts.currentItemChanged.connect(conversation_pane.header.conversation_menu.close)
-        self._profiles.itemClicked       .connect(self._close_forward_message_panel)
+        self._profiles.itemClicked.connect(self._close_forward_message_panel)
         self._profiles.currentItemChanged.connect(self._close_forward_message_panel)
         self._profiles.currentItemChanged.connect(conversation_pane.header.conversation_menu.close)
-        self._add_button.clicked         .connect(self._close_forward_message_panel)
-        self._system_log_button.clicked  .connect(self._close_forward_message_panel)
+        self._add_button.clicked.connect(self._close_forward_message_panel)
+        self._system_log_button.clicked.connect(self._close_forward_message_panel)
 
     def open_message_search(self) -> None:
         """Toggle the search form anchored to the conversation menu button."""
@@ -456,8 +457,8 @@ class TransmitterMainWindow(AppearanceMixin,
             address = self.selected_address
             popover.set_history_enabled(address is not None and self.has_stored_message_history(address))
             popover.history_toggle.set_accent_color(self.active_accent_color())
-            popover.submitted             .connect(self.submit_message_search)
-            popover.message_selected      .connect(self.jump_to_message)
+            popover.submitted.connect(self.submit_message_search)
+            popover.message_selected.connect(self.jump_to_message)
             popover.history_toggle.toggled.connect(self.toggle_message_search_history)
             # Cancel this search's password prompt when the search closes or changes.
             search_popover: MessageSearchPopover = popover
@@ -531,13 +532,15 @@ class TransmitterMainWindow(AppearanceMixin,
             load_history()
             return
 
-        self.open_action_authentication(owner            = self,
-                                        anchor           = popover.history_toggle,
-                                        on_authenticated = load_history,
-                                        arrow_edge       = 'top',
-                                        arrow_alignment  = 'left',
-                                        description      = 'Search in stored message history.',
-                                        blocked_widget   = popover.history_toggle)
+        self.open_action_authentication(
+            owner            = self,
+            anchor           = popover.history_toggle,
+            on_authenticated = load_history,
+            arrow_edge       = 'top',
+            arrow_alignment  = 'left',
+            description      = 'Search in stored message history.',
+            blocked_widget   = popover.history_toggle,
+        )
 
     def close_message_search(self) -> None:
         """Close the search form when leaving its conversation."""
@@ -688,7 +691,7 @@ class TransmitterMainWindow(AppearanceMixin,
                                profile_id : str,
                                index      : int,
                                ) -> None:
-        """Save the new profile order within its section and rebuild the rows."""
+        """Save a dropped profile within its section and restore canonical rows."""
         backend = self.backend
         if backend is None:
             self.set_status('Transmitter backend is not ready')
@@ -707,11 +710,11 @@ class TransmitterMainWindow(AppearanceMixin,
 
     @staticmethod
     def _create_profile_item(profile: ProfileDisplay, *, show_address: bool) -> QListWidgetItem:
-        """Create a profile row that shows the requested online state."""
+        """Create one profile row with visual and accessible lifecycle state."""
         item = QListWidgetItem()
-        item.setData(Qt.ItemDataRole.UserRole,          profile.profile_pub_key)
-        item.setData(RecipientListDelegate.TITLE_ROLE,  profile.name)
-        item.setData(RecipientListDelegate .META_ROLE,  profile.truncated_address if show_address else '')
+        item.setData(Qt.ItemDataRole.UserRole, profile.profile_pub_key)
+        item.setData(RecipientListDelegate.TITLE_ROLE, profile.name)
+        item.setData(RecipientListDelegate .META_ROLE, profile.truncated_address if show_address else '')
         item.setData(RecipientListDelegate.STATUS_ROLE, profile.desired_online)
         item.setData(RecipientListDelegate.PINNED_ROLE, profile.order_no_pinned > 0)
 
@@ -764,11 +767,11 @@ class TransmitterMainWindow(AppearanceMixin,
         self.refresh_contacts(refresh_profiles=False)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                       Profile Menus and Availability                      │
+    # │                         Profile Menus and Lifecycle                       │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def _open_profile_context_menu(self, position: QPoint) -> None:
-        """Offer profile settings, removal, and retryable online or offline actions."""
+        """Offer profile administration and independently retryable lifecycle actions."""
         if self._backend is None:
             return
         item = self._profiles.itemAt(position)
@@ -783,25 +786,25 @@ class TransmitterMainWindow(AppearanceMixin,
         menu.popup(self._profiles.viewport().mapToGlobal(position))
 
     def _build_profile_context_menu(self, profile: ProfileDisplay) -> QMenu:
-        """Put the online or offline action first, followed by profile management."""
+        """Build lifecycle controls followed by separated profile administration."""
         menu = QMenu(self)
 
         # Offer only the transition opposite the current requested state.
         masking_active = self.traffic_masking_enabled()
         online = not profile.desired_online
-        self._add_profile_online_action(menu,
-                                        profile.profile_pub_key,
-                                        'Bring Profile Online' if online else 'Take Profile Offline',
-                                        online,
-                                        'positive' if online else 'gray',
-                                        enabled=not masking_active)
+        self._add_profile_lifecycle_action(menu,
+                                           profile.profile_pub_key,
+                                           'Bring Profile Online' if online else 'Take Profile Offline',
+                                           online,
+                                           'positive' if online else 'gray',
+                                           enabled=not masking_active)
 
         pinned     = profile.order_no_pinned > 0
         pin_action = menu.addAction('Unpin Profile' if pinned else 'Pin Profile')
         pin_action.setEnabled(not masking_active)
         pin_action.triggered.connect(partial(self._set_profile_pinned, profile.profile_pub_key, not pinned))
 
-        # Group profile settings and deletion separately from online and offline actions.
+        # Separate metadata editing and destructive administration from lifecycle actions.
         menu.addSeparator()
         settings_action = menu.addAction('Rename Profile' if masking_active else 'Profile Settings')
         settings_action.triggered.connect(partial(self._open_profile_administration,
@@ -827,7 +830,7 @@ class TransmitterMainWindow(AppearanceMixin,
                             profile_id : str,
                             pinned     : bool,
                             ) -> None:
-        """Pin or unpin a profile while keeping the current profile active."""
+        """Pin or unpin one canonical profile without changing the active identity."""
         backend = self.backend
         if backend is None:
             self.set_status('Transmitter backend is not ready')
@@ -842,16 +845,16 @@ class TransmitterMainWindow(AppearanceMixin,
         except (KeyError, *PROFILE_ACTION_ERRORS) as error:
             self.set_status(str(error))
 
-    def _add_profile_online_action(self,
-                                   menu            : QMenu,
-                                   profile_pub_key : str,
-                                   text            : str,
-                                   online          : bool,
-                                   variant         : str,
-                                   *,
-                                   enabled         : bool,
-                                   ) -> None:
-        """Add the online or offline action, respecting traffic masking restrictions."""
+    def _add_profile_lifecycle_action(self,
+                                      menu            : QMenu,
+                                      profile_pub_key : str,
+                                      text            : str,
+                                      online          : bool,
+                                      variant         : str,
+                                      *,
+                                      enabled         : bool,
+                                      ) -> None:
+        """Add one masking-aware Relay lifecycle request to the profile menu."""
         action = QWidgetAction(menu)
         button = QPushButton(text, menu)
         button.setProperty('role', 'menuAction')
@@ -870,7 +873,7 @@ class TransmitterMainWindow(AppearanceMixin,
                                 online          : bool,
                                 _checked        : bool = False,
                                 ) -> None:
-        """Close the menu and request the selected profile state."""
+        """Close the context menu and submit one explicit lifecycle request."""
         menu.close()
         self._change_profile_online(profile_pub_key, online)
 
@@ -1063,14 +1066,16 @@ class TransmitterMainWindow(AppearanceMixin,
         if view is None or self._backend is None:
             return
         if self._backend.settings.auth_create_profile:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = view.ok_button,
-                                            on_authenticated = partial(self._show_migration_profiles, view),
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'right',
-                                            description      = 'Open the migration profile chooser, including new profile creation.',
-                                            blocked_widget   = view,
-                                            on_rejected      = partial(self.set_status, 'Profile selection canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = view.ok_button,
+                on_authenticated = partial(self._show_migration_profiles, view),
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = 'Open the migration profile chooser, including new profile creation.',
+                blocked_widget   = view,
+                on_rejected      = partial(self.set_status, 'Profile selection canceled.'),
+            )
             return
 
         self._show_migration_profiles(view)
@@ -1095,14 +1100,16 @@ class TransmitterMainWindow(AppearanceMixin,
             return
 
         if self._backend.settings.auth_migrate_profile:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = view.ok_button,
-                                            on_authenticated = partial(self._send_profile_migration, view),
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'right',
-                                            description      = 'Migrate the selected contacts to another profile.',
-                                            blocked_widget   = view,
-                                            on_rejected      = partial(self.set_status, 'Profile migration canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = view.ok_button,
+                on_authenticated = partial(self._send_profile_migration, view),
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = 'Migrate the selected contacts to another profile.',
+                blocked_widget   = view,
+                on_rejected      = partial(self.set_status, 'Profile migration canceled.'),
+            )
             return
 
         self._send_profile_migration(view)
@@ -1169,13 +1176,15 @@ class TransmitterMainWindow(AppearanceMixin,
                 self._open_complete_migration()
 
         if backend.settings.auth_migrate_profile:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = button,
-                                            on_authenticated = open_selected_migration,
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'right',
-                                            description      = "Complete this contact's profile migration.",
-                                            on_rejected      = partial(self.set_status, 'Profile migration canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = button,
+                on_authenticated = open_selected_migration,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = "Complete this contact's profile migration.",
+                on_rejected      = partial(self.set_status, 'Profile migration canceled.'),
+            )
             return
 
         open_selected_migration()
@@ -1286,13 +1295,15 @@ class TransmitterMainWindow(AppearanceMixin,
 
         rename_profile = partial(self._apply_profile_name, profile.profile_pub_key, name.strip())
         if self._backend.settings.auth_profile_settings:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = self.add_menu_button,
-                                            on_authenticated = rename_profile,
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'left',
-                                            description      = f'Rename profile {profile.name} to {name.strip()}.',
-                                            on_rejected      = partial(self.set_status, 'Profile rename canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = self.add_menu_button,
+                on_authenticated = rename_profile,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = f'Rename profile {profile.name} to {name.strip()}.',
+                on_rejected      = partial(self.set_status, 'Profile rename canceled.'),
+            )
             return
 
         rename_profile()
@@ -1317,13 +1328,15 @@ class TransmitterMainWindow(AppearanceMixin,
             self._create_profile_popover.reject()
             return
         if self._backend.settings.auth_create_profile:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = self.add_menu_button,
-                                            on_authenticated = self._open_create_profile,
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'left',
-                                            description      = 'Create a new profile.',
-                                            on_rejected      = partial(self.set_status, 'Profile creation canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = self.add_menu_button,
+                on_authenticated = self._open_create_profile,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = 'Create a new profile.',
+                on_rejected      = partial(self.set_status, 'Profile creation canceled.'),
+            )
             return
 
         self._open_create_profile()
@@ -1396,14 +1409,16 @@ class TransmitterMainWindow(AppearanceMixin,
 
         delete_profile = partial(self._delete_confirmed_profile, popover, profile_pub_key)
         if self._backend.settings.auth_delete_profile:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = popover.delete_button,
-                                            on_authenticated = delete_profile,
-                                            arrow_edge       = 'bottom',
-                                            arrow_alignment  = 'right',
-                                            description      = 'Permanently delete this profile and its pending exchanges.',
-                                            blocked_widget   = popover,
-                                            on_rejected      = partial(self.set_status, 'Profile deletion canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = popover.delete_button,
+                on_authenticated = delete_profile,
+                arrow_edge       = 'bottom',
+                arrow_alignment  = 'right',
+                description      = 'Permanently delete this profile and its pending exchanges.',
+                blocked_widget   = popover,
+                on_rejected      = partial(self.set_status, 'Profile deletion canceled.'),
+            )
             return
 
         delete_profile()
@@ -1454,19 +1469,21 @@ class TransmitterMainWindow(AppearanceMixin,
                 return
 
             state = 'online' if online else 'offline'
-            self.open_action_authentication(owner            = self,
-                                            anchor           = self.add_menu_button,
-                                            on_authenticated = apply_online,
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'left',
-                                            description      = f'Bring profile {profile.name} {state}.',
-                                            on_rejected      = partial(self.set_status, 'Profile availability change canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = self.add_menu_button,
+                on_authenticated = apply_online,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = f'Bring profile {profile.name} {state}.',
+                on_rejected      = partial(self.set_status, 'Profile availability change canceled.'),
+            )
             return
 
         apply_online()
 
     def _apply_profile_online(self, profile_pub_key: str, online: bool) -> None:
-        """Request the authorized online state for the selected profile."""
+        """Apply the authorized lifecycle override to the captured profile."""
         if self._backend is None:
             return
         try:
@@ -1493,7 +1510,7 @@ class TransmitterMainWindow(AppearanceMixin,
         self._profile_settings_dialog = None
 
     def _save_profile_settings(self, profile: ProfileDisplay, dialog: ProfileSettingsDialog) -> None:
-        """Capture changes to the profile name and schedule and ask for authorization."""
+        """Capture and authenticate changes to profile names and lifecycle policy."""
         if self._backend is None:
             return
 
@@ -1509,13 +1526,15 @@ class TransmitterMainWindow(AppearanceMixin,
                             or timezone_name != profile.timezone_name
                             or schedule != profile.schedule)
         if settings_changed and self._backend.settings.auth_profile_settings:
-            self.open_action_authentication(owner            = self,
-                                            anchor           = self.add_menu_button,
-                                            on_authenticated = apply_settings,
-                                            arrow_edge       = 'top',
-                                            arrow_alignment  = 'left',
-                                            description      = f'Save changes to profile settings for {profile.name}.',
-                                            on_rejected      = partial(self.set_status, 'Profile settings change canceled.'))
+            self.open_action_authentication(
+                owner            = self,
+                anchor           = self.add_menu_button,
+                on_authenticated = apply_settings,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'left',
+                description      = f'Save changes to profile settings for {profile.name}.',
+                on_rejected      = partial(self.set_status, 'Profile settings change canceled.'),
+            )
             return
 
         apply_settings()
@@ -1533,10 +1552,11 @@ class TransmitterMainWindow(AppearanceMixin,
         try:
             if profile_name != profile.name:
                 self._backend.rename_profile(profile.profile_pub_key, profile_name)
-            self._backend.update_profile_schedule(profile.profile_pub_key,
-                                                  bring_online_on_login = bring_online_on_login,
-                                                  timezone_name         = timezone_name,
-                                                  schedule              = schedule)
+            self._backend.update_profile_schedule(
+                profile.profile_pub_key,
+                bring_online_on_login = bring_online_on_login,
+                timezone_name         = timezone_name,
+                schedule              = schedule)
         except PROFILE_ACTION_ERRORS as exc:
             self.set_status(str(exc))
 

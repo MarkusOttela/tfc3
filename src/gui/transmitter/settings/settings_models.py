@@ -218,7 +218,7 @@ class GuiDisplaySettings:
     accent_color                      : str                           = ACCENT
 
     def __post_init__(self) -> None:
-        """Require the visibility enums used by the settings model."""
+        """Require callers to provide the canonical visibility enum types."""
         if not isinstance(self.show_truncated_profile_address_in, ProfileAddressVisibility):
             raise TypeError('Profile-address visibility must be a ProfileAddressVisibility.')
         if not isinstance(self.show_truncated_address_in, SecondaryIdentifierVisibility):

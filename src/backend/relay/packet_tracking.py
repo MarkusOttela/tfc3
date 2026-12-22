@@ -56,69 +56,69 @@ if TYPE_CHECKING:
 def relay_destination_metadata(datagram: 'Datagram') -> PacketTrackingMetadata:
     """Return best-effort metadata for a Relay-to-Destination datagram."""
     if isinstance(datagram, (DatagramReceiverLocalKey, DatagramReceiverCommand, DatagramFilePassthrough)):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = 'Source')
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst='Source')
 
     if isinstance(datagram, (DatagramContactOnlineStatus, DatagramWhoisGroupMember, DatagramWhoisGroupID)):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = 'Relay')
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst='Relay')
 
     if isinstance(datagram, DatagramOutgoingMessage):
-        return PacketTrackingMetadata(packet_type       = PacketType.MESSAGE,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = datagram.pub_key_contact.short_address,
-                                      src_dst_full      = datagram.pub_key_contact.onion_address)
+        return PacketTrackingMetadata(packet_type=PacketType.MESSAGE,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst=datagram.pub_key_contact.short_address,
+                                      src_dst_full=datagram.pub_key_contact.onion_address)
 
     if isinstance(datagram, DatagramIncomingMessage):
-        return PacketTrackingMetadata(packet_type       = PacketType.MESSAGE,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = datagram.pub_key_contact.short_address,
-                                      src_dst_full      = datagram.pub_key_contact.onion_address)
+        return PacketTrackingMetadata(packet_type=PacketType.MESSAGE,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst=datagram.pub_key_contact.short_address,
+                                      src_dst_full=datagram.pub_key_contact.onion_address)
 
     if isinstance(datagram, DatagramFileMulticastFragment):
-        return PacketTrackingMetadata(packet_type       = PacketType.MC_FILE,
-                                      traffic_direction = PacketTrafficDirection.FROM,
-                                      src_dst           = datagram.pub_key_contact.short_address,
-                                      src_dst_full      = datagram.pub_key_contact.onion_address)
+        return PacketTrackingMetadata(packet_type=PacketType.MC_FILE,
+                                      traffic_direction=PacketTrafficDirection.FROM,
+                                      src_dst=datagram.pub_key_contact.short_address,
+                                      src_dst_full=datagram.pub_key_contact.onion_address)
 
-    return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                  traffic_direction = PacketTrafficDirection.FROM,
-                                  src_dst           = 'Relay')
+    return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                  traffic_direction=PacketTrafficDirection.FROM,
+                                  src_dst='Relay')
 
 
 def relay_source_metadata(header: bytes, payload: bytes) -> PacketTrackingMetadata:
     """Return best-effort metadata for a Source-to-Relay datagram."""
     if header in (DatagramHeader.LOCAL_KEY, DatagramHeader.COMMAND, DatagramHeader.PASSTHROUGH_FILE):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = 'Receiver')
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst='Receiver')
 
     if header == DatagramHeader.MESSAGE:
         short_address, full_address = _short_address_from_payload(payload)
-        return PacketTrackingMetadata(packet_type       = PacketType.MESSAGE,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = short_address,
-                                      src_dst_full      = full_address)
+        return PacketTrackingMetadata(packet_type=PacketType.MESSAGE,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst=short_address,
+                                      src_dst_full=full_address)
 
     if header == DatagramHeader.FILE:
         src_dst, src_dst_full = _source_file_recipients_from_payload(payload)
-        return PacketTrackingMetadata(packet_type       = PacketType.MC_FILE,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = src_dst,
-                                      src_dst_full      = src_dst_full)
+        return PacketTrackingMetadata(packet_type=PacketType.MC_FILE,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst=src_dst,
+                                      src_dst_full=src_dst_full)
 
     if header == DatagramHeader.HYBRID_PUBLIC_KEY:
         short_address, full_address = _short_address_from_payload(payload)
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = short_address,
-                                      src_dst_full      = full_address)
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst=short_address,
+                                      src_dst_full=full_address)
 
-    return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                  traffic_direction = PacketTrafficDirection.TO,
-                                  src_dst           = 'Relay')
+    return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                  traffic_direction=PacketTrafficDirection.TO,
+                                  src_dst='Relay')
 
 
 def emit_relay_source_received(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]',
@@ -131,8 +131,8 @@ def emit_relay_source_received(packet_tracking_queue : 'O[Queue[PacketTrackingEv
     _emit_relay_source_event(packet_tracking_queue,
                              PacketStatus.RECEIVED,
                              timestamp,
-                             packet_number = packet_number,
-                             metadata      = relay_source_metadata(header, payload))
+                             packet_number=packet_number,
+                             metadata=relay_source_metadata(header, payload))
 
 
 def emit_relay_source_missed(packet_tracking_queue : 'O[Queue[PacketTrackingEvent]]',

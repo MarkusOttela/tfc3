@@ -98,7 +98,7 @@ class TestChangeContactAddressView(unittest.TestCase):
         self.assertEqual(self.view._scroll.verticalScrollBarPolicy(), Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.assertEqual(self.view._scroll.horizontalScrollBarPolicy(), Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-    def test_partial_input_sends_filtered_address_without_showing_an_error(self) -> None:
+    def test_partial_input_sends_normalized_feedback_without_showing_an_error(self) -> None:
         """Send the typed prefix while keeping incomplete input unselected and neutral."""
         changed  = QSignalSpy(self.view.address_input_changed)
         selected = QSignalSpy(self.view.address_selected)
@@ -117,7 +117,7 @@ class TestChangeContactAddressView(unittest.TestCase):
         self.assertEqual(self.view.address, '')
         self.assertEqual(selected.count(), 0)
 
-    def test_whole_address_paste_filters_text_and_reports_full_replacement(self) -> None:
+    def test_whole_address_paste_normalizes_and_reports_the_full_replacement(self) -> None:
         """Connect whole-account paste to the form without submitting the replacement."""
         changed  = QSignalSpy(self.view.address_input_changed)
         selected = QSignalSpy(self.view.address_selected)
@@ -178,7 +178,7 @@ class TestChangeContactAddressView(unittest.TestCase):
                 self.assertIsNone(self.view.selected_address)
                 self.assertEqual(selected.count(), 0)
 
-    def test_submission_publishes_backend_key_and_editing_discards_old_selection(self) -> None:
+    def test_submission_publishes_canonical_key_and_editing_discards_old_selection(self) -> None:
         """Publish the new key before notifying without changing the original identity."""
         selected = QSignalSpy(self.view.address_selected)
         observed: list[O[OnionPublicKeyContact]] = []

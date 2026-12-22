@@ -139,7 +139,7 @@ class TestLocalTestArguments(unittest.TestCase):
 
     @patch.object(sys, 'argv', ['local_test.py', '-p', '5', '-d', '--user', '  Alice  '])
     def test_flags_preserve_profile_diode_mode_and_trim_user_name(self) -> None:
-        """Trim the display name and preserve selected local-test options."""
+        """Normalize the display name while retaining selected local-test options."""
         self.assertEqual(process_arguments_local_test(), LaunchArgumentsLocalTest(IntLocalTestProfile(5),
                                                                                    BoolDataDiodeSockets(True),
                                                                                    'Alice'))

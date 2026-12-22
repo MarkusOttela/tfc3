@@ -34,6 +34,7 @@ from src.gui.transmitter.group_management.group_member_selection import group_me
 
 class GroupFormDialog(QDialog):
     """Shared embedded form behavior for creating or joining groups."""
+
     placeholder_changed    = Signal(str)
     action_enabled_changed = Signal(bool)
 

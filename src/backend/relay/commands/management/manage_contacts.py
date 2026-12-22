@@ -100,7 +100,7 @@ def add_existing_contact(queues          : 'RelayQueue',
         command = (QueueSignal.RP_ADD_CONTACT_HEADER,
                    [onion_pub_key], BoolIsPending(False), None, datagram.profile_pub_key)
         queues.from_rec_to_sch_client_contact_mgmt_commands.put(command + (buffer_key, False))
-    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_ADD_CONTACT_HEADER, onion_pub_key ))
+    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_ADD_CONTACT_HEADER,  onion_pub_key                        ))
     queues.from_rec_to_crm_contact_list_mgmt.put((QueueSignal.RP_ADD_CONTACT_HEADER,
                                                   [onion_pub_key],
                                                   datagram.profile_pub_key))
@@ -132,7 +132,7 @@ def add_pending_contact(queues          : 'RelayQueue',
                    datagram.use_user_pubkey_and_contact_ct,
                    datagram.profile_pub_key)
         queues.from_rec_to_sch_client_contact_mgmt_commands.put(command + (buffer_key, False))
-    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_ADD_CONTACT_HEADER, onion_pub_key))
+    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_ADD_CONTACT_HEADER,  onion_pub_key                       ))
     queues.from_rec_to_crm_contact_list_mgmt.put((QueueSignal.RP_ADD_CONTACT_HEADER,
                                                   [onion_pub_key],
                                                   datagram.profile_pub_key))
@@ -240,7 +240,7 @@ def remove_contact(queues     : 'RelayQueue',
     queues.from_rec_to_sch_client_contact_mgmt_commands.put((QueueSignal.RP_REMOVE_CONTACT_HEADER,
                                                              [onion_pub_key], BoolIsPending(False), None,
                                                              datagram.profile_pub_key, None, False))
-    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_REMOVE_CONTACT_HEADER,  onion_pub_key ))
+    queues.from_rec_to_gmm_group_mgmt                  .put(( QueueSignal.RP_REMOVE_CONTACT_HEADER,  onion_pub_key                        ))
     queues.from_rec_to_crm_contact_list_mgmt.put((QueueSignal.RP_REMOVE_CONTACT_HEADER,
                                                   [onion_pub_key],
                                                   datagram.profile_pub_key))
@@ -259,7 +259,7 @@ def change_contact_address(queues: 'RelayQueue', datagram: DatagramRelayChangeCo
     old_address     = datagram.old_address
     new_address     = datagram.new_address
 
-    # Send the change through Onion Service so clients stay paused while the profile is offline.
+    # Reuse profile lifecycle updates so offline profiles keep their clients paused.
     old_client = DatagramRelayRemoveContact(old_address, profile_pub_key)
     new_client = DatagramRelayAddContact(new_address, profile_pub_key)
 
@@ -359,18 +359,21 @@ def remove_contact_from_outgoing_queues(queues          : 'RelayQueue',
                                         profile_pub_key : OnionPublicKeyProfile,
                                         ) -> None:
     """Drop queued Relay datagrams that would recreate removed contact buffers."""
-    _drop_queued_contact_datagrams(queues.from_txp_to_sxy_outgoing_x448_public_keys,    onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_sxy_datagram_messages,            onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_sxy_to_rxp_datagram_messages,            onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_invite,   onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_join,     onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_add,      onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_rem,      onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_exit,     onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_contact_cards,       onion_pub_key, profile_pub_key)
-    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_migration_requests,  onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_sxy_outgoing_x448_public_keys, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_sxy_datagram_messages, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_sxy_to_rxp_datagram_messages, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_invite, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_join, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_add, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_rem, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_group_mgmt_exit, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_contact_cards, onion_pub_key, profile_pub_key)
+    _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_migration_requests, onion_pub_key, profile_pub_key)
     _drop_queued_contact_datagrams(queues.from_txp_to_srv_datagram_migration_responses, onion_pub_key, profile_pub_key)
-    _remove_contact_from_file_queue(queues.from_txp_to_sxy_datagram_file_mcast,         onion_pub_key, profile_pub_key)
+
+    _remove_contact_from_file_queue(queues.from_txp_to_sxy_datagram_file_mcast,
+                                    onion_pub_key,
+                                    profile_pub_key)
 
 
 def _drop_queued_contact_datagrams(queue           : 'Queue[ContactDatagram]',
@@ -444,13 +447,9 @@ def _promote_pending_contact_to_existing(queues          : 'RelayQueue',
                                          profile_pub_key : OnionPublicKeyProfile,
                                          ) -> None:
     """Restart Relay client for a completed key exchange as an existing contact."""
-    queues.from_rec_to_sch_client_contact_mgmt_commands.put( (QueueSignal.RP_PROMOTE_CONTACT_HEADER,
-                                                              [onion_pub_key],
-                                                              BoolIsPending(False),
-                                                              None,
-                                                              profile_pub_key,
-                                                              None,
-                                                              False) )
+    queues.from_rec_to_sch_client_contact_mgmt_commands.put(
+        (QueueSignal.RP_PROMOTE_CONTACT_HEADER, [onion_pub_key], BoolIsPending(False), None, profile_pub_key, None, False)
+    )
 
 
 def _pending_public_key_log_label(pending_key: O[PendingKey]) -> str:

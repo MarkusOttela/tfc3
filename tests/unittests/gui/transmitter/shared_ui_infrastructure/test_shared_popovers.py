@@ -62,7 +62,7 @@ class TestSharedPopovers(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:
-        """Create a host and supply settings snapshots through the backend."""
+        """Create a real host and canonical settings snapshots at the backend boundary."""
         self.window = TransmitterMainWindow()
         self.window.resize(1000, 700)
         self.backend = Mock(spec=TransmitterBackend)
@@ -163,7 +163,7 @@ class TestSharedPopovers(unittest.TestCase):
         self.assertIsInstance(self.window.onion_service_restart.dialog, OnionServiceDialog)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                        Opening and Closing Popovers                       │
+    # │                         GUI interaction / lifecycle                       │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_first_launch_help_marks_before_open_and_notifies_only_on_close(self) -> None:
@@ -575,7 +575,7 @@ class TestSharedPopovers(unittest.TestCase):
         first.finished.emit(int(QDialog.DialogCode.Accepted))
         self.assertIs(self.window._settings_dialog, second)
 
-    def test_settings_feedback_distinguishes_unbound_masking_and_locked_target(self) -> None:
+    def test_settings_feedback_distinguishes_unbound_masking_and_canonical_target(self) -> None:
         """Masking feedback uses its own bound recipient and trusted backend target name."""
         self.backend.settings.traffic_masking = True
         self.window._report_settings_applied()

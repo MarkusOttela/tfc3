@@ -24,7 +24,10 @@ import unittest
 from datetime import datetime
 from typing import cast, Optional as O
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, RelayCommand
 from src.datagrams.tx_rp.command.hide_migration_ccode import DatagramHideMigrationCCode
@@ -94,7 +97,7 @@ class TestDatagramHideMigrationCCode(unittest.TestCase):
                     DatagramHideMigrationCCode.from_txp_rep_bytes(TIMESTAMP, cast(bytes, malformed))
 
     def test_parser_translates_invalid_addresses_in_either_identity_field(self) -> None:
-        """Keep the original errors for invalid encoding, checksums, and address spelling."""
+        """Retain the cause of decoding, checksum and canonical-address failures."""
         profile = WORK.onion_address.encode('ascii')
         contact = ALICE.onion_address.encode('ascii')
         invalid = ((b'\xff' * 56, UnicodeDecodeError),

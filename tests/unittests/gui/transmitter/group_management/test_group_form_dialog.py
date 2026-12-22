@@ -1,4 +1,4 @@
-"""Test group-form feedback, account selection, and completion."""
+"""Test shared group-form feedback, account selection and completion lifecycle."""
 
 import os
 import unittest
@@ -198,11 +198,11 @@ class TestGroupFormDialog(unittest.TestCase):
         self.assertEqual(enabled.count(), 2)
         self.assertEqual(enabled.at(1), [True])
 
-    def test_backend_rejection_preserves_the_form_and_retry_accepts_the_returned_group(self) -> None:
+    def test_backend_rejection_preserves_the_form_and_retry_accepts_the_canonical_result(self) -> None:
         """An unsuccessful operation cannot close the draft; a later success retains the backend's exact result."""
         self.dialog._name.setText('  Draft name  ')
         self.toggle(self.bob.address)
-        group = GroupDisplay('Saved name', 'REMOTE12', (self.bob.address,), False, True)
+        group = GroupDisplay('Canonical name', 'REMOTE12', (self.bob.address,), False, True)
         self.backend.create_group.side_effect = [SoftError('<b>Traffic Masking enabled</b>', output=False), group]
         accepted = QSignalSpy(self.dialog.accepted)
         self.dialog.submit()

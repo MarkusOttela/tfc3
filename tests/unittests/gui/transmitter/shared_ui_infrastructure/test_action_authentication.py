@@ -41,7 +41,7 @@ from src.gui.transmitter.shared_ui_infrastructure.action_authentication import (
 
 
 class TestActionAuthentication(unittest.TestCase):
-    """Exercise sensitive-action dialogs and their owner up to password verification."""
+    """Exercise real sensitive-action surfaces and host lifecycle up to the password verifier."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -152,7 +152,7 @@ class TestActionAuthentication(unittest.TestCase):
         self.assertEqual(popover.x(), 8)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                        Opening and Closing Popovers                       │
+    # │                         GUI interaction / lifecycle                       │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_direct_submission_preserves_empty_and_whitespace_passwords(self) -> None:

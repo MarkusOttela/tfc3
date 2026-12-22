@@ -110,7 +110,7 @@ class ProfileList:
         return tuple(profile.profile_pub_key for profile in self)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                             Profile Management                            │
+    # │                            Profile Lifecycle                              │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def create_profile(self,
@@ -249,9 +249,9 @@ class ProfileList:
 
     def _require_unique_name(self, name: str, exclude: O[OnionPublicKeyProfile] = None) -> None:
         """Reject a profile name already used by another local profile."""
-        casefolded_name = Profile.validate_name(name).casefold()
-        duplicate       = any(profile.profile_pub_key != exclude and profile.name.casefold() == casefolded_name
-                              for profile in self.__profiles.values())
+        normalized = Profile.validate_name(name).casefold()
+        duplicate  = any(profile.profile_pub_key != exclude and profile.name.casefold() == normalized
+                         for profile in self.__profiles.values())
         if duplicate:
             raise ValidationError('Profile names must be unique.')
 
@@ -307,7 +307,7 @@ class ProfileList:
 
             self._insert(Profile.deserialize(serialized_profile))
 
-        # Check the profile count and consecutive positions before selecting the active profile.
+        # Validate collection invariants before exposing the loaded profiles.
         if not self.__profiles:
             raise ValidationError('Profile database did not contain a profile.')
         if len(self) > self.__max_profiles:

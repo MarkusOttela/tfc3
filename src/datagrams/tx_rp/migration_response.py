@@ -24,7 +24,10 @@ import base64
 from datetime import datetime
 from typing import Optional as O, Self
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.confirm_code import ConfirmationCode
 from src.common.exceptions import CheckInputError, CriticalError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR, FieldLength
@@ -120,9 +123,8 @@ class DatagramMigrationResponse(DatagramUser):
                            ) -> list[Self]:
         """Validate the response and create copies for the old and new addresses."""
         payload_length = 3 * FieldLength.ONION_ADDRESS
-        validate_bytes(datagram_bytes,
-                       min_length = payload_length,
-                       max_length = payload_length + FieldLength.CONFIRM_CODE)
+        validate_bytes(datagram_bytes, min_length=payload_length,
+                       max_length=payload_length + FieldLength.CONFIRM_CODE)
         code     = ConfirmationCode(datagram_bytes[payload_length:]) if len(datagram_bytes) > payload_length else None
         response = cls._from_payload(timestamp, datagram_bytes[:payload_length], code)
 
@@ -158,7 +160,7 @@ class DatagramMigrationResponse(DatagramUser):
                       payload   : bytes,
                       code      : O[ConfirmationCode] = None,
                       ) -> Self:
-        """Parse the profile, old contact, and new contact Onion Addresses."""
+        """Parse exactly three canonical public addresses at the transport boundary."""
         address_length = FieldLength.ONION_ADDRESS
         validate_bytes(payload, is_length=3 * address_length)
         profile_bytes, old_bytes, new_bytes = separate_headers(payload, [address_length, address_length])
@@ -167,5 +169,5 @@ class DatagramMigrationResponse(DatagramUser):
             existing_address = OnionPublicKeyContact.from_onion_address_bytes(old_bytes)
             new_address      = OnionPublicKeyContact.from_onion_address_bytes(new_bytes)
         except (CheckInputError, UnicodeError, ValueError, ValidationError) as error:
-            raise ValidationError('Migration response contained an invalid Onion Address.') from error
+            raise ValidationError('Migration response contained an invalid Onion address.') from error
         return cls(profile_pub_key, existing_address, new_address, timestamp=timestamp, confirmation_code=code)

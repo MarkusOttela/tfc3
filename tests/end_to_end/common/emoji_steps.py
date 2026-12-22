@@ -521,7 +521,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
         if not suggestions.isVisible() or suggestions.count() < 3 or suggestions.currentRow() != 0:
             raise AssertionError('Typing a complete keyword did not open several suggestions with the first selected')
         if suggestions.item(0).data(Qt.ItemDataRole.UserRole) != '😀':
-            raise AssertionError('The grinning query did not prefer the emoji with that primary name')
+            raise AssertionError('The grinning query did not prefer its canonical main-name match')
         for key, row in ((Qt.Key.Key_Up, suggestions.count() - 1), (Qt.Key.Key_Down, 0),
                          (Qt.Key.Key_Down, 1), (Qt.Key.Key_Down, 2), (Qt.Key.Key_Up, 1)):
             QTest.keyClick(field, key)
@@ -648,7 +648,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
         self.wait('suggestion recipient selected on Source and Receiver',
                   lambda: tx.selected_address == selector and rx._conversation_state.active_uid == uid.raw_bytes.hex(), focus)
 
-    def open_emoji_choices_for_dismissal_test(self, ready: Callable[[EmojiButton], None]) -> None:
+    def open_lifecycle_emoji_choices(self, ready: Callable[[EmojiButton], None]) -> None:
         """Open real browser/suggestion choices and retain a button for a delayed-selection probe."""
         field = self.window.transmitter._conversation_page.message_input
         if self.expected_method == 'browser':
@@ -663,17 +663,17 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                 """Expose a real catalog choice after the incremental grid finishes loading."""
                 ready(self.emoji_browser_button(picker, '😀'))
 
-            self.wait('emoji browser finished loading',
+            self.wait('lifecycle browser finished loading',
                       lambda: picker.categories.isEnabled() and not picker._load_timer.isActive(), loaded)
         elif self.expected_method == 'suggestions':
             suggestions = self.type_emoji_query('stale ', ':grinning', ' draft')
             if not suggestions.isVisible() or suggestions._buttons[0].text() != '😀':
-                raise AssertionError('The dismissal test requires visible matching emoji suggestions')
+                raise AssertionError('The lifecycle probe requires visible matching suggestions')
             ready(suggestions._buttons[0])
         else:
-            raise AssertionError('Unknown emoji chooser')
+            raise AssertionError('Unknown emoji lifecycle chooser')
 
-    def check_emoji_menu_dismissal(self) -> None:
+    def exercise_emoji_lifecycle(self) -> None:
         """Retire open emoji choices on selection/blocking and reject delayed choices while disabled."""
         tx       = self.window.transmitter._conversation_page
         rx       = self.window.receiver._conversation_page
@@ -684,7 +684,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
         uid, selector = self.emoji_conversation()
         destination   = self.expected_value
         if destination not in ('conversation', 'system_log', 'block'):
-            raise AssertionError('Unknown action for dismissing emoji choices')
+            raise AssertionError('Unknown emoji lifecycle transition')
         if destination == 'block' and self.expected_setting != 'contact':
             raise AssertionError('The blocking probe requires a direct contact')
         group_id = self.required_record(User.Alice, 'group')['id']
@@ -723,14 +723,14 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                         raise AssertionError('The recovered chooser failed to insert at its fresh draft caret')
                     self.later(finish)
 
-                self.open_emoji_choices_for_dismissal_test(choose)
+                self.open_lifecycle_emoji_choices(choose)
 
             def finish() -> None:
                 """Retain both programs' full histories and the exact original conversation identity."""
                 if (submitted.count() or whispered.count() or self.forwarding_state() != baseline
                         or tx.selected_address != selector or rx._conversation_state.active_uid != uid.raw_bytes.hex()
                         or not choices_closed()):
-                    raise AssertionError('Dismissing emoji choices submitted text or changed the conversation or history')
+                    raise AssertionError('Emoji lifecycle handling submitted text or changed conversation/history')
                 field.clear()
                 self.finish_command()
 
@@ -738,7 +738,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                 """Click the actual conversation/system-log row or contact blocking action."""
                 draft = (field.toPlainText(), field.textCursor().position())
                 if choices_closed():
-                    raise AssertionError('The test requires open emoji choices before changing the conversation')
+                    raise AssertionError('The lifecycle transition requires open emoji choices')
                 if destination == 'block':
                     if not self.contact_blocking_matches(False):
                         raise AssertionError('The emoji blocking probe requires an unblocked contact')
@@ -759,7 +759,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                         raise AssertionError('Changing conversation or blocking left stale emoji choices open')
                     expected_draft = ('', 0) if destination == 'block' else draft
                     if (field.toPlainText(), field.textCursor().position()) != expected_draft:
-                        raise AssertionError('Dismissing emoji choices changed the draft unexpectedly')
+                        raise AssertionError('The lifecycle transition changed the draft unexpectedly')
                     if destination in ('system_log', 'block'):
                         if field.isEnabled() or composer.emoji_button.isEnabled():
                             raise AssertionError('A disabled conversation retained writable emoji controls')
@@ -785,7 +785,7 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                                   and rx._conversation_state.active_uid == uid.raw_bytes.hex(), recovered)
 
                 def changed() -> bool:
-                    """Wait for an independent Receiver selection or for blocking to agree across stores."""
+                    """Wait for independent Receiver selection or all canonical blocking replicas."""
                     if destination == 'block':
                         return (self.contact_blocking_matches(True)
                                 and self.blocking_relay_events() == events + ['Blocked'])
@@ -795,16 +795,16 @@ class EmojiBrowserSteps(MessagePreviewSteps):
                     return bool(tx.selected_address == other_selector
                                 and rx._conversation_state.active_uid == other_uid.raw_bytes.hex())
 
-                self.wait('emoji dismissal action confirmed on both programs', changed, retired)
+                self.wait('emoji lifecycle transition confirmed on both programs', changed, retired)
 
             def focus() -> None:
                 """Focus the visible composer before opening its emoji choices."""
                 focus_widget(field)
-                self.open_emoji_choices_for_dismissal_test(transition)
+                self.open_lifecycle_emoji_choices(transition)
 
             self.later(focus)
 
-        self.wait('original recipient selected on both programs',
+        self.wait('lifecycle original recipient selected on both programs',
                   lambda: tx.selected_address == selector and rx._conversation_state.active_uid == uid.raw_bytes.hex(), start)
 
     def emoji_browser_button(

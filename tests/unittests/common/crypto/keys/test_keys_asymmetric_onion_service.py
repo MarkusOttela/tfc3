@@ -64,7 +64,7 @@ class TestOnionServicePublicKey(unittest.TestCase):
     """Test common Onion Service public-key validation and representations."""
 
     def test_every_public_key_role_exposes_the_known_v3_onion_vector(self) -> None:
-        """Preserve the Ed25519 key and its v3 Onion-address encodings."""
+        """Preserve the Ed25519 key and its canonical v3 Onion-address encodings."""
         for key_type in (OnionServicePublicKey, OnionPublicKeyProfile, OnionPublicKeyContact):
             with self.subTest(key_type=key_type.__name__):
                 ed_public_key = public_key()
@@ -146,7 +146,7 @@ class TestOnionPublicKeyProfile(unittest.TestCase):
                     OnionPublicKeyProfile.from_private_key(unchecked(invalid_value))
 
     def test_valid_onion_address_round_trips_to_the_profile_key(self) -> None:
-        """Decode a validated local Onion Address into its profile public key."""
+        """Decode a validated local Onion address into its profile public key."""
         profile_key = OnionPublicKeyProfile.from_onion_address(ONION_ADDRESS)
 
         self.assertIs(type(profile_key), OnionPublicKeyProfile)
@@ -162,7 +162,7 @@ class TestOnionPublicKeyProfile(unittest.TestCase):
 
 
 class TestOnionPublicKeyContact(unittest.TestCase):
-    """Test contact-key construction from externally supplied Onion Addresses."""
+    """Test contact-key construction from externally supplied Onion addresses."""
 
     def test_valid_text_and_byte_addresses_round_trip_to_the_contact_key(self) -> None:
         """Decode validated account representations back into the embedded Ed25519 key."""
@@ -187,7 +187,7 @@ class TestOnionPublicKeyContact(unittest.TestCase):
         self.assertNotEqual(unchecked_contact.public_bytes_raw, PUBLIC_KEY_BYTES)
 
     def test_address_bytes_must_be_utf8(self) -> None:
-        """Reject byte representations that cannot be decoded into an Onion Address."""
+        """Reject byte representations that cannot be decoded into an Onion address."""
         with self.assertRaises(UnicodeDecodeError):
             OnionPublicKeyContact.from_onion_address_bytes(b'\xff' * FieldLength.ONION_ADDRESS)
 

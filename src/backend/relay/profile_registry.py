@@ -28,7 +28,10 @@ from typing import Callable, Optional as O
 
 from src.common.crypto.algorithms.x448 import X448
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PrivKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.exceptions import ValidationError
 from src.common.types_custom import IntPortNumberFlask
@@ -49,7 +52,7 @@ class RelayProfileRuntimeRecord:
 
     @property
     def onion_address(self) -> str:
-        """Return the local profile's Onion Service address."""
+        """Return the canonical local Onion Service address."""
         return self.setup.onion_address
 
     @property
@@ -104,10 +107,10 @@ class RelayProfileRegistry:
             raise ValidationError('Relay profile lookup referenced an unknown address.') from exc
 
     def add_contact(self,
-                    profile_pub_key : OnionPublicKeyProfile,
-                    contact         : OnionPublicKeyContact,
+                    profile_pub_key: OnionPublicKeyProfile,
+                    contact        : OnionPublicKeyContact,
                     *,
-                    pending         : bool,
+                    pending        : bool,
                     ) -> None:
         """Track one live contact addition for later profile pause/resume."""
         record            = self.get_by_profile_id(profile_pub_key)
@@ -119,8 +122,10 @@ class RelayProfileRegistry:
         self._records[record.onion_address] = replace(
             record,
             setup=replace(record.setup,
-                          pending_contacts  = tuple(sorted(pending_contacts,  key=lambda item: item.public_bytes_raw)),
-                          existing_contacts = tuple(sorted(existing_contacts, key=lambda item: item.public_bytes_raw))))
+                          pending_contacts=tuple(sorted(pending_contacts,
+                                                        key=lambda item: item.public_bytes_raw)),
+                          existing_contacts=tuple(sorted(existing_contacts,
+                                                         key=lambda item: item.public_bytes_raw))))
 
     def remove_contact(self, profile_pub_key: OnionPublicKeyProfile, contact: OnionPublicKeyContact) -> None:
         """Forget one live contact without changing any other profile."""
@@ -130,10 +135,10 @@ class RelayProfileRegistry:
 
         self._records[record.onion_address] = replace(
             record,
-            blocked_contacts = record.blocked_contacts - {contact},
-            setup            = replace(record.setup,
-                                       pending_contacts  = pending_contacts,
-                                       existing_contacts = existing_contacts))
+            blocked_contacts=record.blocked_contacts - {contact},
+            setup=replace(record.setup,
+                          pending_contacts  = pending_contacts,
+                          existing_contacts = existing_contacts))
 
     def set_contact_blocked(self,
                             profile_pub_key : OnionPublicKeyProfile,

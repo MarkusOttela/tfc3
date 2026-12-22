@@ -22,7 +22,10 @@ along with TFC. If not, see <https://www.gnu.org/licenses/>.
 from dataclasses import dataclass
 from typing import Optional as O, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.entities.window_name import WindowName
 from src.common.entities.window_uid import WindowUID
@@ -36,7 +39,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class MessageLogSelection:
-    """Target and display name for a system, contact, or group message log."""
+    """Canonical profile-scoped target and display name for one message log."""
 
     profile_pub_key : O[OnionPublicKeyProfile]
     contact_pub_key : O[OnionPublicKeyContact]
@@ -57,7 +60,7 @@ class MessageLogSelection:
         target_count = int(self.contact_pub_key is not None) + int(self.group_id is not None)
         if target_count == 0:
             if self.profile_pub_key is not None or self.window_name != self._system_window_name():
-                raise ValidationError('The system message log requires the system window name and no profile.')
+                raise ValidationError('System message log selection was not canonical.')
         elif target_count != 1 or self.profile_pub_key is None:
             raise ValidationError('Message log selection must identify exactly one profile-scoped target.')
 
@@ -76,12 +79,12 @@ class MessageLogSelection:
 
     @classmethod
     def for_system_messages(cls) -> 'MessageLogSelection':
-        """Create the Receiver system-message log selection."""
+        """Create the canonical Receiver system-message log selection."""
         return cls(None, None, None, cls._system_window_name())
 
     @staticmethod
     def _system_window_name() -> WindowName:
-        """Return the fixed window name for the Receiver system message log."""
+        """Return the canonical Receiver system-message window name."""
         return WindowName(WindowType.SYSTEM_MESSAGES.capitalize())
 
     @property

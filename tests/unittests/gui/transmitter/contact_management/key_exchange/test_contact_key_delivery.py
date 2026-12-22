@@ -76,7 +76,7 @@ class TestContactKeyDelivery(unittest.TestCase):
                     backend_complete.assert_called_once_with('  fixture code  ')
                     other.assert_not_called()
 
-    def test_transport_errors_are_raised_and_adapters_keep_their_own_backends(self) -> None:
+    def test_transport_failures_propagate_and_separate_adapters_keep_their_backend(self) -> None:
         """Only invalid-code ValueError is translated; transport failure cannot masquerade as a Receiver verdict."""
         other_backend = Mock(spec=TransmitterBackend)
         other = ContactKeyDelivery(other_backend)

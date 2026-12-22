@@ -65,7 +65,7 @@ def packet_bytes(header: AsmPacket) -> bytes:
 
 
 class TestMessageDatagramHandling(unittest.TestCase):
-    """Test packet routing, assembly, cancellation, and cleanup."""
+    """Test packet routing and payload lifecycle decisions."""
 
     def setUp(self) -> None:
         """Create explicit collaborators around a real contact identity."""
@@ -306,7 +306,7 @@ class TestMessageDatagramHandling(unittest.TestCase):
                                           payload,
                                           self.windows)
 
-    def test_assembly_error_is_raised_after_logging_masking_packets(self) -> None:
+    def test_non_cancel_assembly_error_is_masked_and_propagated(self) -> None:
         """Preserve assembly failures after accounting for their masking packets."""
         assembly_packet = MessageAssemblyPacketContact(packet_bytes(AsmPacket.M_A_HEADER))
         error           = SoftError('dropped packet')
@@ -390,7 +390,7 @@ class TestCompletePayload(unittest.TestCase):
 
         payload.clear_assembly_packets.assert_called_once_with()
 
-    def test_message_error_is_raised_after_clearing_payload_and_logging_masking_packets(self) -> None:
+    def test_message_failure_is_masked_cleared_and_propagated(self) -> None:
         """Clear assembled plaintext and preserve a message-processing failure."""
         payload = MagicMock(spec=MessagePayload)
         error   = SoftError('invalid message')

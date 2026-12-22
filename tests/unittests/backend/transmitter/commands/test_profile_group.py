@@ -58,7 +58,7 @@ class SeparatorString(str):
     """Reach separator validation independently of ordinary printability."""
 
     def isprintable(self) -> bool:
-        """Report the text as printable so the separator check runs."""
+        """Pass the semantic printability check."""
         return True
 
 
@@ -105,7 +105,7 @@ class TestProfileGroupSerialization(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, message):
                     serialize_group_identity_payload(unchecked(profile), unchecked(group_id))
 
-    def test_name_rejects_wrong_type_and_invalid_text(self) -> None:
+    def test_name_rejects_wrong_type_and_invalid_semantic_values(self) -> None:
         """Require a non-empty printable GroupName below the command-field limit."""
         invalid_names = (unchecked('Cypherpunks'),
                          GroupName(unchecked(1)),

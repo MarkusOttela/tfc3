@@ -22,7 +22,7 @@ class TestHeaderBar(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:
-        """Show a header and record each action signal separately."""
+        """Show a header with separately observed semantic requests."""
         self.header = HeaderBar()
         self.spies = [QSignalSpy(signal) for signal in (self.header.about_requested, self.header.lock_requested,
                                                        self.header.connection_requested, self.header.menu_requested)]

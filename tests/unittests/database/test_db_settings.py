@@ -502,7 +502,7 @@ class TestSettings(unittest.TestCase):
                     with self.assertRaisesRegex(CriticalError, 'Invalid settings database length'):
                         self.build(plaintext)
 
-    def test_loading_rejects_untyped_fields_and_trailing_data(self) -> None:
+    def test_loading_fails_closed_if_internal_schema_invariants_are_broken(self) -> None:
         """Reject untyped fields and trailing plaintext."""
         current, database = self.build()
         plaintext         = cast(bytes, database.plaintext)
@@ -690,7 +690,7 @@ class TestSettings(unittest.TestCase):
         """Reject setting names absent from the declared typed schema."""
         settings, _ = self.build()
         with self.assertRaises(ValueError):
-            settings.as_setting_key('not_a_setting')
+            settings.normalize_setting_key('not_a_setting')
         with self.assertRaises(ValueError):
             settings.change_setting('not_a_setting',
                                     'x',

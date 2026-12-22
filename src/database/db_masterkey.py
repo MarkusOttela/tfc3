@@ -210,7 +210,7 @@ class MasterKey:
 
     @staticmethod
     def get_available_memory() -> IntArgon2MemoryCost:
-        """Return available RAM in KiB for Argon2 calibration."""
+        """Return available RAM with the temporary 5,000 KiB calibration cap."""
         return IntArgon2MemoryCost(get_available_memory())
 
     def new_master_key(self, replace : BoolReplaceDB = BoolReplaceDB(True)) -> None:
@@ -551,8 +551,8 @@ class MasterKey:
                     data, [KeyLength.ARGON2_SALT, CryptoVarLength.BLAKE2_DIGEST,
                            FieldLength.ENCODED_INTEGER, FieldLength.ENCODED_INTEGER])
                 return (salt == self.__salt.salt_bytes
-                        and key_hash                  == blake2b(key.raw_bytes)
-                        and bytes_to_int(time_cost)   == self.__time_cost
+                        and key_hash == blake2b(key.raw_bytes)
+                        and bytes_to_int(time_cost) == self.__time_cost
                         and bytes_to_int(memory_cost) == self.__memory_cost
                         and bytes_to_int(parallelism) == self.__parallelism)
 
@@ -677,13 +677,13 @@ class MasterKey:
 
     def authenticate_action(self) -> bool:
         """Authenticate a protected action."""
-        if self.__salt is None:
+        if self.__salt           is None:
             raise CriticalError('Salt has not been set.')
-        if self.__time_cost is None:
+        if self.__time_cost      is None:
             raise CriticalError('Time cost has not been set.')
-        if self.__memory_cost is None:
+        if self.__memory_cost    is None:
             raise CriticalError('Memory cost has not been set.')
-        if self.__parallelism is None:
+        if self.__parallelism    is None:
             raise CriticalError('Parallelism has not been set.')
         if self.__master_key_hash is None:
             raise CriticalError('Master key has not been set.')

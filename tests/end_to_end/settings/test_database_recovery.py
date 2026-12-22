@@ -29,7 +29,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.common.statics import DataDir, DBName, ProgramID
-from tests.end_to_end.common.e2e_settings import DATABASE_CHECKPOINT_TIMEOUT_SECONDS, PROCESS_TERMINATION_TIMEOUT_SECONDS
+from tests.end_to_end.common.e2e_settings import (
+    DATABASE_CHECKPOINT_TIMEOUT_SECONDS,
+    PROCESS_TERMINATION_TIMEOUT_SECONDS,
+)
 from tests.end_to_end.common.actions import run_action
 from tests.end_to_end.common.hybrid_kex_worker import publish, read_record
 from tests.end_to_end.common.prepared_users import load_test_users

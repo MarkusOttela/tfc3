@@ -67,9 +67,9 @@ def open_file_in_disposable_vm(file_path: Path) -> bool:
             return False
 
         subprocess.Popen(['qvm-open-in-dvm', '--view-only', '--', str(file_path)],
-                         stdin             = subprocess.DEVNULL,
-                         stdout            = subprocess.DEVNULL,
-                         stderr            = subprocess.DEVNULL,
+                         stdin  = subprocess.DEVNULL,
+                         stdout = subprocess.DEVNULL,
+                         stderr = subprocess.DEVNULL,
                          start_new_session = True)
     except OSError:
         return False
@@ -131,9 +131,9 @@ def _start_file_manager(command: list[str]) -> bool:
     # Keep the desktop process independent and disconnect it from TFC's streams.
     try:
         subprocess.Popen(command,
-                         stdin             = subprocess.DEVNULL,
-                         stdout            = subprocess.DEVNULL,
-                         stderr            = subprocess.DEVNULL,
+                         stdin  = subprocess.DEVNULL,
+                         stdout = subprocess.DEVNULL,
+                         stderr = subprocess.DEVNULL,
                          start_new_session = True)
     except OSError:
         return False

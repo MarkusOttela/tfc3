@@ -33,7 +33,7 @@ from tests.factories import create_contact
 
 
 class TestContactDisplay(unittest.TestCase):
-    """Test immutable presentation snapshots derived from stored contacts."""
+    """Test immutable presentation snapshots derived from canonical contacts."""
 
     def test_authenticated_contact_exposes_fingerprints_identity_and_settings(self) -> None:
         """Project every visible field for a public-key contact with established trust."""

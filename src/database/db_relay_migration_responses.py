@@ -136,7 +136,7 @@ class RelayMigrationInbox:
             except ValueError as error:
                 raise ValidationError('Relay migration inbox contained an invalid timestamp.') from error
             if timestamp.isoformat() != timestamp_text:
-                raise ValidationError('Relay migration inbox timestamp did not match the saved ISO format.')
+                raise ValidationError('Relay migration inbox contained a non-canonical timestamp.')
 
             response = RelayMigrationResponse(timestamp, contact, destination, self.__profile_address,
                                               source_address=source)
@@ -283,7 +283,7 @@ class RelayMigrationResponses:
                          codes     : dict[str, tuple[str, ConfirmationCodeMigration]],
                          dismissed : dict[tuple[str, str], None],
                          ) -> None:
-        """Atomically save responses, dismissals, and local codes."""
+        """Atomically write canonical response, dismissal, and local code records."""
         payload: dict[str, object] = {
             'responses': [
                 {'timestamp'         : response.timestamp.isoformat(),
@@ -334,7 +334,7 @@ class RelayMigrationResponses:
             except ValueError as error:
                 raise ValidationError('Relay migration-response database had an invalid timestamp.') from error
             if timestamp.isoformat() != timestamp_value:
-                raise ValidationError('Relay migration-response database timestamp did not match the saved ISO format.')
+                raise ValidationError('Relay migration-response database had a non-canonical timestamp.')
 
             contact = record['contact_address']
             new     = record['new_address']
@@ -383,12 +383,12 @@ class RelayMigrationResponses:
 
     @staticmethod
     def _decode_code(value: str) -> ConfirmationCodeMigration:
-        """Decode a three-digit lowercase hexadecimal code."""
+        """Decode a canonical three-digit hexadecimal code."""
         validate_type('confirmation_code', value, str)
         try:
             code = ConfirmationCodeMigration.from_hex(value)
         except ValueError as error:
             raise ValidationError('Relay migration-response database had an invalid code.') from error
         if code.hr_code != value:
-            raise ValidationError('Relay migration-response code must use three lowercase hexadecimal digits.')
+            raise ValidationError('Relay migration-response database had a non-canonical code.')
         return code

@@ -160,7 +160,7 @@ class TestReceiverMainWindow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_search_results_replace_anchor_resize_select_and_close_owned_popovers(self) -> None:
-        """Connect selection handlers once and release only the current result snapshot."""
+        """Wire canonical selections once and release only the current result snapshot."""
         message = MessageDisplay(datetime(2026, 7, 16, 14, 2, 31), 'Alice', 'Matching message', False, False, False)
         with patch.object(ReceiverEphemeralMsgLogMixin, 'jump_to_search_message') as jump:
             self.page.show_message_search_results('First query', [message])
@@ -263,7 +263,7 @@ class TestReceiverMainWindow(unittest.TestCase):
         self.page.close_session_overlays()
 
     def test_management_requests_from_each_passive_control_show_same_notice_for_exact_anchor(self) -> None:
-        """Check that each title, profile, contact, and System Log control uses its own anchor."""
+        """Title, profile, contact and System Log controls forward their own anchor without cross-wiring."""
         controls = (self.page._conversation_title, self.page._profiles, self.page._conversations, self.page._system_log_indicator)
         with patch.object(type(self.page._managed_notice), 'show_for') as show:
             for control in controls:

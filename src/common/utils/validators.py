@@ -31,7 +31,10 @@ from src.common.types_custom import StrOnionAddressContact
 from src.common.utils.strings import separate_headers
 
 if TYPE_CHECKING:
-    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+    from src.common.crypto.keys.keys_asymmetric_onion_service import (
+        OnionPublicKeyContact,
+        OnionPublicKeyProfile,
+    )
     from src.common.types_custom import StrOnionAddressUser
     from src.database.db_contacts import ContactList
     from src.database.db_groups import GroupList
@@ -89,17 +92,17 @@ def validate_bytes(value         : bytes,
 def validate_ml_kem_key_material(value: bytes) -> None:
     """Validate typed ML-KEM material carried in a hybrid public key."""
     validate_bytes(value,
-                   label     = 'ML-KEM key material',
-                   is_length = CryptoVarLength.ML_KEM_KEY_MATERIAL)
+                   label='ML-KEM key material',
+                   is_length=CryptoVarLength.ML_KEM_KEY_MATERIAL)
     try:
         MLKEMKeyMaterialType(value[:1])
     except ValueError as exc:
         raise ValidationError('Invalid ML-KEM key material type.') from exc
 
     validate_bytes(value[1:],
-                   label         = 'ML-KEM key material value',
-                   is_length     = CryptoVarLength.ML_KEM_PUBLIC_KEY,
-                   not_all_zeros = True)
+                   label='ML-KEM key material value',
+                   is_length=CryptoVarLength.ML_KEM_PUBLIC_KEY,
+                   not_all_zeros=True)
 
 
 def validate_int(value            : int,
@@ -247,8 +250,8 @@ def validate_nick(nick            : str,
     if nick in (DummyID.DUMMY_CONTACT, DummyID.DUMMY_MEMBER):
         raise ValidationError('Error: Nick cannot have the format of an address.')
 
-    if nick in [nick.value for nick in contact_list.get_list_of_nicks(exclude_onion_pub_key = onion_pub_key,
-                                                                      profile_pub_key       = profile_pub_key)]:
+    if nick in [nick.value for nick in contact_list.get_list_of_nicks(exclude_onion_pub_key=onion_pub_key,
+                                                                       profile_pub_key=profile_pub_key)]:
         raise ValidationError('Error: Nick already in use.')
 
     if nick in [group_name.value for group_name in group_list.get_list_of_group_names(profile_pub_key)]:

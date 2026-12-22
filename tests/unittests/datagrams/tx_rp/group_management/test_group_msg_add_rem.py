@@ -26,7 +26,10 @@ from src.common.entities.group_id import GroupID
 from src.common.exceptions import CheckInputError, ValidationError
 from src.common.statics import DatagramHeader, DatagramTypeHR
 from src.common.utils.encoding import int_to_bytes
-from src.datagrams.tx_rp.group_management.group_msg_add_rem import DatagramGroupAddMember, DatagramGroupRemMember
+from src.datagrams.tx_rp.group_management.group_msg_add_rem import (
+    DatagramGroupAddMember,
+    DatagramGroupRemMember,
+)
 from tests.unittests.datagrams.helpers import ALICE, BOB, contact, TIMESTAMP, unchecked, WORK
 
 

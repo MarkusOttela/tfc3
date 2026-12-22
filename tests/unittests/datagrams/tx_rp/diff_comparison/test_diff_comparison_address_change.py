@@ -85,7 +85,7 @@ class TestDatagramRelayDiffComparisonAddressChange(unittest.TestCase):
                                                              cast(bytes, partial),
                                                              cast(O[datetime], timestamp))
 
-    def test_constructor_and_parser_reject_non_base32_input(self) -> None:
+    def test_constructor_and_parser_reject_non_base32_input_without_normalizing(self) -> None:
         """Reject uppercase, punctuation, whitespace, invalid digits and non-ASCII bytes."""
         for partial in (b'A', b'0', b'1', b'8', b'9', b'=', b'.onion', b' ', b'\n', b'\x00', b'\xff', b'\xc3\xa4',
                         b'abA23', b'abc ', b'abc\xff'):

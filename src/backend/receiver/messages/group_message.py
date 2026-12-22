@@ -95,16 +95,12 @@ def process_group_message(ts            : datetime,
     if origin == Origin.USER:
         if window.group_msg_id != group_msg_id:
             window.group_msg_id = group_msg_id
-            window.add_new_message(ts, contact, origin, group_message_str,
-                                   whisper    = whisper,
-                                   delete_at  = delete_at,
-                                   message_id = message_id)
+            window.add_new_message(ts, contact, origin, group_message_str, whisper=whisper,
+                                   delete_at=delete_at, message_id=message_id)
 
     elif origin == Origin.CONTACT:
-        window.add_new_message(ts, contact, origin, group_message_str,
-                               whisper    = whisper,
-                               delete_at  = delete_at,
-                               message_id = message_id)
+        window.add_new_message(ts, contact, origin, group_message_str, whisper=whisper,
+                               delete_at=delete_at, message_id=message_id)
 
     # Return the group's logging setting because it might be different
     # from the logging setting of the contact who sent group message.
@@ -169,16 +165,13 @@ def apply_received_delete(window      : 'RxWindow',
                                     MessageHeader.GROUP_MESSAGE if selection.group_id is not None
                                     else MessageHeader.PRIVATE_MESSAGE,
                                     selection.group_id.raw_bytes if selection.group_id is not None else b'')
-
     for message in candidates:
         if (not isinstance(message, Message) or message.message_id != message_id
                 or message.msg_origin != origin or message.is_event_msg or message.file_name is not None
                 or message.contact.profile_pub_key != contact.profile_pub_key):
             continue
-
         if origin == Origin.CONTACT and message.contact.onion_pub_key != contact.onion_pub_key:
             continue
-
         for timestamp, retained in tuple(window.message_log.items()):
             if retained is message:
                 del window.message_log[timestamp]

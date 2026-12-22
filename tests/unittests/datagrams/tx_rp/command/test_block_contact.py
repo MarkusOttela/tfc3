@@ -33,7 +33,7 @@ from tests.unittests.datagrams.helpers import ALICE, BOB, CYPHERPUNKS, TIMESTAMP
 
 
 class TestDatagramBlockContact(unittest.TestCase):
-    """Verify profile-scoped blocking, the exact wire fields, and parser validation."""
+    """Verify profile-scoped blocking, canonical wire fields, and parser validation."""
 
     def test_exact_wire_format_and_round_trip_preserve_profile_contact_and_blocking(self) -> None:
         """Keep blocking and unblocking bound to their exact local and remote identities."""
@@ -100,12 +100,12 @@ class TestDatagramBlockContact(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, 'contact_blocking'):
                     DatagramBlockContact.from_txp_rep_bytes(TIMESTAMP, cast(bytes, malformed))
 
-    def test_parser_rejects_boolean_bytes_other_than_zero_and_one(self) -> None:
+    def test_parser_rejects_noncanonical_boolean_bytes(self) -> None:
         """Accept only binary zero and one, rather than general truthy or textual values."""
         identities = WORK.public_bytes_raw + ALICE.serialize()
         for blocked_byte in (b'\x02', b'\xff', b'0', b'1'):
             with self.subTest(blocked_byte=blocked_byte):
-                with self.assertRaisesRegex(ValidationError, 'requires a boolean byte of 0x00 or 0x01'):
+                with self.assertRaisesRegex(ValidationError, 'non-canonical boolean'):
                     DatagramBlockContact.from_txp_rep_bytes(TIMESTAMP, identities + blocked_byte)
 
     def test_parser_translates_invalid_profile_and_contact_material_with_original_cause(self) -> None:

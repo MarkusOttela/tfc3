@@ -126,9 +126,9 @@ class RelayContactRequests:
         payload = {
             'requests': [
                 {
-                    'timestamp'      : timestamp.isoformat(),
-                    'address'        : address,
-                    'source_address' : source_address,
+                    'timestamp'     : timestamp.isoformat(),
+                    'address'       : address,
+                    'source_address': source_address,
                 }
                 for address, (timestamp, source_address) in self.__requests.items()
             ],
@@ -177,7 +177,7 @@ class RelayContactRequests:
 
             if timestamp.isoformat() != timestamp_value:
                 raise ValidationError(
-                    'Relay contact-request database timestamp did not match the saved ISO format.')
+                    'Relay contact-request database contained a non-canonical timestamp.')
 
             self._validate_address(address_value)
             self._validate_source_address(source_value)

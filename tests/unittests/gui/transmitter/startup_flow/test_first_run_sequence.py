@@ -37,7 +37,7 @@ from src.gui.transmitter.startup_flow.first_run_sequence import FirstRunSequence
 
 
 class TestFirstRunSequence(unittest.TestCase):
-    """Follow backend prerequisites and preserve the setup step when opening help."""
+    """Keep routing decisions tied to backend prerequisites and real help lifecycle."""
 
     @classmethod
     def setUpClass(cls) -> None:

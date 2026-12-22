@@ -186,7 +186,7 @@ class TestSelfDestructingMessageTimer(unittest.TestCase):
         self.assertEqual(self.windows.messages, [])
 
     def test_failed_save_restores_previous_timer_without_confirmation(self) -> None:
-        """Restore the previous value and raise the original storage or validation error."""
+        """Restore the prior value and propagate storage and validation failures."""
         for error in (OSError('disk full'), ValidationError('invalid contact record')):
             with self.subTest(error=type(error).__name__):
                 self.contacts.reset_mock()
@@ -215,7 +215,7 @@ class TestContactBlocking(unittest.TestCase):
         self.ts      = datetime(2026, 1, 2)
 
     def command(self, is_blocked: bool) -> SerializedCommand:
-        """Encode the profile and contact IDs and the blocking flag."""
+        """Encode the profile/contact identity and canonical blocking byte."""
         identity = serialize_profile_contact_identity(self.contact.profile_pub_key, self.contact.onion_pub_key)
         return SerializedCommand(RxCommand.BLOCK_CONTACT, identity + bool_to_bytes(is_blocked))
 
@@ -261,7 +261,7 @@ class TestContactBlocking(unittest.TestCase):
                 self.assertEqual(self.windows.messages, [])
 
     def test_invalid_payload_is_rejected_before_contact_lookup(self) -> None:
-        """Reject malformed identities, wrong lengths, and boolean bytes other than 0 and 1."""
+        """Reject malformed identities, lengths, and non-canonical booleans."""
         fields          = self.command(True).command_bytes
         invalid_profile = bytes(CryptoVarLength.ONION_SERVICE_PUBLIC_KEY) + fields[CryptoVarLength.ONION_SERVICE_PUBLIC_KEY:]
         invalid_fields  = (b'', fields[:-1], fields + b'\x00', invalid_profile,

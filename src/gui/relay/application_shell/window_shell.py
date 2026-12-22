@@ -88,7 +88,7 @@ from src.gui.relay.main_window.tabs.contact_requests_tab import (
     ContactRequestDeletePopover,
     ContactRequestListArea,
     ManualContactRequestCard,
-    filter_tfc_address,
+    normalize_tfc_address,
     shift_is_held,
 )
 from src.gui.relay.main_window.tabs.fingerprints_tab import (
@@ -125,6 +125,7 @@ RelayUnreadCounts     : TypeAlias = dict[int, int]
 
 class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
     """Main Relay GUI window."""
+
     TAB_LOG                 = 0
     TAB_CONTACT_REQUESTS    = 1
     TAB_PUBLIC_KEYS         = 2
@@ -145,11 +146,11 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._local_serial_interfaces = (launch_arguments.local_test_input is not None
                                          or launch_arguments.local_test_output is not None)
 
-        # Keep the Relay backend and window settings on the shell.
+        # Retain backend lifecycle and presentation settings owned by this shell.
         self._launch_arguments : LaunchArgumentsRelay = launch_arguments
         self._accent_color     : str                  = load_cached_accent_color(RELAY_GUI_SETTINGS_PATH)
 
-        # Track unread counts by tab ID and, for profile tabs, by profile.
+        # Track unread state by semantic tab and explicit profile ownership.
         self._unread_by_tab: RelayUnreadCounts = {
             self.TAB_LOG                 : 0,
             self.TAB_CONTACT_REQUESTS    : 0,
@@ -294,7 +295,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._serial_monitor.watch(gateway, configured_interfaces=configured_interfaces)
         self._header.enable_packet_tracking()
         self._packet_tracking_page.load_persisted_rows(backend.gateway.settings.program_id)
-        self._refresh_packet_warning()
+        self._sync_relay_packet_tracking_require_resends()
         self._poll_timer.start()
 
     def report_backend_start_failure(self, message: str) -> None:
@@ -308,7 +309,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._packet_tracking_page.apply_events(backend.drain_packet_tracking_events())
         if backend.drain_packet_tracking_history_clear():
             self._packet_tracking_page.clear_history()
-        self._refresh_packet_warning()
+        self._sync_relay_packet_tracking_require_resends()
 
     def refresh_profile_state(self, backend: RelayProgram) -> None:
         """Apply profile, Onion Service, circuit, and address changes in dependency order."""
@@ -364,7 +365,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             self._close_migration_response(command.profile_pub_key.onion_address,
                                            command.contact_pub_key.onion_address,
                                            completed=True)
-        self._append_partial_tfc_addresses               (backend.drain_partial_tfc_addresses())
+        self._append_partial_tfc_addresses                (backend.drain_partial_tfc_addresses())
         self._migration_requests_page.apply_address_input(backend.drain_partial_address_changes())
         self._append_public_keys                         (backend.drain_public_keys(), activate=True)
         self._delete_public_keys                         (backend.drain_deleted_public_keys())
@@ -450,11 +451,11 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             self._onion_status_dialog.set_accent_color(self._accent_color)
         if self._about_popover is not None:
             self._about_popover.set_accent_color(self._accent_color)
-        self._packet_tracking_page                .set_accent_color(self._accent_color)
-        self._groups_page                         .set_accent_color(self._accent_color)
-        self._migration_requests_page             .set_accent_color(self._accent_color)
+        self._packet_tracking_page.set_accent_color(self._accent_color)
+        self._groups_page.set_accent_color(self._accent_color)
+        self._migration_requests_page.set_accent_color(self._accent_color)
         self._refresh_contact_request_card_accents()
-        self._circuit_page                        .set_accent_color(self._accent_color)
+        self._circuit_page.set_accent_color(self._accent_color)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                              Relay Log Events                             │
@@ -632,7 +633,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         instruction_label.setVisible(bool(public_key.instruction))
         self._public_key_scroll_by_address[identity].setVisible(bool(public_key.public_key))
 
-        # Update the key shown in the GUI while preserving partially entered text.
+        # Replace the canonical display key without disturbing partial-input state.
         if public_key.public_key:
             self._public_key_by_address[identity] = public_key.public_key
         else:
@@ -677,10 +678,10 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
 
     def _remove_public_key_tab(self, identity: RelayViewIdentity, *, refresh: bool = True) -> None:
         """Remove one public-key tab and all related feedback state."""
-        self._public_key_widgets_by_address.pop(identity,          None)
-        self._public_key_scroll_by_address.pop(identity,           None)
-        self._public_key_by_address.pop(identity,                  None)
-        self._partial_public_key_by_address.pop(identity,          None)
+        self._public_key_widgets_by_address.pop(identity, None)
+        self._public_key_scroll_by_address.pop(identity, None)
+        self._public_key_by_address.pop(identity, None)
+        self._partial_public_key_by_address.pop(identity, None)
         self._partial_public_key_encoding_by_address.pop(identity, None)
 
         tab_index = self._public_key_tab_index(identity)
@@ -730,7 +731,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             ensure_public_key_grid(key_grid, chunk_labels, 0)
             return
 
-        # Re-encode using the profile and contact from the backend event.
+        # Re-encode only from the canonical profile/contact binding used by the backend event.
         encoding = self._partial_public_key_encoding_by_address.get(identity, bytes(PublicKeyEncoding.BASE58))
         profile_address, contact_address = identity
         display_key = public_key_for_encoding(encoded_public_key, encoding, contact_address, profile_address)
@@ -840,10 +841,10 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         """Build the Groups tab and connect its application requests."""
         self._groups_page = GroupsPage(self._accent_color)
         self._groups_page.add_as_contact_requested.connect(self._add_unknown_group_address)
-        self._groups_page.whois_requested         .connect(self._request_group_member_whois)
+        self._groups_page.whois_requested.connect(self._request_group_member_whois)
         self._groups_page.group_id_whois_requested.connect(self._request_group_id_whois)
         self._groups_page.group_deletion_requested.connect(self._request_group_deletion)
-        self._groups_page.refresh_requested       .connect(self._request_group_member_refresh)
+        self._groups_page.refresh_requested.connect(self._request_group_member_refresh)
         self._tabs.addTab(self._groups_page, self._tab_titles[self.TAB_GROUPS])
 
     def _request_group_member_whois(self, address: str, profile_address: str = '') -> None:
@@ -959,14 +960,14 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
                               ) -> None:
         """Add a printable card for one address-free fingerprint pair."""
         card = FingerprintExportCard(fingerprint_export)
-        card.print_requested .connect(partial(self._print_fingerprint_export, export_key))
+        card.print_requested.connect(partial(self._print_fingerprint_export, export_key))
         card.delete_requested.connect(partial(self._remove_fingerprint_export, export_key))
 
         self._fingerprint_card_layout.addWidget(card, alignment=Qt.AlignmentFlag.AlignTop)
         self._fingerprint_cards_by_key[export_key] = card
 
         self._fingerprint_placeholder.setVisible(False)
-        self._fingerprint_card_area  .setVisible(True)
+        self._fingerprint_card_area.setVisible(True)
         self._profile_tabs.set_fingerprints_available(True)
 
     def _remove_fingerprint_export(self, export_key: str) -> None:
@@ -980,7 +981,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
 
         # Hide the global selector and clear stale unread state after the final export.
         if not self._fingerprint_cards_by_key:
-            self._fingerprint_card_area .setVisible(False)
+            self._fingerprint_card_area.setVisible(False)
             self._fingerprint_placeholder.setVisible(True)
             self._unread_by_tab[self.TAB_FINGERPRINTS] = 0
             self._update_tab_title(self.TAB_FINGERPRINTS)
@@ -1086,6 +1087,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._contact_request_scroll.setWidget(self._contact_request_container)
         contact_requests_layout.addWidget(self._contact_request_scroll, stretch=1)
 
+        # Register the complete surface at its semantic profile-tab position.
         self._tabs.addTab(contact_requests_page, self._tab_titles[self.TAB_CONTACT_REQUESTS])
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
@@ -1119,8 +1121,8 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
 
         # Retain shared-account warnings only while the referenced address remains known.
         for update in updates:
-            filtered_address = filter_tfc_address(update.address)
-            identity = contact_request_key(filtered_address, update.profile_address)
+            normalized_address = normalize_tfc_address(update.address)
+            identity = contact_request_key(normalized_address, update.profile_address)
             if update.command == QueueSignal.RP_ADD_CONTACT_HEADER:
                 self._known_contact_addresses.add(identity)
                 card = self._contact_request_cards_by_address.get(identity)
@@ -1191,10 +1193,11 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
                 return
             self._contact_request_delete_handle.close()
 
-        popover = ContactRequestDeletePopover(self,
-                                              'Delete Contact Request',
-                                              f'Delete contact request for {card.address[:FieldLength.ONION_ADDRESS_TRUNC]}?')
-
+        popover = ContactRequestDeletePopover(
+            self,
+            'Delete Contact Request',
+            f'Delete contact request for {card.address[:FieldLength.ONION_ADDRESS_TRUNC]}?'
+        )
         self._contact_request_delete_address = identity
         popover.deletion_confirmed.connect(partial(self._delete_contact_request, identity))
         self._contact_request_delete_handle.open(popover, card.delete_button)
@@ -1208,9 +1211,9 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
                                 show_identity_warning : bool        = False,
                                 ) -> bool:
         """Add a contact-request or existing-contact card."""
-        filtered_address = filter_tfc_address(address)
-        identity = contact_request_key(filtered_address, profile_address)
-        if len(filtered_address) != FieldLength.ONION_ADDRESS:
+        normalized_address = normalize_tfc_address(address)
+        identity = contact_request_key(normalized_address, profile_address)
+        if len(normalized_address) != FieldLength.ONION_ADDRESS:
             return False
 
         if identity in self._contact_request_cards_by_address:
@@ -1228,18 +1231,17 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             self._remove_contact_request_card(profile_requests[0])
 
         # Bind the card to its event owner before exposing selection and WHOIS actions.
-        card = ContactRequestCard(filtered_address,
+        card = ContactRequestCard(normalized_address,
                                   timestamp,
                                   show_copy_button        = bool(self._launch_arguments.local_test or self._launch_arguments.qubes),
                                   title_text              = title,
                                   accent_color            = self._accent_color,
-                                  profile_address         = profile_address,
-                                  source_address          = source_address,
+                                  profile_address= profile_address,
+                                  source_address= source_address,
                                   show_identity_warning   = show_identity_warning and not existing_contact_notice,
                                   existing_contact_notice = existing_contact_notice)
-
         if not existing_contact_notice:
-            card.setToolTip(filtered_address)
+            card.setToolTip(normalized_address)
         card.clicked.connect(partial(self._select_contact_request, identity))
         card.delete_requested.connect(partial(self._request_delete_contact_request, identity))
         card.whois_requested.connect(partial(self._request_group_member_whois, profile_address=profile_address))
@@ -1258,14 +1260,13 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
     def _append_partial_tfc_addresses(self, partial_addresses: list[RelayPartialTFCAddress]) -> None:
         """Apply partial Transmitter TFC-account input to Relay feedback."""
         for partial_address in partial_addresses:
-            profile_address      = partial_address.profile_address
-            partial_address_text = filter_tfc_address(partial_address.partial_address)
-
-            self._partial_tfc_address_by_profile[profile_address] = partial_address_text
+            profile_address = partial_address.profile_address
+            normalized = normalize_tfc_address(partial_address.partial_address)
+            self._partial_tfc_address_by_profile[profile_address] = normalized
             if (self._selected_contact_request_address is not None
                     and self._selected_contact_request_address[0] == profile_address):
                 self._contact_request_cards_by_address[self._selected_contact_request_address].render_feedback(
-                    partial_address_text)
+                    normalized)
 
     def _select_contact_request(self, identity: tuple[str, str]) -> None:
         """Select the contact request currently being typed on Transmitter."""
@@ -1312,9 +1313,9 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             return
 
         # Create at most one empty entry per visible profile and focus it after layout.
-        own_address     = self._backend.address if self._backend is not None else ''
+        own_address = self._backend.address if self._backend is not None else ''
         profile_address = self._active_relay_profile_address()
-        card            = ManualContactRequestCard(own_address, profile_address)
+        card = ManualContactRequestCard(own_address, profile_address)
         card.address_ready.connect(partial(self._manual_contact_request_ready, card))
         card.delete_requested.connect(partial(self._request_delete_manual_contact_request, card))
 
@@ -1344,8 +1345,8 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
 
     def _manual_contact_request_ready(self, card: ManualContactRequestCard, address: str) -> None:
         """Turn a valid manual address input into a normal contact-request card."""
-        filtered_address = filter_tfc_address(address)
-        identity = contact_request_key(filtered_address, card.profile_address)
+        normalized_address = normalize_tfc_address(address)
+        identity = contact_request_key(normalized_address, card.profile_address)
         if identity in self._known_contact_addresses:
             card.set_status('This address is already in your Relay contact list.', error=True)
             return
@@ -1354,7 +1355,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
             return
 
         # address_ready emits only validated addresses; duplicates were checked above.
-        self._upsert_contact_request(filtered_address, profile_address=card.profile_address)
+        self._upsert_contact_request(normalized_address, profile_address=card.profile_address)
         self._remove_manual_contact_request_card(card)
         self._select_contact_request(identity)
 
@@ -1494,7 +1495,6 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         """Apply selected-profile visibility to already attributed request cards."""
         # Prune state whose owning profile no longer exists before applying visibility.
         if known_profiles is not None:
-
             for identity in tuple(self._contact_request_cards_by_address):
                 if identity[0] not in known_profiles:
                     self._delete_contact_request(identity)
@@ -1502,14 +1502,13 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
                 identity for identity in self._known_contact_addresses
                 if identity[0] in known_profiles
             }
-
             for manual_card in tuple(self._manual_contact_request_cards):
                 if manual_card.profile_address not in known_profiles:
                     self._remove_manual_contact_request_card(manual_card)
-            self._partial_tfc_address_by_profile = {owner: partial_address
-                                                    for owner, partial_address in self._partial_tfc_address_by_profile.items()
-                                                    if owner in known_profiles}
-
+            self._partial_tfc_address_by_profile = {
+                owner: partial_address for owner, partial_address in self._partial_tfc_address_by_profile.items()
+                if owner in known_profiles
+            }
         for (profile_address, _address), card in self._contact_request_cards_by_address.items():
             card.setVisible(self._profile_event_is_visible(profile_address))
         for manual_card in self._manual_contact_request_cards:
@@ -1685,9 +1684,10 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
     def _create_page_stack(self) -> None:
         """Create the Relay main page and packet-tracking page stack."""
         # Create packet history as a peer of the primary Relay workspace.
-        self._central_stack        = QStackedWidget()
+        self._central_stack = QStackedWidget()
         self._packet_tracking_page = PacketTrackingPage.for_relay()
-        self._data_diode_page      = DataDiodePage(ProgramName.RELAY, local_testing=bool(self._launch_arguments.local_test))
+        self._data_diode_page = DataDiodePage(ProgramName.RELAY,
+                                             local_testing=bool(self._launch_arguments.local_test))
         self._packet_tracking_page.close_requested.connect(self._close_packet_tracking_page)
         self._packet_tracking_page.configure_diode_requested.connect(self._show_data_diode_page)
         self._data_diode_page.back_requested.connect(self._show_packet_tracking_page)
@@ -1773,7 +1773,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
 
         self._create_address_controls(profile_workspace_layout)
 
-        # Add the profile tabs in the order expected by the tab ID lookup.
+        # Build nested tabs in the same order as the semantic index mapping.
         self._tabs = QTabWidget()
         self._tabs.currentChanged.connect(self._tab_changed)
 
@@ -1781,8 +1781,9 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._build_contact_requests_tab()
         self._build_public_keys_tab()
         self._build_groups_tab()
-        self._migration_requests_page = MigrationRequestsPage(self._accent_color,
-                                                              show_copy_button=bool(self._launch_arguments.local_test or self._launch_arguments.qubes))
+        self._migration_requests_page = MigrationRequestsPage(
+            self._accent_color,
+            show_copy_button=bool(self._launch_arguments.local_test or self._launch_arguments.qubes))
         self._tabs.addTab(self._migration_requests_page, self._tab_titles[self.TAB_MIGRATION_REQUESTS])
         migration_tab_index = self._scoped_tab_indices[self.TAB_MIGRATION_REQUESTS]
         self._tabs.setTabVisible(migration_tab_index, False)
@@ -1853,11 +1854,12 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._packet_tracking_page.activate_auto_scroll()
         self._acknowledge_packet_warning()
 
-    def _refresh_packet_warning(self) -> None:
-        """Warn about packet errors the user has yet to acknowledge."""
+    def _sync_relay_packet_tracking_require_resends(self) -> None:
+        """Apply Relay resend-tracking state to packet rows and warning chrome."""
         if self._backend is None:
             return
 
+        self._packet_tracking_page.set_require_resends_enabled(bool(self._backend.relay_settings.require_resends))
         blocking_keys = self._packet_tracking_page.blocking_packet_keys()
         self._acknowledged_packet_warning_keys.intersection_update(blocking_keys)
         self._set_packet_warning_active(bool(blocking_keys - self._acknowledged_packet_warning_keys))
@@ -1929,7 +1931,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._update_tab_title(tab_id)
 
     def _current_scoped_tab_id(self) -> int:
-        """Return the ID of the profile tab at the current tab index."""
+        """Return the semantic id of the visible nested profile tab."""
         nested_index = self._tabs.currentIndex()
         return self._tab_ids_by_scoped_index[nested_index]
 
@@ -1952,7 +1954,7 @@ class RelayMainWindow(RelayRuntimeMixin, QMainWindow):
         self._workspace_stack.setCurrentWidget(self._profile_workspace)
 
     def _is_tab_active(self, tab_id: int) -> bool:
-        """Check whether the requested global or profile tab is visible."""
+        """Return whether a global or nested semantic tab is currently visible."""
         top_index = int(self._profile_tabs.currentIndex())
         if tab_id == self.TAB_LOG:
             return top_index == self._global_stack_indices[self.TAB_LOG]
@@ -2012,9 +2014,8 @@ def run_relay_program() -> int:
     configure_multiprocessing_start_method()
 
     app = QApplication([sys.argv[0]])
-    configure_application_identity(app,
-                                   'tfc-relay-qubes' if launch_arguments.qubes else 'tfc-relay',
-                                   None              if launch_arguments.qubes else 'tfc-relay-tails')
+    configure_application_identity(app, 'tfc-relay-qubes' if launch_arguments.qubes else 'tfc-relay',
+                                   None if launch_arguments.qubes else 'tfc-relay-tails')
     apply_dark_theme(app, load_cached_accent_color(RELAY_GUI_SETTINGS_PATH))
 
     window = RelayMainWindow(launch_arguments)
@@ -2031,7 +2032,6 @@ def run_relay_program() -> int:
         wipe_requested = window.wipe_requested
 
     app.aboutToQuit.connect(record_wipe_request)
-
     try:
         exit_code = app.exec()
     finally:

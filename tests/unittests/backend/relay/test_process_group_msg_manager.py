@@ -25,7 +25,11 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from src.backend.relay.entities import RelayGroupDeletion, RelayGroupSnapshotBegin, RelayGroupSnapshotComplete
+from src.backend.relay.entities import (
+    RelayGroupDeletion,
+    RelayGroupSnapshotBegin,
+    RelayGroupSnapshotComplete,
+)
 from src.backend.relay.process_group_msg_manager import (
     cache_group_event,
     create_relay_group_cache,

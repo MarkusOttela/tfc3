@@ -115,6 +115,7 @@ class LocalKeyChunkBox(ChunkBoxBase):
 
 class LocalKeyChunkInput(ChunkGridInput):
     """Chunked Local Key Protection Key input."""
+
     completed                = Signal(str)
     full_key_paste_requested = Signal(str)
     digit_entered            = Signal()
@@ -207,7 +208,7 @@ class LocalKeyChunkInput(ChunkGridInput):
     def set_key_text(self, key_text: str) -> None:
         """Populate every chunk from a complete 87-digit key."""
         self._valid = False
-        self.set_chunk_text(key_text, emit_changed=False, filter_input=False)
+        self.set_chunk_text(key_text, emit_changed=False, normalize=False)
         self.completed.emit(self.key_text())
 
     def mark_valid(self) -> None:

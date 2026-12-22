@@ -62,7 +62,7 @@ class TestAppearanceMixin(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Build a window with stored contact identities and a test backend."""
+        """Build an actual window with canonical contact identities and a complete backend boundary."""
         self.window = TransmitterMainWindow()
         self.window.resize(1000, 700)
         self.window.show()
@@ -208,7 +208,7 @@ class TestAppearanceMixin(unittest.TestCase):
         self.assertEqual(signal.count(), 2)
 
     def test_visibility_refresh_keeps_contact_group_and_draft_identity(self) -> None:
-        """Change scoped metadata while preserving each row's UserRole identity and label."""
+        """Changing list scope affects metadata but preserves canonical UserRole identities and labels."""
         self.window.show_add_contact_placeholder('Draft', self.alice.address, 'Pending address')
         before = [self.window.contacts_widget.item(index).data(Qt.ItemDataRole.UserRole)
                   for index in range(self.window.contacts_widget.count())]
@@ -254,7 +254,7 @@ class TestAppearanceMixin(unittest.TestCase):
         self.assertEqual(DisplaySettingChanges.between(self.window.display_settings, self.window.display_settings),
                          DisplaySettingChanges(False, False, False, False))
 
-    def test_display_preferences_are_saved_before_scope_and_accent_updates(self) -> None:
+    def test_all_changed_preferences_persist_before_scope_and_accent_propagation(self) -> None:
         """Commit only changed encrypted values, then notify each affected consumer once."""
         settings = GuiDisplaySettings(ProfileAddressVisibility.HIDDEN, SecondaryIdentifierVisibility.HEADER,
                                       SecondaryIdentifierVisibility.CONTACT_LIST, 'lock', '#4f8cff')
@@ -305,7 +305,7 @@ class TestAppearanceMixin(unittest.TestCase):
         self.backend.set_accent_color.assert_not_called()
 
     def test_local_startup_without_backend_and_authenticated_settings_loading(self) -> None:
-        """Apply startup theme settings and preserve the enum values from authenticated settings."""
+        """Startup can theme local widgets; authenticated settings retain their canonical enum meanings."""
         self.window._backend = None
         settings = GuiDisplaySettings(ProfileAddressVisibility.HIDDEN, SecondaryIdentifierVisibility.CONTACT_LIST,
                                       SecondaryIdentifierVisibility.HEADER, 'lock', '#4f8cff')

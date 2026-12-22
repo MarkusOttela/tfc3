@@ -24,7 +24,10 @@ import time
 from typing import TYPE_CHECKING
 
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PubKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.exceptions import ignored
 from src.common.types_custom import BoolLocalTest, BoolUnitTesting
 

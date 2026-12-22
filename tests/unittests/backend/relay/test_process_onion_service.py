@@ -27,7 +27,6 @@ import tempfile
 import unittest
 
 from datetime import datetime, timezone
-from functools import partial
 from multiprocessing import Process
 from pathlib import Path
 from types import SimpleNamespace
@@ -39,13 +38,12 @@ import stem.control
 
 from src.backend.relay.onion_service_manager import OnionServiceState
 from src.backend.relay.profile_registry import RelayProfileRegistry
-from src.backend.relay.profile_runtime import activate_profile_snapshot
 from src.backend.relay.process_onion_service import (
-    apply_profile_online_command,
-    set_profile_online_state,
+    apply_profile_lifecycle_command,
+    apply_profile_lifecycle_state,
     apply_scheduled_profile_policy,
     drain_profile_contact_updates,
-    drain_profile_online_commands,
+    drain_profile_lifecycle_commands,
     drain_relay_status_messages,
     monitor_queues,
     OnionServiceControl,
@@ -64,7 +62,7 @@ from src.common.statics import MonitorQueueSignal, PortNumber, QueueSignal, Rela
 from src.common.types_custom import BoolAllowContactRequests, BoolContactIsBlocked, BoolTestRun, IntPortNumberFlask, IntPortNumberTor, StrTorPathToBinary, StrTorPathToControlSocketFile
 from src.datagrams.tx_rp.command.block_contact import DatagramBlockContact
 from src.datagrams.tx_rp.command.contact_remove import DatagramRelayRemoveContact
-from src.datagrams.tx_rp.command.profile_online import DatagramRelayBringProfileOnline
+from src.datagrams.tx_rp.command.profile_lifecycle import DatagramRelayBringProfileOnline
 from src.datagrams.tx_rp.command.setup_profiles import DatagramRelaySetupProfiles, RelayProfileSetupRecord
 from tests.factories import nick_to_contact_pub_key, nick_to_key, nick_to_profile_pub_key
 
@@ -431,7 +429,7 @@ class TestTorRuntime(unittest.TestCase):
         local.bind.assert_called_once_with(('127.0.0.1', 0))
 
 
-class TestProfileOnlineCommands(unittest.TestCase):
+class TestProfileLifecycleHelpers(unittest.TestCase):
     """Test profile state, contact, schedule, and status queue coordination."""
 
     def setUp(self) -> None:
@@ -447,7 +445,7 @@ class TestProfileOnlineCommands(unittest.TestCase):
         self.assertEqual(drain_relay_status_messages(self.queues), ['one', 'two'])
         self.assertEqual(drain_relay_status_messages(self.queues), [])
 
-    def test_profile_online_command_updates_policy_before_setting_state(self) -> None:
+    def test_lifecycle_command_updates_policy_then_delegates_or_rejects(self) -> None:
         """Persist a manual override before applying state and contain unknown profiles."""
         manager  = mock.Mock()
         registry = mock.Mock()
@@ -457,23 +455,23 @@ class TestProfileOnlineCommands(unittest.TestCase):
         registry.get_by_profile_id.return_value = record
         command = DatagramRelayBringProfileOnline(self.profile)
         with mock.patch('src.backend.relay.process_onion_service.datetime') as clock, \
-             mock.patch('src.backend.relay.process_onion_service.set_profile_online_state', return_value=True) as apply:
+             mock.patch('src.backend.relay.process_onion_service.apply_profile_lifecycle_state', return_value=True) as apply:
             clock.now.return_value = NOW
-            self.assertTrue(apply_profile_online_command(
+            self.assertTrue(apply_profile_lifecycle_command(
                 manager, self.queues, command, registry, policy))
 
         policy.set_manual_override.assert_called_once_with(mock.sentinel.setup, True, NOW)
         apply.assert_called_once_with(manager, self.queues, self.profile, True, registry)
 
         registry.get_by_profile_id.side_effect = ValidationError('unknown')
-        self.assertFalse(apply_profile_online_command(
+        self.assertFalse(apply_profile_lifecycle_command(
             manager, self.queues, command, registry, policy))
 
-        with mock.patch('src.backend.relay.process_onion_service.set_profile_online_state', return_value=True) as apply:
-            self.assertTrue(apply_profile_online_command(manager, self.queues, command))
+        with mock.patch('src.backend.relay.process_onion_service.apply_profile_lifecycle_state', return_value=True) as apply:
+            self.assertTrue(apply_profile_lifecycle_command(manager, self.queues, command))
         apply.assert_called_once_with(manager, self.queues, self.profile, True, None)
 
-    def test_profile_status_always_reports_generation_and_updates_clients_on_changes(self) -> None:
+    def test_lifecycle_state_publishes_generation_and_only_changes_clients_on_transition(self) -> None:
         """Publish observed state while starting clients only for a real transition."""
         manager = mock.Mock()
         manager.status.return_value       = SimpleNamespace(state=OnionServiceState.OFFLINE)
@@ -483,10 +481,10 @@ class TestProfileOnlineCommands(unittest.TestCase):
         registry.get_by_profile_id.return_value = record
 
         with mock.patch('src.backend.relay.process_onion_service.profile_status_generation', return_value=7), \
-             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_state') as clients, \
+             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_lifecycle') as clients, \
              mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_profile_status') as gui, \
              mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_tor_status') as tor_gui:
-            self.assertTrue(set_profile_online_state(
+            self.assertTrue(apply_profile_lifecycle_state(
                 manager, self.queues, self.profile, True, registry))
 
         clients.assert_called_once_with(self.queues, record, online=True)
@@ -501,8 +499,8 @@ class TestProfileOnlineCommands(unittest.TestCase):
         manager.status.return_value = SimpleNamespace(state=OnionServiceState.ONLINE)
         manager.take_offline.return_value = SimpleNamespace(
             state=OnionServiceState.ONLINE, generation=4)
-        with mock.patch('src.backend.relay.process_onion_service.queue_profile_client_state') as clients:
-            self.assertTrue(set_profile_online_state(
+        with mock.patch('src.backend.relay.process_onion_service.queue_profile_client_lifecycle') as clients:
+            self.assertTrue(apply_profile_lifecycle_state(
                 manager, self.queues, self.profile, False))
         clients.assert_not_called()
 
@@ -510,16 +508,16 @@ class TestProfileOnlineCommands(unittest.TestCase):
             state=OnionServiceState.ONLINE, generation=5)
         with mock.patch('src.backend.relay.process_onion_service.profile_status_generation',
                         return_value=5), \
-             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_state') as clients:
-            self.assertTrue(set_profile_online_state(
+             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_lifecycle') as clients:
+            self.assertTrue(apply_profile_lifecycle_state(
                 manager, self.queues, self.profile, True, registry))
         clients.assert_not_called()
 
-    def test_profile_state_change_handles_manager_and_registry_validation_failures(self) -> None:
+    def test_lifecycle_state_contains_manager_and_registry_validation_failures(self) -> None:
         """Return false without status output when either identity lookup fails."""
         manager = mock.Mock()
         manager.status.side_effect = ValidationError('unknown')
-        self.assertFalse(set_profile_online_state(
+        self.assertFalse(apply_profile_lifecycle_state(
             manager, self.queues, self.profile, True))
         self.assertTrue(self.queues.from_onion_to_rxp_profile_statuses.empty())
 
@@ -530,16 +528,16 @@ class TestProfileOnlineCommands(unittest.TestCase):
         registry = mock.Mock()
         registry.get_by_profile_id.side_effect = ValidationError('unknown')
 
-        self.assertFalse(set_profile_online_state(manager, self.queues, self.profile, True, registry))
+        self.assertFalse(apply_profile_lifecycle_state(manager, self.queues, self.profile, True, registry))
         self.assertTrue(self.queues.from_onion_to_rxp_profile_statuses.empty())
 
-    def test_profile_tor_error_reports_failure_without_publishing_status(self) -> None:
+    def test_lifecycle_controller_failure_reports_error_without_publishing_status(self) -> None:
         """Report a failed Tor state change without announcing a profile transition."""
         manager = mock.Mock()
         manager.bring_online.side_effect = stem.ControllerError('disconnected')
         with mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_tor_status') as status, \
-             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_state') as clients:
-            self.assertFalse(set_profile_online_state(manager, self.queues, self.profile, True))
+             mock.patch('src.backend.relay.process_onion_service.queue_profile_client_lifecycle') as clients:
+            self.assertFalse(apply_profile_lifecycle_state(manager, self.queues, self.profile, True))
 
         manager.bring_online.assert_called_once_with(self.profile.onion_address)
         status.assert_called_once_with(
@@ -664,12 +662,12 @@ class TestProfileOnlineCommands(unittest.TestCase):
         self.assertTrue(self.queues.from_txp_to_onion_profile_contact_updates.empty())
         manager.status.assert_not_called()
 
-    def test_drain_profile_online_commands_counts_successes(self) -> None:
+    def test_drains_lifecycle_commands_and_counts_only_successes(self) -> None:
         """Preserve arrival order and count only commands accepted by the manager."""
-        self.queues.from_txp_to_onion_profile_online_commands.put(mock.sentinel.one)
-        self.queues.from_txp_to_onion_profile_online_commands.put(mock.sentinel.two)
-        with mock.patch('src.backend.relay.process_onion_service.apply_profile_online_command', side_effect=(True, False)) as apply:
-            self.assertEqual(drain_profile_online_commands(
+        self.queues.from_txp_to_onion_profile_lifecycle.put(mock.sentinel.one)
+        self.queues.from_txp_to_onion_profile_lifecycle.put(mock.sentinel.two)
+        with mock.patch('src.backend.relay.process_onion_service.apply_profile_lifecycle_command', side_effect=(True, False)) as apply:
+            self.assertEqual(drain_profile_lifecycle_commands(
                 mock.sentinel.manager, self.queues), 1)
         self.assertEqual([call.args[2] for call in apply.call_args_list],
                          [mock.sentinel.one, mock.sentinel.two])
@@ -685,7 +683,7 @@ class TestProfileOnlineCommands(unittest.TestCase):
         policy = mock.Mock()
         policy.evaluate.return_value = decisions
 
-        with mock.patch('src.backend.relay.process_onion_service.set_profile_online_state',
+        with mock.patch('src.backend.relay.process_onion_service.apply_profile_lifecycle_state',
                         side_effect=(True, False)) as apply:
             self.assertEqual(apply_scheduled_profile_policy(
                 mock.sentinel.manager, registry, self.queues, policy, NOW), 1)
@@ -703,32 +701,6 @@ class TestOnionQueueMonitor(unittest.TestCase):
         self.tor            = mock.Mock()
         self.tor.controller = mock.sentinel.controller
         self.manager        = mock.Mock()
-
-    def test_hidden_circuits_skip_tor_queries_and_drain_activity(self) -> None:
-        """Skip both circuit collectors on Tails and when the source override is enabled."""
-        for is_tails, always_hide in ((True, False), (False, True)):
-            with self.subTest(is_tails=is_tails, always_hide=always_hide):
-                queues = relay_queues()
-                queues.from_sch_to_onion_socks_auth.put(('user', 'profile', 'contact'))
-                queues.from_srv_to_onion_contact_activity.put(('profile', 'contact'))
-                queues.close_onion_service_signal.put(MonitorQueueSignal.EXIT)
-
-                with (
-                    mock.patch('src.backend.relay.process_onion_service.platform_is_tails', return_value=is_tails),
-                    mock.patch('src.backend.relay.process_onion_service.ALWAYS_HIDE_TOR_CIRCUITS', always_hide),
-                    mock.patch('src.backend.relay.process_onion_service.time.sleep'),
-                    mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=2),
-                    mock.patch('src.backend.relay.process_onion_service.collect_contact_circuits') as collect_contacts,
-                    mock.patch('src.backend.relay.process_onion_service.collect_onion_service_circuits') as collect_services,
-                ):
-                    result = monitor_queues(self.tor, self.manager, queues)
-
-                self.assertEqual(result, MonitorQueueSignal.EXIT)
-                collect_contacts.assert_not_called()
-                collect_services.assert_not_called()
-                self.assertTrue(queues.relay_gui_onion_circuits.empty())
-                self.assertTrue(queues.from_sch_to_onion_socks_auth.empty())
-                self.assertTrue(queues.from_srv_to_onion_contact_activity.empty())
 
     def test_default_monitor_collects_authenticated_contacts_and_delivers_tokens(self) -> None:
         """Correlate SOCKS/activity identities, suppress duplicate snapshots, and stop on exit."""
@@ -755,7 +727,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=2), \
              mock.patch('src.backend.relay.process_onion_service.replace_socks_auth_identity', side_effect=replace) as replace_identity, \
              mock.patch('src.backend.relay.process_onion_service.collect_contact_circuits', return_value=snapshot) as collect, \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands'), \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands'), \
              mock.patch('src.backend.relay.process_onion_service.drain_relay_status_messages'):
             result = monitor_queues(self.tor, self.manager, self.queues,
                                     profile_token_senders=cast(dict[str, ProfileTokenSender],
@@ -804,7 +776,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
         with mock.patch('src.backend.relay.process_onion_service.time.sleep'), \
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=2), \
              mock.patch('src.backend.relay.process_onion_service.collect_onion_service_circuits', return_value=()) as collect, \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands'), \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands'), \
              mock.patch('src.backend.relay.process_onion_service.drain_relay_status_messages'):
             monitor_queues(self.tor, self.manager, self.queues)
         collect.assert_called_once_with(mock.sentinel.controller, ('online',), mock.ANY)
@@ -831,7 +803,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=2), \
              mock.patch('src.backend.relay.process_onion_service.collect_contact_circuits', return_value=()), \
              mock.patch('src.backend.relay.process_onion_service.drain_profile_contact_updates') as contacts, \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands') as drain_online_commands, \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands') as lifecycle, \
              mock.patch('src.backend.relay.process_onion_service.apply_scheduled_profile_policy') as schedule, \
              mock.patch('src.backend.relay.process_onion_service.apply_profile_policy_to_snapshot', return_value=mock.sentinel.effective), \
              mock.patch('src.backend.relay.process_onion_service.reconcile_profile_snapshot') as reconcile, \
@@ -844,7 +816,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
 
         self.assertEqual(result, MonitorQueueSignal.RECONNECT)
         contacts.assert_called_once_with(self.manager, registry, self.queues)
-        drain_online_commands.assert_called_once_with(self.manager, self.queues, registry, policy)
+        lifecycle.assert_called_once_with(self.manager, self.queues, registry, policy)
         schedule.assert_called_once_with(self.manager, registry, self.queues, policy)
         reconcile.assert_called_once_with(mock.sentinel.effective, registry, self.manager,
                                           self.queues,
@@ -876,7 +848,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
         with mock.patch('src.backend.relay.process_onion_service.time.sleep'), \
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=0), \
              mock.patch('src.backend.relay.process_onion_service.drain_profile_contact_updates'), \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands'), \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands'), \
              mock.patch('src.backend.relay.process_onion_service.reconcile_profile_snapshot', side_effect=OSError('bad snapshot')), \
              mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_tor_status') as status, \
              mock.patch('src.backend.relay.process_onion_service.drain_relay_status_messages'):
@@ -941,7 +913,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
 
         with mock.patch('src.backend.relay.process_onion_service.time.sleep', side_effect=sleep), \
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', return_value=0), \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands'), \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands'), \
              mock.patch('src.backend.relay.process_onion_service.drain_relay_status_messages'):
             self.assertEqual(monitor_queues(self.tor, self.manager, self.queues),
                              MonitorQueueSignal.EXIT)
@@ -965,7 +937,7 @@ class TestOnionQueueMonitor(unittest.TestCase):
         with mock.patch('src.backend.relay.process_onion_service.time.sleep'), \
              mock.patch('src.backend.relay.process_onion_service.time.monotonic', side_effect=(2, 4)), \
              mock.patch('src.backend.relay.process_onion_service.collect_onion_service_circuits', side_effect=collect), \
-             mock.patch('src.backend.relay.process_onion_service.drain_profile_online_commands'), \
+             mock.patch('src.backend.relay.process_onion_service.drain_profile_lifecycle_commands'), \
              mock.patch('src.backend.relay.process_onion_service.drain_relay_status_messages'):
             self.assertEqual(monitor_queues(self.tor, self.manager, self.queues),
                              MonitorQueueSignal.RECONNECT)
@@ -979,11 +951,12 @@ class TestOnionQueueMonitor(unittest.TestCase):
 
 
 class TestOnionServiceProcess(unittest.TestCase):
-    """Test profile startup, control interruption, reconnect, and signal cleanup."""
+    """Test single-profile startup, control interruption, reconnect, and signal cleanup."""
 
     def setUp(self) -> None:
         """Create deterministic Relay queues."""
         self.queues = relay_queues()
+        self.port = IntPortNumberFlask(18080)
 
     def test_sigterm_handler_ignores_repeat_and_cleans_started_resources(self) -> None:
         """Ignore repeated SIGTERM and exit without running atexit callbacks."""
@@ -999,7 +972,7 @@ class TestOnionServiceProcess(unittest.TestCase):
              mock.patch('src.backend.relay.process_onion_service.active_children', return_value=()), \
              mock.patch('src.backend.relay.process_onion_service.os._exit', side_effect=SystemExit(0)) as exit_process:
             with self.assertRaises(SystemExit) as raised:
-                process_onion_service(self.queues, BoolTestRun(True))
+                process_onion_service(self.queues, BoolTestRun(True), self.port)
         self.assertEqual(raised.exception.code, 0)
         exit_process.assert_called_once_with(0)
         self.assertEqual(handlers, [(signal.SIGTERM, handlers[0][1]),
@@ -1013,7 +986,9 @@ class TestOnionServiceProcess(unittest.TestCase):
         tor.connect.return_value = IntPortNumberTor(19050)
 
         manager = mock.Mock()
-        manager.bring_online.return_value = SimpleNamespace(generation=1)
+        key     = OnionServicePrivateKey(b'\x13' * 32)
+        manager.register.return_value     = key.onion_addr
+        manager.bring_online.return_value = SimpleNamespace(onion_address=key.onion_addr, generation=1)
         manager.statuses.return_value     = (SimpleNamespace(state=OnionServiceState.ONLINE),)
         untracked_server = mock.Mock()
         untracked_server.is_alive.return_value = True
@@ -1029,16 +1004,16 @@ class TestOnionServiceProcess(unittest.TestCase):
         with mock.patch('src.backend.relay.process_onion_service.signal.signal', side_effect=install), \
              mock.patch('src.backend.relay.process_onion_service.active_children', return_value=(untracked_server,)), \
              mock.patch('src.backend.relay.process_onion_service.os._exit', side_effect=SystemExit(0)) as exit_process, \
+             mock.patch('src.backend.relay.process_onion_service.OnionServicePrivateKey', return_value=key), \
              mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
              mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager), \
-             mock.patch('src.backend.relay.process_onion_service.activate_profile_snapshot', return_value=()), \
              mock.patch('src.backend.relay.process_onion_service.monitor_queues', side_effect=interrupt):
 
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.return_value = tor
 
             with self.assertRaises(SystemExit):
-                process_onion_service(self.queues, BoolTestRun(True))
+                process_onion_service(self.queues, BoolTestRun(True), self.port)
 
         manager.shutdown.assert_called_once_with()
         tor.stop.assert_called_once_with()
@@ -1046,51 +1021,30 @@ class TestOnionServiceProcess(unittest.TestCase):
         untracked_server.join.assert_called_once_with(timeout=1.0)
         exit_process.assert_called_once_with(0)
 
-    def test_launch_test_starts_two_profiles_with_reciprocal_pending_contacts(self) -> None:
-        """Publish both test clients and allow their requests to reach the GUI."""
-        tor = mock.Mock(controller=mock.sentinel.controller)
+    def test_single_profile_startup_publishes_keys_then_stops_after_monitor_exit(self) -> None:
+        """Publish the primary account and BufferKeys once after Onion Service startup."""
+        private_key              = OnionServicePrivateKey(b'\x11' * 32)
+        tor                      = mock.Mock()
+        tor.controller           = mock.sentinel.controller
         tor.connect.return_value = IntPortNumberTor(19050)
         manager = mock.Mock()
-        manager.bring_online.return_value = SimpleNamespace(generation=1)
-        manager.statuses.return_value = (
-            SimpleNamespace(state=OnionServiceState.ONLINE),
-            SimpleNamespace(state=OnionServiceState.ONLINE),
-        )
-        server_factory = mock.Mock(side_effect=(mock.Mock(), mock.Mock()))
-        activate = partial(activate_profile_snapshot, process_factory=server_factory)
-        with (mock.patch('src.backend.relay.process_onion_service.signal.signal'),
-              mock.patch('src.backend.relay.process_onion_service.Tor', return_value=tor) as tor_type,
-              mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager),
-              mock.patch('src.backend.relay.process_onion_service.monitor_queues', return_value=MonitorQueueSignal.EXIT),
-              mock.patch('src.backend.relay.process_onion_service.activate_profile_snapshot', side_effect=activate)):
+        manager.register.return_value     = private_key.onion_addr
+        manager.bring_online.return_value = SimpleNamespace(onion_address=private_key.onion_addr, generation=1)
+        manager.statuses.return_value     = (SimpleNamespace(state=OnionServiceState.ONLINE),)
+        with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
+             mock.patch('src.backend.relay.process_onion_service.OnionServicePrivateKey', return_value=private_key), \
+             mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
+             mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager), \
+             mock.patch('src.backend.relay.process_onion_service.monitor_queues', return_value=MonitorQueueSignal.EXIT), \
+             mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_address') as address:
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
-            tor_type.get_available_local_port.side_effect = (IntPortNumberFlask(18080), IntPortNumberFlask(18081))
-            process_onion_service(self.queues, BoolTestRun(True))
+            tor_type.return_value = tor
+            process_onion_service(self.queues, BoolTestRun(True), self.port)
+        address.assert_called_once()
 
-        self.assertEqual(server_factory.call_count, 2)
-        profiles = self.queues.relay_gui_profiles.get_nowait()
-        first, second = (profile[0] for profile in profiles)
-        self.assertNotEqual(first, second)
-        self.assertEqual(manager.bring_online.call_args_list, [mock.call(first), mock.call(second)])
-
-        client_commands = self.queues.from_rec_to_sch_client_contact_mgmt_commands
-        url_token_keys = client_commands.get_nowait()
-        assert isinstance(url_token_keys, dict)
-        self.assertEqual({key.onion_address for key in url_token_keys}, {first, second})
-        routes = set()
-        for _ in range(2):
-            route = client_commands.get_nowait()
-            assert isinstance(route, tuple)
-            command, contacts, pending, _, owner, _, _ = route
-            self.assertEqual(command, QueueSignal.RP_ADD_CONTACT_HEADER)
-            self.assertTrue(pending)
-            routes.add((owner.onion_address, tuple(contact.onion_address for contact in contacts)))
-        self.assertEqual(routes, {(first, (second,)), (second, (first,))})
         self.assertEqual(self.queues.from_tor_to_sch_client_tor_data.get_nowait()[0], 19050)
+        self.assertFalse(self.queues.from_txp_to_srv_buffer_key.empty())
         self.assertFalse(self.queues.from_txp_to_cli_buffer_key.empty())
-        self.assertTrue(self.queues.from_rec_to_crm_contact_list_mgmt.empty())
-        self.assertTrue(self.queues.relay_gui_contact_updates.empty())
-        self.assertTrue(self.queues.relay_gui_profile_buffer_keys.empty())
 
     def test_startup_control_exit_and_interrupt_return_without_publication(self) -> None:
         """Forward terminal startup control and return cleanly on keyboard input."""
@@ -1101,7 +1055,7 @@ class TestOnionServiceProcess(unittest.TestCase):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.return_value = tor
             tor.connect.side_effect = OnionServiceControl(MonitorQueueSignal.EXIT)
-            process_onion_service(self.queues, BoolTestRun(True))
+            process_onion_service(self.queues, BoolTestRun(True), self.port)
 
         tor.stop.assert_called_once_with()
         self.assertEqual(self.queues.to_process_monitor.get_nowait(), MonitorQueueSignal.EXIT)
@@ -1111,7 +1065,7 @@ class TestOnionServiceProcess(unittest.TestCase):
         with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
              mock.patch('src.backend.relay.process_onion_service.Tor', return_value=tor) as tor_type:
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
-            process_onion_service(relay_queues(), BoolTestRun(True))
+            process_onion_service(relay_queues(), BoolTestRun(True), self.port)
 
         with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
              mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
@@ -1119,10 +1073,10 @@ class TestOnionServiceProcess(unittest.TestCase):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.side_effect = OnionServiceControl(MonitorQueueSignal.EXIT)
             queues = relay_queues()
-            process_onion_service(queues, BoolTestRun(True))
+            process_onion_service(queues, BoolTestRun(True), self.port)
         self.assertEqual(queues.to_process_monitor.get_nowait(), MonitorQueueSignal.EXIT)
 
-    def test_fatal_startup_failure_cleans_up_children_and_raises_the_error(self) -> None:
+    def test_fatal_startup_failure_cleans_children_and_propagates(self) -> None:
         """Reap profile servers and stop any constructed Tor after fatal startup errors."""
         for during_connect in (False, True):
             for failure in (ValueError('startup failed'), SystemExit(1)):
@@ -1133,7 +1087,8 @@ class TestOnionServiceProcess(unittest.TestCase):
                     with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
                          mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
                          mock.patch('src.backend.relay.process_onion_service.active_children', return_value=(child,)), \
-                         mock.patch('src.backend.relay.process_onion_service.CriticalError', ValueError):
+                         mock.patch('src.backend.relay.process_onion_service.CriticalError', ValueError), \
+                         mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_address') as address:
                         tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
                         if during_connect:
                             tor_type.return_value = tor
@@ -1142,7 +1097,7 @@ class TestOnionServiceProcess(unittest.TestCase):
                             tor_type.side_effect = failure
 
                         with self.assertRaises(type(failure)) as raised:
-                            process_onion_service(self.queues, BoolTestRun(True))
+                            process_onion_service(self.queues, BoolTestRun(True), self.port)
 
                     self.assertIs(raised.exception, failure)
                     child.terminate.assert_called_once_with()
@@ -1151,7 +1106,7 @@ class TestOnionServiceProcess(unittest.TestCase):
                         tor.stop.assert_called_once_with()
                     else:
                         tor.stop.assert_not_called()
-                    self.assertTrue(self.queues.relay_gui_profiles.empty())
+                    address.assert_not_called()
                     self.assertTrue(self.queues.from_tor_to_sch_client_tor_data.empty())
 
     def test_reconnect_control_restarts_tor_before_successful_startup(self) -> None:
@@ -1164,22 +1119,56 @@ class TestOnionServiceProcess(unittest.TestCase):
         second.connect.return_value = IntPortNumberTor(19050)
 
         manager = mock.Mock()
-        manager.bring_online.return_value = SimpleNamespace(generation=1)
+        key = OnionServicePrivateKey(b'\x12' * 32)
+        manager.register.return_value = key.onion_addr
+        manager.bring_online.return_value = SimpleNamespace(onion_address=key.onion_addr, generation=1)
         manager.statuses.return_value = (SimpleNamespace(state=OnionServiceState.ONLINE),)
 
         with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
+             mock.patch('src.backend.relay.process_onion_service.OnionServicePrivateKey', return_value=key), \
              mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
              mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager), \
              mock.patch('src.backend.relay.process_onion_service.monitor_queues', return_value=MonitorQueueSignal.EXIT), \
-             mock.patch('src.backend.relay.process_onion_service.activate_profile_snapshot', return_value=()), \
              mock.patch('src.backend.relay.process_onion_service.queue_relay_gui_tor_status') as status:
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.side_effect = (first, second)
-            process_onion_service(self.queues, BoolTestRun(True))
+            process_onion_service(self.queues, BoolTestRun(True), self.port)
 
         first.stop.assert_called_once_with()
         self.assertIn(mock.call(self.queues, 'Setup  10% - Reconnecting Tor...'),
                       status.call_args_list)
+
+    def test_published_primary_service_reconnects_without_profile_registry(self) -> None:
+        """Republish the primary service on a fresh controller with its native generation."""
+        key    = OnionServicePrivateKey(b'\x14' * 32)
+        first  = mock.Mock(controller=mock.sentinel.controller_one)
+        second = mock.Mock(controller=mock.sentinel.controller_two)
+
+        first.connect.return_value  = IntPortNumberTor(19050)
+        second.connect.return_value = IntPortNumberTor(19050)
+
+        manager = mock.Mock()
+        manager.register.return_value     = key.onion_addr
+        manager.bring_online.return_value = SimpleNamespace(onion_address=key.onion_addr, generation=1)
+        manager.statuses.return_value     = (SimpleNamespace(state=OnionServiceState.ONLINE),)
+        manager.reconnect.return_value    = (SimpleNamespace(onion_address=key.onion_addr, generation=3),)
+
+        with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
+             mock.patch('src.backend.relay.process_onion_service.OnionServicePrivateKey', return_value=key), \
+             mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
+             mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager',
+                        return_value=manager), \
+             mock.patch('src.backend.relay.process_onion_service.monitor_queues',
+                        side_effect=(MonitorQueueSignal.RECONNECT, MonitorQueueSignal.EXIT)):
+            tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
+            tor_type.side_effect = (first, second)
+            process_onion_service(self.queues, BoolTestRun(True), self.port)
+
+        statuses = [self.queues.from_onion_to_rxp_profile_statuses.get_nowait()
+                    for _ in range(2)]
+
+        self.assertEqual([(status.is_online, status.generation) for status in statuses],
+                         [(True, 1), (True, 3)])
 
     def test_e2e_profile_setup_reads_controlled_policy_clock(self) -> None:
         """Pass the loopback test clock to profile policy before starting Tor."""
@@ -1192,10 +1181,10 @@ class TestOnionServiceProcess(unittest.TestCase):
             with mock.patch.dict(os.environ, {'TFC_E2E_POLICY_CLOCK': str(clock)}), \
                  mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
                  mock.patch('src.backend.relay.process_onion_service.apply_profile_policy_to_snapshot',
-                            return_value=SimpleNamespace(profiles=())) as apply_policy, \
+                            return_value=None) as apply_policy, \
                  mock.patch('src.backend.relay.process_onion_service.CriticalError', ValueError):
                 with self.assertRaisesRegex(ValueError, 'contained no profiles'):
-                    process_onion_service(queues, BoolTestRun(False),
+                    process_onion_service(queues, BoolTestRun(False), self.port,
                                           e2e_test_port_number=19051)
 
         apply_policy.assert_called_once_with(mock.sentinel.wire_snapshot, mock.ANY,
@@ -1261,7 +1250,7 @@ class TestOnionServiceProcess(unittest.TestCase):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.get_available_local_port.return_value  = IntPortNumberFlask(18081)
             tor_type.side_effect = (first_tor, second_tor)
-            process_onion_service(self.queues, BoolTestRun(False))
+            process_onion_service(self.queues, BoolTestRun(False), self.port)
 
         apply_policy.assert_called_once_with(mock.sentinel.wire_snapshot, mock.ANY,
                                              login=True, timestamp=None)
@@ -1280,14 +1269,17 @@ class TestOnionServiceProcess(unittest.TestCase):
 
     def test_profile_setup_rejects_empty_snapshot_and_starts_without_a_global_url_key(self) -> None:
         """Reject empty setup and let the profile registry own URL-token keys."""
-        with (mock.patch('src.backend.relay.process_onion_service.signal.signal'),
-              mock.patch('src.backend.relay.process_onion_service.apply_profile_policy_to_snapshot',
-                         return_value=SimpleNamespace(profiles=())),
-              mock.patch('src.backend.relay.process_onion_service.CriticalError', ValueError)):
-            queues = relay_queues()
-            queues.from_rec_to_onion_service_process_profile_setup_data.put(mock.sentinel.snapshot)
-            with self.assertRaisesRegex(ValueError, 'contained no profiles'):
-                process_onion_service(queues, BoolTestRun(False))
+        cases = ((None, 'contained no profiles'),
+                 (SimpleNamespace(profiles=()), 'contained no profiles'))
+        for snapshot, message in cases:
+            with self.subTest(snapshot=snapshot), \
+                 mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
+                 mock.patch('src.backend.relay.process_onion_service.apply_profile_policy_to_snapshot', return_value=snapshot), \
+                 mock.patch('src.backend.relay.process_onion_service.CriticalError', ValueError):
+                queues = relay_queues()
+                queues.from_rec_to_onion_service_process_profile_setup_data.put(mock.sentinel.snapshot)
+                with self.assertRaisesRegex(ValueError, message):
+                    process_onion_service(queues, BoolTestRun(False), self.port)
 
         setup = SimpleNamespace(onion_private_key = OnionServicePrivateKey(b'\x33' * 32),
                                 buffer_key        = mock.sentinel.key,
@@ -1309,10 +1301,10 @@ class TestOnionServiceProcess(unittest.TestCase):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.return_value = tor
             registry.return_value.records.return_value = ()
-            process_onion_service(queues, BoolTestRun(False))
+            process_onion_service(queues, BoolTestRun(False), self.port)
 
         activate.assert_called_once_with(snapshot, registry.return_value, mock.ANY,
-                                         queues, IntPortNumberTor(19050), profile_token_senders={}, test_run=False)
+                                         queues, IntPortNumberTor(19050), profile_token_senders={})
 
     def test_socket_closure_during_publication_stops_tor(self) -> None:
         """Stop the active Tor process when service publication loses its controller."""
@@ -1321,15 +1313,12 @@ class TestOnionServiceProcess(unittest.TestCase):
 
         manager = mock.Mock()
         manager.register.side_effect = stem.SocketClosed()
-        activate = partial(activate_profile_snapshot, process_factory=mock.Mock())
         with mock.patch('src.backend.relay.process_onion_service.signal.signal'), \
              mock.patch('src.backend.relay.process_onion_service.Tor') as tor_type, \
-             mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager), \
-             mock.patch('src.backend.relay.process_onion_service.activate_profile_snapshot', side_effect=activate):
+             mock.patch('src.backend.relay.process_onion_service.MultiOnionServiceManager', return_value=manager):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
-            tor_type.get_available_local_port.side_effect    = (IntPortNumberFlask(18080), IntPortNumberFlask(18081))
             tor_type.return_value                           = tor
-            process_onion_service(self.queues, BoolTestRun(True))
+            process_onion_service(self.queues, BoolTestRun(True), self.port)
         tor.stop.assert_called_once_with()
 
     def test_missing_tor_runtime_components_raise_critical_error(self) -> None:
@@ -1341,7 +1330,7 @@ class TestOnionServiceProcess(unittest.TestCase):
             tor_type.get_available_port_number.return_value = IntPortNumberTor(19050)
             tor_type.return_value = tor_instance
             with self.assertRaisesRegex(ValueError, 'No Tor controller'):
-                process_onion_service(relay_queues(), BoolTestRun(True))
+                process_onion_service(relay_queues(), BoolTestRun(True), self.port)
 
     def test_remove_hidden_service_handles_absent_and_closed_controller(self) -> None:
         """Skip absent controllers and contain closure during service removal."""

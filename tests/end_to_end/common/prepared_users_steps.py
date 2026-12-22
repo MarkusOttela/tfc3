@@ -72,8 +72,14 @@ from tests.end_to_end.common.gui_input import check_action_password, reject_over
 from tests.end_to_end.common.hybrid_kex_worker import publish, read_record, reveal_relay_address
 from tests.end_to_end.common.psk_worker import PSKJourney
 from tests.end_to_end.key_exchanges.public_key_comparison_steps import PublicKeyComparisonSteps
-from tests.end_to_end.key_exchanges.psk_exchange_steps import check_psk_delivery_type
-from tests.end_to_end.help.help_steps import browse_help, declassification_help, local_key_help, migration_help, psk_help
+from tests.end_to_end.key_exchanges.psk_lifecycle_steps import check_psk_delivery_type
+from tests.end_to_end.help.help_steps import (
+    browse_help,
+    declassification_help,
+    local_key_help,
+    migration_help,
+    psk_help,
+)
 from tests.end_to_end.settings.application_settings_steps import exercise_application_settings
 from tests.end_to_end.settings.display_name_steps import check_forwarding_name, select_named_recipient
 from tests.end_to_end.settings.settings_cancel_steps import exercise_settings_cancel
@@ -494,7 +500,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
             select(0)
 
         def select(index: int) -> None:
-            """Select each peer card after the previous animation settles."""
+            """Select each canonical peer card after the previous animation settles."""
             if index < len(addresses):
                 self.select_member(addresses[index], lambda: select(index + 1))
                 return
@@ -595,7 +601,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         self.wait('received profile-owned Friends invitation', received, open_form)
 
     def inspect_group_members(self) -> None:
-        """Check that the member cards, Receiver row, and Relay graph refer to the same group."""
+        """Check the chosen member cards, Receiver row, and Relay graph against the same canonical group."""
         window: LocalTestMainWindow = self.window
 
         tx = window.transmitter._conversation_page
@@ -618,7 +624,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         if (row is None or row.data(Qt.ItemDataRole.UserRole) != self.group_uid()
                 or row.data(ReceiverProfileListDelegate.META_ROLE) != group_id
                 or rx._conversation_state.conversations_by_uid[self.group_uid()].detail != f'{group_id} · 3 member(s)'):
-            raise AssertionError('Receiver did not retain the same visible group ID and stored member count')
+            raise AssertionError('Receiver did not retain the same visible group ID and canonical member count')
         buttons = [button for button in dialog.findChildren(QPushButton) if button.text() == 'Cancel']
         if len(buttons) != 1:
             raise AssertionError('Group member inspection had no unique Cancel button')
@@ -678,7 +684,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         self.finish_command()
 
     def check_unread_count(self) -> None:
-        """Check that the contact-row badge matches the Receiver backend's unread count."""
+        """Require the Receiver's canonical unread count and its actual contact-row badge to agree."""
         window: LocalTestMainWindow = self.window
 
         tx = window.transmitter._conversation_page
@@ -751,7 +757,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         self.wait('latest direct messages rendered on both endpoints', rendered, scroll)
 
     def open_contact_fingerprints(self, via_command: bool = False) -> KeyVerificationPopover:
-        """Open the selected contact's fingerprints and compare them with the stored values."""
+        """Open the selected contact's actual fingerprints and require canonical values."""
         window: LocalTestMainWindow = self.window
 
         tx      = window.transmitter._conversation_page
@@ -773,7 +779,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
                                    (popover._contact_fingerprint, contact.contact_fingerprint,
                                     contact.contact_fingerprint_value)):
             if not label.isVisible() or label.text() != text or value == 0 or ''.join(text.split()) != str(value)[:75]:
-                raise AssertionError('Fingerprint popover did not display the full stored numeric fingerprint')
+                raise AssertionError('Fingerprint popover did not display the canonical complete numeric fingerprint')
         return popover
 
     def inspect_contact_fingerprints(self) -> None:
@@ -843,14 +849,14 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         QTest.mouseClick(auth.authenticate_button, Qt.MouseButton.LeftButton)
 
         def saved() -> None:
-            """Keep the stored keys and fingerprints when changing their trust level."""
+            """Retain canonical keys and fingerprints when changing their trust classification."""
             after = tx.contacts_by_address[self.peer_address]
             if (after.user_fingerprint != contact.user_fingerprint
                     or after.contact_fingerprint != contact.contact_fingerprint):
                 raise AssertionError('Fingerprint trust classification replaced the contact fingerprints')
             self.finish_command()
 
-        self.wait('fingerprint trust saved in the contact record and shown in the header',
+        self.wait('fingerprint trust saved in the canonical contact and header',
                   lambda: tx._key_verification_popover is None
                   and tx.contacts_by_address[self.peer_address].trust_level == target
                   and tx.verification_button.text() == str(int(target)), saved)
@@ -1043,7 +1049,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         super().finish_contact()
 
     def publish_fingerprints(self) -> None:
-        """Check that the stored fingerprints are nonzero before comparing endpoints."""
+        """Require nonzero canonical fingerprints before comparing the two endpoints."""
         if self.extra_peer:
             tx = self.window.transmitter._conversation_page
             QTest.mouseClick(tx.verification_button, Qt.MouseButton.LeftButton)
@@ -1054,7 +1060,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
             for label, value in ((popover._user_fingerprint, contact.user_fingerprint_value),
                                  (popover._contact_fingerprint, contact.contact_fingerprint_value)):
                 if value == 0 or ''.join(label.text().split()) != str(value)[:75]:
-                    raise AssertionError('Additional contact displayed an invalid fingerprint')
+                    raise AssertionError('Additional contact displayed an invalid canonical fingerprint')
             QTest.mouseClick(popover._close_button, Qt.MouseButton.LeftButton)
         super().publish_fingerprints()
 
@@ -1096,7 +1102,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         self.finish_command()
 
     def copy_own_address(self) -> None:
-        """Copy the full Main or Work account from Relay without changing the selected chat."""
+        """Copy the canonical Main or Work account from Relay while keeping trusted chat selection unchanged."""
         window: LocalTestMainWindow = self.window
 
         tx    = window.transmitter._conversation_page
@@ -1111,7 +1117,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         record  = 'address' if self.expected_profile == 'main' else 'ordering_Work'
         address = self.required_record(self.side, record)['address']
         if len(address) != 56 or address not in {profile.onion_address for profile in backend.list_profiles()}:
-            raise AssertionError('The address to copy does not match a stored local profile')
+            raise AssertionError('The address to copy does not belong to a canonical local profile')
         other_record  = 'ordering_Work' if self.expected_profile == 'main' else 'address'
         other_address = self.required_record(self.side, other_record)['address']
         tabs          = relay._profile_tabs
@@ -1191,7 +1197,7 @@ class PreparedUsersJourney(ProfileMigrationJourney):
         self.wait('requested own address in Relay', lambda: panel._address_value == address, copied)
 
     def check_contact_profiles(self) -> None:
-        """Keep the exact profile identities across contact creation and restart."""
+        """Capture or retain exact canonical profile identities across contact creation and restart."""
         window: LocalTestMainWindow = self.window
 
         tx    = window.transmitter._conversation_page.backend

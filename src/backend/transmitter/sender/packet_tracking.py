@@ -47,7 +47,10 @@ from src.gui.common.packet_tracking.persistence import persist_packet_tracking_e
 if TYPE_CHECKING:
     from multiprocessing import Queue
 
-    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+    from src.common.crypto.keys.keys_asymmetric_onion_service import (
+        OnionPublicKeyContact,
+        OnionPublicKeyProfile,
+    )
     from src.common.crypto.pt_ct import PassthroughFilePT
     from src.common.entities.assembly_packet import CommandAssemblyPacket
     from src.common.gateway.gateway import Gateway
@@ -65,9 +68,9 @@ if TYPE_CHECKING:
 
 def command_to_receiver_metadata() -> PacketTrackingMetadata:
     """Return metadata for encrypted commands addressed to Receiver Program."""
-    return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                  traffic_direction = PacketTrafficDirection.TO,
-                                  src_dst           = 'Receiver')
+    return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                  traffic_direction=PacketTrafficDirection.TO,
+                                  src_dst='Receiver')
 
 
 PACKET_TRACKING_CORRELATION_ID_LENGTH = 16
@@ -79,28 +82,28 @@ def message_to_receiver_metadata(assembly_packet : MessageAssemblyPacket,
                                  ) -> PacketTrackingMetadata:
     """Return metadata for encrypted message/file assembly packets."""
     packet_type = PacketType.TM_FILE if isinstance(assembly_packet, FileAssemblyPacket) else PacketType.MESSAGE
-    return PacketTrackingMetadata(packet_type       = packet_type,
-                                  traffic_direction = PacketTrafficDirection.TO,
-                                  nick              = nick,
-                                  src_dst           = onion_pub_key.short_address,
-                                  src_dst_full      = onion_pub_key.onion_address)
+    return PacketTrackingMetadata(packet_type=packet_type,
+                                  traffic_direction=PacketTrafficDirection.TO,
+                                  nick=nick,
+                                  src_dst=onion_pub_key.short_address,
+                                  src_dst_full=onion_pub_key.onion_address)
 
 
 def metadata_for_tx_datagram(datagram: 'Datagram') -> PacketTrackingMetadata:
     """Return best-effort metadata for a direct Transmitter gateway datagram."""
     if isinstance(datagram, DatagramFileMulticast):
-        return PacketTrackingMetadata(packet_type       = PacketType.MC_FILE,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = 'Receiver')
+        return PacketTrackingMetadata(packet_type=PacketType.MC_FILE,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst='Receiver')
 
     if isinstance(datagram, DatagramReceiverLocalKey):
-        return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                      traffic_direction = PacketTrafficDirection.TO,
-                                      src_dst           = 'Receiver')
+        return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                      traffic_direction=PacketTrafficDirection.TO,
+                                      src_dst='Receiver')
 
-    return PacketTrackingMetadata(packet_type       = PacketType.COMMAND,
-                                  traffic_direction = PacketTrafficDirection.TO,
-                                  src_dst           = 'Relay')
+    return PacketTrackingMetadata(packet_type=PacketType.COMMAND,
+                                  traffic_direction=PacketTrafficDirection.TO,
+                                  src_dst='Relay')
 
 
 def record_initial_send(packet_tracking_queue : 'O[Queue[PacketTrackingEvent | PacketTrackingSignal]]',
@@ -116,32 +119,32 @@ def record_initial_send(packet_tracking_queue : 'O[Queue[PacketTrackingEvent | P
     _emit_tx_event(packet_tracking_queue,
                    PacketStatus.SENDING,
                    packet_number,
-                   progress_current = 1,
-                   progress_total   = total,
-                   metadata         = metadata,
-                   correlation_id   = correlation_id,
-                   namespace        = gateway.settings.program_id)
+                   progress_current=1,
+                   progress_total=total,
+                   metadata=metadata,
+                   correlation_id=correlation_id,
+                   namespace=gateway.settings.program_id)
 
     for current in range(2, total + 1):
         gateway.resend_cached_packet(packet_number)
         _emit_tx_event(packet_tracking_queue,
                        PacketStatus.SENDING,
                        packet_number,
-                       progress_current = current,
-                       progress_total   = total,
-                       metadata         = metadata,
-                       correlation_id   = correlation_id,
-                       namespace        = gateway.settings.program_id)
+                       progress_current=current,
+                       progress_total=total,
+                       metadata=metadata,
+                       correlation_id=correlation_id,
+                       namespace=gateway.settings.program_id)
 
     gateway.finish_serial_send()
     _emit_tx_event(packet_tracking_queue,
                    PacketStatus.SENT,
                    packet_number,
-                   progress_current = total,
-                   progress_total   = total,
-                   metadata         = metadata,
-                   correlation_id   = correlation_id,
-                   namespace        = gateway.settings.program_id)
+                   progress_current=total,
+                   progress_total=total,
+                   metadata=metadata,
+                   correlation_id=correlation_id,
+                   namespace=gateway.settings.program_id)
 
 
 def make_queued_tracking_context(packet_tracking_queue : 'O[Queue[PacketTrackingEvent | PacketTrackingSignal]]',
@@ -152,8 +155,8 @@ def make_queued_tracking_context(packet_tracking_queue : 'O[Queue[PacketTracking
     _emit_tx_event(packet_tracking_queue,
                    PacketStatus.QUEUED,
                    None,
-                   metadata       = metadata,
-                   correlation_id = correlation_id)
+                   metadata=metadata,
+                   correlation_id=correlation_id)
     return metadata, correlation_id
 
 

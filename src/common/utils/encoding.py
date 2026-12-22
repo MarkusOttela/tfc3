@@ -198,10 +198,10 @@ def b32decode(string           : str,
     """Decode a check-summed Base32 string and verify the checksum."""
     net_id       = bytes(B58Literals.TESTNET_HEADER if public_key else B58Literals.MAINNET_HEADER)
     checksum_len = FieldLength.B58_CHECKSUM
-    base32_text  = ''.join(string.split()).upper()
-    base32_text += '=' * ((8 - len(base32_text) % 8) % 8)
+    normalized   = ''.join(string.split()).upper()
+    normalized  += '=' * ((8 - len(normalized) % 8) % 8)
     try:
-        decoded = base64.b32decode(base32_text, casefold=True)
+        decoded = base64.b32decode(normalized, casefold=True)
     except binascii.Error as e:
         raise ValueError from e
 
@@ -221,11 +221,11 @@ def public_key_checksum_context(key_owner_address     : str,
     expected_length = FieldLength.ONION_ADDRESS
     if (len(key_owner_address) != expected_length
             or len(key_recipient_address) != expected_length):
-        raise ValueError('Public-key checksum addresses must be full Onion Addresses.')
+        raise ValueError('Public-key checksum addresses must be full Onion addresses.')
     try:
         return key_owner_address.encode('ascii') + key_recipient_address.encode('ascii')
     except UnicodeEncodeError as exc:
-        raise ValueError('Public-key checksum addresses must be ASCII Onion Addresses.') from exc
+        raise ValueError('Public-key checksum addresses must be ASCII Onion addresses.') from exc
 
 
 def encode_bound_public_key(public_key            : bytes,
@@ -260,9 +260,9 @@ def decode_bound_public_key(public_key            : str,
 # │                       Bound Public-Key Input                              │
 # └───────────────────────────────────────────────────────────────────────────┘
 
-def filter_bound_public_key_text(public_key : str,
-                                 encoding   : bytes,
-                                 ) -> str:
+def normalize_bound_public_key_text(public_key : str,
+                                    encoding   : bytes,
+                                    ) -> str:
     """Return public-key input filtered for one supported manual encoding."""
     if encoding == PublicKeyEncoding.BASE32:
         allowed_chars = set('abcdefghijklmnopqrstuvwxyz234567')
@@ -289,13 +289,13 @@ def convert_bound_public_key_text(public_key            : str,
                                   key_recipient_address : str,
                                   ) -> str:
     """Convert a complete bound public key or its deterministic checked prefix."""
-    filtered_key = filter_bound_public_key_text(public_key, source_encoding)
-    if not filtered_key:
+    normalized_key = normalize_bound_public_key_text(public_key, source_encoding)
+    if not normalized_key:
         return ''
 
     # Convert a complete, address-bound key exactly when its checksum is valid.
     try:
-        raw_key = decode_bound_public_key(filtered_key,
+        raw_key = decode_bound_public_key(normalized_key,
                                           source_encoding,
                                           key_owner_address,
                                           key_recipient_address)
@@ -309,9 +309,9 @@ def convert_bound_public_key_text(public_key            : str,
 
     # Preserve only bytes determined by the typed prefix; discard ambiguous input.
     if source_encoding == PublicKeyEncoding.BASE32:
-        checked_prefix = _checked_prefix_from_base32_prefix(filtered_key)
+        checked_prefix = _checked_prefix_from_base32_prefix(normalized_key)
     else:
-        checked_prefix = _checked_prefix_from_base58_prefix(filtered_key)
+        checked_prefix = _checked_prefix_from_base58_prefix(normalized_key)
 
     if not checked_prefix.startswith(bytes(B58Literals.TESTNET_HEADER)):
         return ''

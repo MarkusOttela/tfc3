@@ -61,12 +61,12 @@ class ToCPane(QTreeWidget):
 
     def page_title(self, relative_path: str) -> str:
         """Return the display title for a page."""
-        page = self._help_files.relative_page_path(relative_path)
+        page = self._help_files.normalized_page(relative_path)
         return self._page_titles_by_path.get(page, 'Help')
 
     def select_page(self, relative_path: str) -> None:
         """Select the ToC entry for the visible page."""
-        page = self._help_files.relative_page_path(relative_path)
+        page = self._help_files.normalized_page(relative_path)
         item = self._items_by_path.get(page)
         if item is None:
             self.clearSelection()
@@ -94,9 +94,9 @@ class ToCPane(QTreeWidget):
         item          : QTreeWidgetItem
         child_entries : tuple[HelpEntry, ...]
 
-        # Use each page's relative path for selection and title lookup.
+        # Bind page leaves to canonical paths used by selection and title lookup.
         if isinstance(entry, HelpPage):
-            page = self._help_files.relative_page_path(entry.relative_path)
+            page = self._help_files.normalized_page(entry.relative_path)
             item = QTreeWidgetItem([entry.title])
             item.setData(0, Qt.ItemDataRole.UserRole, page)
             self._items_by_path[page] = item

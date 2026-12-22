@@ -669,7 +669,7 @@ class SettingsSteps(SessionSteps):
                   lambda: self.self_destruct_timer_matches(seconds), self.finish_command)
 
     def self_destruct_timer_matches(self, seconds: int) -> bool:
-        """Compare the display with both stored contact records without changing state."""
+        """Compare the display and both canonical contacts without changing state."""
         tx  = self.window.transmitter._conversation_page
         uid = WindowUID(bytes.fromhex(self.contact_uid()))
 
@@ -917,7 +917,7 @@ class SettingsSteps(SessionSteps):
             self.authenticate_history_action()
 
         def saved() -> bool:
-            """Check that both contact stores have the selected policy."""
+            """Require the chosen policy in both canonical contact stores."""
             uid = WindowUID(bytes.fromhex(self.contact_uid()))
             for backend in (tx.backend, self.window.receiver._backend):
                 contact = backend.contact_list.get_contact_by_window_uid(uid)
@@ -1406,7 +1406,7 @@ class SettingsSteps(SessionSteps):
         uid = WindowUID(bytes.fromhex(self.contact_uid()))
 
         def matches() -> bool:
-            """Check the policy saved on Receiver before sending a privacy-sensitive message."""
+            """Require canonical Receiver policy before any privacy-sensitive send."""
             display    = tx.contacts_by_address[self.peer_address]
             tx_contact = tx.backend.contact_list.get_contact_by_window_uid(uid)
             rx_contact = self.window.receiver._backend.contact_list.get_contact_by_window_uid(uid)
@@ -2030,7 +2030,7 @@ class SettingsSteps(SessionSteps):
                 and rx_deadlines == ([deadline] if self.expected_enabled else []))
 
     def received_peer_packet_ids(self) -> set[int]:
-        """Read unique message packet IDs received from the selected peer."""
+        """Read unique message packet IDs received from the canonical selected peer."""
         short_address = OnionPublicKeyContact.from_onion_address(self.peer_address).short_address
 
         packet_ids: set[int] = set()
@@ -2500,7 +2500,7 @@ class SettingsSteps(SessionSteps):
         self.wait('contact nickname policy applied on both endpoints', self.nick_visible, self.finish_command)
 
     def check_group_name_policy(self) -> None:
-        """Change the group name and wait for Receiver to show it."""
+        """Change the real group name and wait for Receiver propagation."""
         tx = self.window.transmitter._conversation_page
         group_id = self.required_record(User.Alice, 'group')['id']
         self._click_settings_recipient(tx.group_selector(group_id))
@@ -2518,7 +2518,7 @@ class SettingsSteps(SessionSteps):
             self.authenticate_history_action()
 
         def names_match() -> bool:
-            """Check that Source and Receiver both show the new group name."""
+            """Check that the group name has propagated to both endpoint views."""
             entries = self.window.receiver._conversation_page._conversation_state.conversations_by_uid.values()
             return (tx.groups_by_id[group_id].name == self.expected_nick
                     and tx.conversation_title.text() == self.expected_nick
@@ -2702,7 +2702,7 @@ class SettingsSteps(SessionSteps):
         self.finish_command()
 
     def check_setting_owner(self) -> None:
-        """Check the new setting on Receiver or in both saved Gateway files."""
+        """Wait for Receiver propagation or inspect both Gateway JSON records."""
         tx = self.window.transmitter._conversation_page.backend
         rx = self.window.receiver._conversation_page._backend
         if self.expected_target == 'receiver':
@@ -2722,16 +2722,16 @@ class SettingsSteps(SessionSteps):
             raise AssertionError(f'Unknown setting owner: {self.expected_target}')
 
     def check_relay_transfer_settings(self) -> None:
-        """Check Relay's effective resend tracking and automatic replay settings."""
-        backend = self.window.relay.backend
-        if backend is None:
-            raise AssertionError('The Relay backend was missing during transfer settings checks')
+        """Check Relay's replay count and verify that only Relay waits for resends."""
+        relay = self.window.relay
         if self.window.transmitter._conversation_page.traffic_masking_enabled():
             raise AssertionError('Normal-mode settings checks ran with traffic masking enabled')
-
-        expected = {'Resend tracking': 'Enabled', 'Relay autoreplay count': '3'}
-        self.wait('resend tracking and automatic replay policies reach Relay',
-                  lambda: dict(backend.relay_setting_lines()).items() >= expected.items(), self.finish_command)
+        self.wait('transfer policies reach Relay and Receiver packet tables',
+                  lambda: dict(relay._backend.relay_setting_lines()).items() >= {
+                      'Resend tracking': 'Enabled', 'Relay autoreplay count': '3'}.items()
+                  and relay._packet_tracking_page._require_resends_enabled
+                  and not self.window.receiver._packet_tracking_page._require_resends_enabled,
+                  self.finish_command)
 
     @staticmethod
     def _settings_packet_rows(page: PacketTrackingPage) -> list[PacketTrackingRow]:
@@ -2848,7 +2848,8 @@ class SettingsSteps(SessionSteps):
                     'values': dict(relay._backend.relay_setting_lines()),
                     'sample': {'requester': requester,
                                'request_card_present': (self.own_address, requester)
-                               in relay._contact_request_cards_by_address},
+                               in relay._contact_request_cards_by_address,
+                               'resend_tracking_enabled': relay._packet_tracking_page._require_resends_enabled},
                 },
                 'transmitter': {
                     'values': {'double_space_action': str(tx.backend.settings.double_space_action)},
@@ -2939,17 +2940,19 @@ class SettingsSteps(SessionSteps):
                     and dict(relay._backend.relay_setting_lines()) == owners['relay']['values']
                     and (snapshot['identity']['own_address'], owners['relay']['sample']['requester'])
                     in relay._contact_request_cards_by_address
+                    and relay._packet_tracking_page._require_resends_enabled
+                    == owners['relay']['sample']['resend_tracking_enabled']
                     and gateway_matches)
 
         self.wait('saved owner values and request card restored after restart', owners_restored, self.finish_command)
 
     def check_restored_transfer_policies(self) -> None:
-        """Wait for default replay and logging settings before enabling masking."""
+        """Wait until default replay/log policies propagate before the masking phase."""
         tx = self.window.transmitter._conversation_page.backend
         rx = self.window.receiver._conversation_page._backend
 
         def restored() -> bool:
-            """Check that all three programs show their expected transfer and access settings."""
+            """Check that ordinary transfer and access policies have propagated."""
             settings = tx.settings
             return (all(bool(getattr(settings, key)) for key in ('auth_clear_packet_history',
                     'auth_contact_nickname', 'auth_group_name', 'ask_password_for_log_access'))

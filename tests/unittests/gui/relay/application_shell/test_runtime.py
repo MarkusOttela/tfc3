@@ -244,7 +244,7 @@ class TestRelayRuntime(unittest.TestCase):
         self.backend.stop_processes.assert_not_called()
 
     def test_monitor_ignores_empty_and_unrelated_commands_but_closes_for_exit_or_wipe(self) -> None:
-        """Read each exit or wipe command once and ignore unrelated queue values."""
+        """Consume lifecycle commands once without treating arbitrary queue values as shutdown."""
         self.window._poll_backend()
         self.window._poll_process_monitor()
         self.window._backend = cast(RelayProgram, self.backend)
@@ -269,7 +269,7 @@ class TestRelayRuntime(unittest.TestCase):
         self.backend.stop_processes.assert_called_once_with()
 
     def test_poll_honors_exit_and_wipe_before_checking_worker_health(self) -> None:
-        """Close on exit or wipe and treat the resulting worker exits as expected."""
+        """Close on lifecycle commands without reporting the resulting worker exits as failures."""
         self.window._backend = cast(RelayProgram, self.backend)
         for command in (MonitorQueueSignal.EXIT, MonitorQueueSignal.WIPE):
             with self.subTest(command=command):

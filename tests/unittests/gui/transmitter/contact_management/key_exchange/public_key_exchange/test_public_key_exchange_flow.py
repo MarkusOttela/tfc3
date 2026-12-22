@@ -337,7 +337,7 @@ class TestPublicKeyExchangeFlow(unittest.TestCase):
         self.assertEqual(self.dialog._status.text(), 'Resend failed')
         self.assertFalse(self.dialog._resend_timer.isActive())
 
-    def test_owner_connects_ok_and_both_buttons_hide_after_acceptance(self) -> None:
+    def test_external_ok_and_help_controls_keep_owner_wiring_and_hide_after_acceptance(self) -> None:
         """An embedded owner alone connects OK, preventing duplicate backend submission."""
         ok = QPushButton(self.owner)
         help_button = QPushButton('Help', self.owner)

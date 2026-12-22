@@ -26,7 +26,7 @@ import unittest
 from src.common.crypto.psk_printable import (
     decode_printable_psk,
     encode_printable_psk,
-    clean_printed_psk_text,
+    normalize_printable_psk,
     PRINTABLE_PSK_CHECKSUM_SIZE,
     printable_psk_encoded_length,
     printable_psk_groups,
@@ -41,7 +41,7 @@ class TestPrintablePSK(unittest.TestCase):
     """Test the complete printable PSK encoding and validation boundary."""
 
     def test_encoding_matches_standard_base32_with_blake2b_checksum(self) -> None:
-        """Append the specified checksum and emit unpadded uppercase Base32."""
+        """Append the specified checksum and emit canonical unpadded uppercase Base32."""
         psk_data = b'printable pre-shared key'
         checksum = hashlib.blake2b(psk_data, digest_size=7).digest()
         expected = base64.b32encode(psk_data + checksum).decode().rstrip('=')
@@ -52,20 +52,20 @@ class TestPrintablePSK(unittest.TestCase):
         self.assertEqual(decode_printable_psk(encoded), psk_data)
 
     def test_decoder_accepts_human_grouping_whitespace_and_lowercase(self) -> None:
-        """Remove grouping and accept lowercase letters before decoding."""
+        """Normalize common transcription formatting before decoding."""
         psk_data = b'grouped secret'
         encoded  = encode_printable_psk(psk_data)
         grouped  = f'  {encoded[:5].lower()}-{encoded[5:10]}\n\t{encoded[10:].lower()}  '
 
-        self.assertEqual(clean_printed_psk_text(grouped), encoded)
+        self.assertEqual(normalize_printable_psk(grouped), encoded)
         self.assertEqual(decode_printable_psk(grouped),    psk_data)
 
-    def test_printed_key_text_rejects_non_base32_characters(self) -> None:
+    def test_normalizer_rejects_characters_outside_the_base32_alphabet(self) -> None:
         """Reject ambiguous digits, punctuation, and non-ASCII input."""
         for encoded in ('ABC10', 'ABC_DE', 'ABCÄDE'):
             with self.subTest(encoded=encoded):
                 with self.assertRaisesRegex(ValueError, 'invalid Base32 characters'):
-                    clean_printed_psk_text(encoded)
+                    normalize_printable_psk(encoded)
 
     def test_decoder_rejects_malformed_base32(self) -> None:
         """Translate low-level Base32 errors to the printable PSK error contract."""
@@ -92,7 +92,7 @@ class TestPrintablePSK(unittest.TestCase):
                         decode_printable_psk(malformed)
 
     def test_decoder_rejects_changed_checksum_bits_with_zero_tail_padding(self) -> None:
-        """Check the checksum even when the final Base32 character has valid padding bits."""
+        """Keep checksum validation effective when the final character is canonical."""
         psk_data = bytes(range(71))
         encoded  = encode_printable_psk(psk_data)
         alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'

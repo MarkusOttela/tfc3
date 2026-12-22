@@ -59,6 +59,7 @@ def received_file_path(anchor: str) -> O[Path]:
 
 class ReceiverFileReceptionMixin:
     """Renders per-conversation file progress and handles completed-file anchors."""
+
     _conversation_state : 'ReceiverConversationState'
     _messages           : 'EphemeralMsgLog'
     _messages_viewport  : QWidget

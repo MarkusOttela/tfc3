@@ -94,7 +94,7 @@ class DatagramBlockContact(DatagramRelayCommand):
         onion_address_bytes = contact_fields[:-FieldLength.ENCODED_BOOLEAN]
         blocked_byte        = contact_fields[-FieldLength.ENCODED_BOOLEAN:]
         if blocked_byte not in (b'\x00', b'\x01'):
-            raise ValidationError('Contact-blocking command requires a boolean byte of 0x00 or 0x01.')
+            raise ValidationError('Contact-blocking command had a non-canonical boolean.')
 
         try:
             profile_pub_key = OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(profile_bytes))

@@ -258,7 +258,7 @@ class TestRecipientLists(unittest.TestCase):
             QStyleOptionViewItem(), self.contacts.model().index(0, 0)).height(), 72)
 
     def prepare_drag(self) -> None:
-        """Show the recipient list and allow its rows to be reordered."""
+        """Show the recipient list and enable internal moves for its canonical rows."""
         self.owner.resize(440, 360)
         self.contacts.resize(420, 320)
         self.contacts.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)

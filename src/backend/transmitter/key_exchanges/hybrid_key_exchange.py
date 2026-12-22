@@ -35,10 +35,17 @@ from src.backend.transmitter.sender.public_key_input import PublicKeyInputUpdate
 from src.common.crypto.algorithms.blake2b import blake2b
 from src.common.crypto.algorithms.x448 import X448
 from src.common.crypto.fingerprint import FingerprintContact, FingerprintUser
-from src.common.crypto.hybrid_key_exchange import derive_hybrid_subkeys, HybridPublicKey, user_uses_ml_kem_public_key
+from src.common.crypto.hybrid_key_exchange import (
+    derive_hybrid_subkeys,
+    HybridPublicKey,
+    user_uses_ml_kem_public_key,
+)
 from src.common.crypto.keys.keys_asymmetric_hybrid_mlkem import MLKEMCiphertextBytes, MLKEMPrivateKey, MLKEMPublicKey
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PrivKey, X448PubKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import HeaderKeyContact, MessageKeyContact, MLKEMSharedKey
 from src.common.crypto.keys.pending_key import PendingKey, PendingKeyState
 from src.common.entities.confirm_code import ConfirmationCode
@@ -69,7 +76,8 @@ from src.datagrams.tx_rp.public_key import DatagramHybridPublicKey
 
 
 class HybridKeyExchangeBackend:
-    """Manage MLKEM1024-X448 contact setup on Transmitter."""
+    """Own the Transmitter lifecycle for MLKEM1024-X448 contact setup."""
+
     settings               : Settings
     queues                 : TxQueue
     contact_list           : ContactList
@@ -95,17 +103,16 @@ class HybridKeyExchangeBackend:
         if kex_type != KexMethod.MLKEM1024_X448:
             raise NotImplementedError('The GUI currently supports MLKEM1024-X448 contact setup only.')
 
-        address_text = ''.join(address.split())
-        validate_onion_addr(address_text, self.onion_service.onion_addr_user)
-        pub_key_contact = OnionPublicKeyContact.from_onion_address(address_text)
+        normalized_address = ''.join(address.split())
+        validate_onion_addr(normalized_address, self.onion_service.onion_addr_user)
+        pub_key_contact = OnionPublicKeyContact.from_onion_address(normalized_address)
         profile_pub_key = self.onion_service.profiles.active_profile_pub_key
-
         if (not self.contact_list.has_onion_pub_key(pub_key_contact, profile_pub_key)
                 and len(self.contact_list.get_contacts_for_profile(profile_pub_key))
                 >= self.settings.max_number_of_contacts):
             raise RuntimeError(f'TFC settings only allow {self.settings.max_number_of_contacts} addresses.')
 
-        contact_nick_str = nick.strip() or address_text[:FieldLength.ONION_ADDRESS_TRUNC]
+        contact_nick_str = nick.strip() or normalized_address[:FieldLength.ONION_ADDRESS_TRUNC]
         validate_nick(contact_nick_str,
                       self.contact_list,
                       self.group_list,
@@ -113,7 +120,7 @@ class HybridKeyExchangeBackend:
                       self.onion_service.profiles.active_profile_pub_key)
         contact_nick = Nick(contact_nick_str)
 
-        # Ensure the contact exists in the database before saving private state for it.
+        # Ensure the canonical contact exists before binding recoverable private state to it.
         if not self.contact_list.has_onion_pub_key(pub_key_contact):
             self.contact_list.add_contact(pub_key_contact,
                                           contact_nick,
@@ -125,7 +132,7 @@ class HybridKeyExchangeBackend:
                                           self.settings.show_notifications_by_default)
 
         contact     = self.contact_list.get_contact_by_pub_key(pub_key_contact)
-        pending_key = self.pending_keys.get(address_text)
+        pending_key = self.pending_keys.get(normalized_address)
 
         cached_contact_key = self._cached_contact_public_key_from_pending(pending_key)
         cached_encoding    = self._cached_contact_public_key_encoding_from_pending(pending_key)
@@ -195,11 +202,11 @@ class HybridKeyExchangeBackend:
         if not pending_contact_confirmed:
             self.resend_pending_contact()
 
-        key = self._format_public_key_exchange_key(x448_public_key_user, hybrid_key_store, str(self.onion_service.onion_addr_user), address_text)
+        key = self._format_public_key_exchange_key(x448_public_key_user, hybrid_key_store, str(self.onion_service.onion_addr_user), normalized_address)
 
         return MLKEM1024X448PublicKeyDisplay(contact_nick                  = contact_nick.value,
                                              user_address                  = str(self.onion_service.onion_addr_user),
-                                             contact_address               = address_text,
+                                             contact_address               = normalized_address,
                                              key                           = key,
                                              contact_public_key            = cached_contact_key,
                                              contact_public_key_encoding   = cached_encoding,
@@ -216,14 +223,14 @@ class HybridKeyExchangeBackend:
                                   profile_id_hex  : O[str] = None) -> None:
         """Queue partial contact-account input for Relay-side comparison feedback."""
         raise_if_traffic_masking(self.settings)
-        partial_address_text = ''.join(partial_address.split()).lower()[:FieldLength.ONION_ADDRESS]
-        profile_pub_key      = (self.onion_service.profiles.active_profile_pub_key
-                                if profile_id_hex is None else OnionPublicKeyProfile(
-                                    Ed25519PublicKey.from_public_bytes(bytes.fromhex(profile_id_hex))))
+        normalized_address = ''.join(partial_address.split()).lower()[:FieldLength.ONION_ADDRESS]
+        profile_pub_key    = (self.onion_service.profiles.active_profile_pub_key
+                              if profile_id_hex is None else OnionPublicKeyProfile(
+                                  Ed25519PublicKey.from_public_bytes(bytes.fromhex(profile_id_hex))))
         queue_relay_datagram(self.queues,
                              DatagramRelayPartialTFCAddress(
                                  profile_pub_key,
-                                 partial_address_text.encode()))
+                                 normalized_address.encode()))
 
     def queue_partial_mlkem1024x448_public_key(self,
                                                partial_public_key : str,
@@ -239,19 +246,19 @@ class HybridKeyExchangeBackend:
         max_length = (CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY
                       if encoding == PublicKeyEncoding.BASE32
                       else CryptoVarLength.ENCODED_B58_HYBRID_PUB_KEY)
-        partial_key_text = partial_public_key[:max_length]
+        normalized_key = partial_public_key[:max_length]
 
         if store:
             if pending.hybrid_key_store is not None:
                 self._store_pending_hybrid_state(pending.contact,
-                                                 partial_key_text,
+                                                 normalized_key,
                                                  encoding,
                                                  pending.hybrid_key_store,
                                                  pending.is_new_key_exchange,
                                                  persist=False)
             else:
                 self.pending_keys.add_partial_public_key(pending.pub_key_contact.onion_address,
-                                                         partial_key_text,
+                                                         normalized_key,
                                                          encoding,
                                                          pending.contact.profile_pub_key,
                                                          persist=False)
@@ -259,9 +266,9 @@ class HybridKeyExchangeBackend:
         snapshot = DatagramRelayPartialMLKEM1024X448PublicKey(
             pending.contact.profile_pub_key,
             pending.contact.onion_pub_key,
-            partial_key_text.encode('ascii'),
+            normalized_key.encode('ascii'),
             encoding)
-        self.queues.relay_packet.put(PublicKeyInputUpdate(snapshot, sync or len(partial_key_text) == max_length))
+        self.queues.relay_packet.put(PublicKeyInputUpdate(snapshot, sync or len(normalized_key) == max_length))
 
     def save_mlkem1024x448_public_key_input(self) -> None:
         """Persist the current in-memory draft after typing pauses."""
@@ -305,15 +312,15 @@ class HybridKeyExchangeBackend:
         if not pending_key_material.pending_contact_confirmed:
             raise RuntimeError('Confirm pending contact delivery with Receiver first.')
 
-        key_text = ''.join(public_key.split())
-        if key_text == '':
+        normalized_key = ''.join(public_key.split())
+        if normalized_key == '':
             self._queue_mlkem1024x448_public_key()
             raise RuntimeError('Public key resent.')
 
         try:
-            contact_public_key_bytes = self._decode_contact_public_key(key_text, encoding)
+            contact_public_key_bytes = self._decode_contact_public_key(normalized_key, encoding)
         except ValueError as error:
-            self._report_invalid_public_key(key_text)
+            self._report_invalid_public_key(normalized_key)
             raise RuntimeError(
                 'Checksum error - Check Relay Program feedback for incorrect letters.') from error
 
@@ -334,7 +341,7 @@ class HybridKeyExchangeBackend:
                                                                     key_parts.ml_kem_value)
 
         shared_key_x448 = X448.shared_key(private_key = pending_key_material.x448_private_key_user.x448_private_key,
-                                          public_key  = x448_public_key_contact.x448_public_key)
+                                         public_key  = x448_public_key_contact.x448_public_key)
 
         # Encapsulation may have replaced our ML-KEM public key with response ciphertext.
         local_ml_kem_material = hybrid_key_store.ml_kem_key_material_user
@@ -350,7 +357,7 @@ class HybridKeyExchangeBackend:
 
         # Save exchange progress before making the derived keys available for confirmation.
         self._store_pending_hybrid_state(pending_key_material.contact,
-                                         key_text,
+                                         normalized_key,
                                          encoding,
                                          hybrid_key_store,
                                          pending_key_material.is_new_key_exchange)
@@ -416,15 +423,14 @@ class HybridKeyExchangeBackend:
         """Validate contact key text without deriving or persisting session keys."""
         raise_if_traffic_masking(self.settings)
         pending = self._require_pending_mlkem1024x448()
-
-        key_text = ''.join(public_key.split())
-        if key_text == '':
+        normalized_key = ''.join(public_key.split())
+        if normalized_key == '':
             return
 
         try:
-            public_key_bytes = self._decode_contact_public_key(key_text, encoding)
+            public_key_bytes = self._decode_contact_public_key(normalized_key, encoding)
         except ValueError as error:
-            self._report_invalid_public_key(key_text)
+            self._report_invalid_public_key(normalized_key)
             raise RuntimeError(
                 'Checksum error - Check Relay Program feedback for incorrect letters.') from error
 
@@ -660,8 +666,8 @@ class HybridKeyExchangeBackend:
             hybrid_key_store.use_user_pubkey_and_contact_ct,
             shared_secret,
             is_new_key_exchange,
-            profile_pub_key = contact.profile_pub_key,
-            persist         = persist)
+            profile_pub_key=contact.profile_pub_key,
+            persist=persist)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                  Contact Material Validation and KEM Role                 │
@@ -785,7 +791,7 @@ class HybridKeyExchangeBackend:
 
     @staticmethod
     def _cached_contact_public_key_encoding_from_pending(pending_key: O[PendingKey]) -> bytes:
-        """Use the saved manual-key encoding if present, or the default."""
+        """Read the persisted manual-key encoding or use the canonical default."""
         if pending_key is None or pending_key.record_state is not PendingKeyState.LOCAL_EXCHANGE:
             return PublicKeyEncoding.BASE32
         return pending_key.encoding

@@ -527,7 +527,7 @@ class TestContactKeyUpdate(unittest.TestCase):
                 self.contacts.end_key_exchange.assert_called_once_with()
                 self.keys.end_key_exchange.assert_called_once_with()
 
-    def test_failed_write_raises_storage_error_before_committing(self) -> None:
+    def test_storage_failure_during_writes_propagates_without_committing(self) -> None:
         """Release staging while leaving recovery files intact after a write failure."""
         error = OSError('disk full')
         with self.assertRaises(OSError) as raised:
@@ -619,7 +619,7 @@ class TestCapacityAndProfileUpdates(unittest.TestCase):
             call.groups.end_profile_update()])
 
     def test_interrupted_updates_release_stores_and_preserve_the_cause(self) -> None:
-        """Require a restart after loop errors and raise the original storage error."""
+        """Require restart after loop errors and propagate storage failures unchanged."""
         for profile_update in (False, True):
             for error in (KeyError('missing'), KeyboardInterrupt(), SoftError('interrupted', output=False),
                           OSError('disk full')):

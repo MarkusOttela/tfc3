@@ -58,6 +58,7 @@ TM_NOISE_BATCH_ID = bytes(TM_CANCEL_BATCH_ID_LENGTH)
 @dataclass(frozen=True, slots=True)
 class MessageRequest:
     """Plaintext, stable message ID, creation time, and sender preferences."""
+
     plaintext  : StrPlaintextMessage
     is_whisper : BoolIsWhisperedMessage = BoolIsWhisperedMessage(False)
     timestamp  : datetime               = field(default_factory=datetime.now)
@@ -111,6 +112,7 @@ class MessageInput(Protocol):
 @dataclass(slots=True)
 class GeneratedMessageWindow:
     """Explicit recipients used by internally generated message delivery."""
+
     window_uid          : WindowUID
     window_contacts     : list[Contact]
     group               : O['Group'] = None
@@ -128,7 +130,7 @@ class GeneratedMessageWindow:
 
     @property
     def uid_tbytes(self) -> BytesWindowUID:
-        """Return the window ID as BytesWindowUID."""
+        """Return the semantic window identity bytes."""
         return BytesWindowUID(self.uid_bytes)
 
     @property
@@ -148,6 +150,7 @@ class GeneratedMessageWindow:
 
 class PacketWindow(Protocol):
     """Selected-recipient state required by packet construction."""
+
     group               : O['Group']
     traffic_masking_uid : O[bytes]
 
@@ -165,11 +168,11 @@ class PacketWindow(Protocol):
 
     @property
     def uid_tbytes(self) -> 'BytesWindowUID':
-        """Return the window ID as BytesWindowUID."""
+        """Return the semantic window identity bytes."""
 
     @property
     def log_messages_tbytes(self) -> 'BoolLogMessages':
-        """Return whether message logging is enabled for the recipients."""
+        """Return the semantic message-logging setting."""
 
     def __iter__(self) -> Iterator['Contact']:
         """Iterate over recipient contacts."""

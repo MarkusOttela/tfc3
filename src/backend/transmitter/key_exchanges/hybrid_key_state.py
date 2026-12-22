@@ -37,6 +37,7 @@ from src.common.utils.validators import validate_ml_kem_key_material
 @dataclass(slots=True)
 class PendingMLKEM1024X448Exchange:
     """Mutable state for one unfinished Transmitter hybrid key exchange."""
+
     pub_key_contact           : OnionPublicKeyContact
     nick                      : Nick
     contact                   : Contact

@@ -432,7 +432,7 @@ class HistorySteps(ProfileSteps):
         return True
 
     def missing_texts(self) -> list[str]:
-        """Return the forbidden message markers as a list of strings."""
+        """Normalize one or several forbidden message markers."""
         if isinstance(self.expected_missing, list):
             return [str(text) for text in self.expected_missing]
         return [str(self.expected_missing)] if self.expected_missing else []

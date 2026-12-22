@@ -37,15 +37,15 @@ from src.common.statics import DomainSeparator
 
 
 class TestDeliveryReceipt(unittest.TestCase):
-    """Test exact acknowledgement tokens and verification of complete wire deliveries."""
+    """Test canonical acknowledgements and verification of complete wire deliveries."""
 
-    def test_decode_accepts_exact_tokens_including_the_first_request(self) -> None:
-        """Preserve every token byte and require lowercase hexadecimal text."""
+    def test_decode_accepts_exact_canonical_tokens_including_the_first_request(self) -> None:
+        """Preserve every token byte while requiring canonical hexadecimal text."""
         for token in (FIRST_DELETE_TOKEN, bytes(range(DELIVERY_CHECKSUM_SIZE)), b'\xff' * DELIVERY_CHECKSUM_SIZE):
             with self.subTest(token=token):
                 self.assertEqual(decode_delete_token(token.hex()), token)
 
-    def test_decode_rejects_wrong_lengths_invalid_hex_uppercase_and_spaces(self) -> None:
+    def test_decode_rejects_wrong_lengths_invalid_hex_and_noncanonical_spelling(self) -> None:
         """Reject ambiguous token encodings before they reach confirmation logic."""
         for encoded in ('', '00', '00' * (DELIVERY_CHECKSUM_SIZE + 1),
                         'gg' * DELIVERY_CHECKSUM_SIZE, 'AB' * DELIVERY_CHECKSUM_SIZE,

@@ -62,9 +62,9 @@ class PublicKeyClearPopover(PopoverBase):
     def __init__(self, parent: QWidget, on_clear: Callable[[], None]) -> None:
         """Create a destructive clear confirmation beside the input controls."""
         super().__init__(parent,
-                         title       = 'Clear Public Key',
-                         object_name = 'publicKeyClearPopover',
-                         arrow_tip_x = 0)
+                         title='Clear Public Key',
+                         object_name='publicKeyClearPopover',
+                         arrow_tip_x=0)
         self.setMinimumWidth(380)
         self.setStyleSheet(f'''
             QWidget#publicKeyClearPopover,
@@ -646,8 +646,8 @@ class MLKEM1024X448KeyExchangeDialog(QDialog):
             self._backend.queue_partial_mlkem1024x448_public_key(
                 self._contact_public_key.partial_public_key_text(),
                 self._contact_public_key.encoding,
-                store = False,
-                sync  = True)
+                store=False,
+                sync=True)
         except PUBLIC_KEY_OPERATION_ERRORS as error:
             self._set_status(str(error))
             return
@@ -687,7 +687,7 @@ class MLKEM1024X448KeyExchangeDialog(QDialog):
             label.setVisible(label is target and bool(message))
             label.setStyleSheet('')
 
-        # Use the warning or success color when requested.
+        # Apply semantic result color only when the caller requested one.
         if caution:
             target.setStyleSheet(f'background: transparent; color: {TEXT_CAUTION};')
         elif success:

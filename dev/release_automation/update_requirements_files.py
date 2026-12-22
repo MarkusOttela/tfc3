@@ -131,7 +131,7 @@ def read_pypi_cache(cache_path: Path, legacy_timestamp_path: Path) -> PyPICache 
         if not isinstance(timestamp, str) or not isinstance(releases, dict):
             return None
         last_update = datetime.fromisoformat(timestamp)
-        if last_update.tzinfo is None or not timedelta() <= datetime.now(UTC) - last_update < CACHE_MAX_AGE:
+        if last_update.tzinfo is None or not timedelta(0) <= datetime.now(UTC) - last_update < CACHE_MAX_AGE:
             return None
         return PyPICache(last_update=timestamp, releases=releases)
     except (FileNotFoundError, ValueError):

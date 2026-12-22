@@ -212,7 +212,7 @@ class TestReceiverWindowState(unittest.TestCase):
     # │                             Backend connection                            │
     # └───────────────────────────────────────────────────────────────────────────┘
 
-    def test_selection_properties_identify_contact_group_and_system_logs(self) -> None:
+    def test_selection_properties_bind_contact_group_and_system_logs_to_their_canonical_identity(self) -> None:
         """Alice's two profiles cannot select each other's log even with the same remote public key."""
         for contact in (self.alice, self.bob, self.family):
             window = self.make_window(WindowUID.for_contact(contact))

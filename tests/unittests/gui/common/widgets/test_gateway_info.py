@@ -39,7 +39,7 @@ def gateway(*, local_testing: bool = False, qubes: bool = False,
 # └───────────────────────────────────────────────────────────────────────────┘
 
 class TestGatewayInformation(unittest.TestCase):
-    """Check that each gateway displays its own settings and security notice."""
+    """Display the active gateway's settings and warning severity without cross-wiring."""
 
     def test_local_testing_describes_socket_and_warns_about_lost_endpoint_security(self) -> None:
         """Local testing must never display the hardware-isolation assurance."""

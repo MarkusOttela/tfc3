@@ -193,7 +193,7 @@ def browse_help(journey: 'PreparedUsersJourney') -> None:
 
 def browse_wiki_overview(help_popover: TransmitterHelpPopover) -> None:
     """Resize overview illustrations and follow links to article sections."""
-    check_help_page(help_popover, 'Help.md')
+    check_help_page(help_popover, 'overview.md')
     wide     = check_help_images(help_popover)
     splitter = help_popover.findChild(QSplitter, 'transmitterHelpContent')
     if splitter is None:
@@ -210,32 +210,37 @@ def browse_wiki_overview(help_popover: TransmitterHelpPopover) -> None:
     QTest.mousePress(handle, Qt.MouseButton.LeftButton, pos=start)
     QTest.mouseMove(handle, start - QPoint(140, 0), delay=20)
     QTest.mouseRelease(handle, Qt.MouseButton.LeftButton, pos=start - QPoint(140, 0))
-    choose_article(help_popover, '2_local_key_1_setup.md')
+    choose_article(help_popover, 'key_exchanges/local_key_setup.md')
     check_help_images(help_popover)
-    choose_article(help_popover, 'Help.md')
-    follow_article_link(help_popover, 'Address-based exfiltration', '0_threat_model_3_attacks.md',
+    choose_article(help_popover, 'overview.md')
+    follow_article_link(help_popover, 'Address-based exfiltration', 'threat_model/threat_model_2_attacks.md',
                         'Address-based key exfiltration')
-    choose_article(help_popover, 'Help.md')
-    follow_article_link(help_popover, 'Message-based exfiltration', '0_threat_model_3_attacks.md',
+    choose_article(help_popover, 'overview.md')
+    follow_article_link(help_popover, 'Message-based exfiltration', 'threat_model/threat_model_2_attacks.md',
                         'Message-based exfiltration')
 
 
+# noinspection PyProtectedMember
 def browse_installed_wiki(help_popover: TransmitterHelpPopover) -> None:
     """Follow installed security design, PSK, migration, and data diode links."""
-    choose_article(help_popover, '0_threat_model_1_overview.md')
-    follow_article_link(help_popover, 'Attacks Against TFC', '0_threat_model_3_attacks.md')
-    choose_article(help_popover, '15_security_design_1_security_design.md')
-    follow_article_link(help_popover, 'Split TCB architecture', '15_security_design_2_the_issue_of_endpoint_security.md',
+    if 'Home.md' not in help_popover._toc._items_by_path:
+        raise AssertionError('Install the rendered wiki to exercise Wiki Home and its linked Help articles')
+
+    choose_article(help_popover, 'Home.md')
+    follow_article_link(help_popover, 'Attacks Against TFC', 'threat_model/threat_model_2_attacks.md')
+    choose_article(help_popover, 'Home.md')
+    follow_article_link(help_popover, 'Security Design', 'security_design/security_design.md')
+    follow_article_link(help_popover, 'Split TCB architecture', 'security_design/the_issue_of_endpoint_security.md',
                         'Split TCB architecture')
 
-    choose_article(help_popover, '15_security_design_1_security_design.md')
-    follow_article_link(help_popover, 'Pre-shared keys', '15_security_design_10_psk.md')
-    choose_article(help_popover, '7_psk_4_exchange.md')
-    follow_article_link(help_popover, 'PSK overview', '7_psk_1_overview.md', 'Fetching The PSK Can Be Dangerous')
+    choose_article(help_popover, 'Home.md')
+    follow_article_link(help_popover, 'Pre-shared keys', 'key_exchanges/psk_disclaimer.md')
+    choose_article(help_popover, 'key_exchanges/psk_exchange.md')
+    follow_article_link(help_popover, 'PSK overview', 'key_exchanges/psk_disclaimer.md',
+                        'Fetching The PSK Can Be Dangerous')
 
-    choose_article(help_popover, '18_other_4_update_log.md')
-    follow_article_link(help_popover, 'issuing a migration request to contacts',
-                        '11_profile_migration_1_migrate_contacts.md')
+    choose_article(help_popover, 'update_log.md')
+    follow_article_link(help_popover, 'issuing a migration request to contacts', 'migration/profile_migration.md')
 
     choose_article(help_popover, '14_tfc_settings_1_transmitter_settings.md')
     page = '14_tfc_settings_2_data_diode_configuration.md'
@@ -252,7 +257,7 @@ def zoom_help_illustration(help_popover: TransmitterHelpPopover) -> None:
     match    = document.find('\ufffc')
     while not match.isNull():
         image = match.charFormat().toImageFormat()
-        if Path(image.name()).stem.partition('_')[2] == 'add_second_interface':
+        if Path(image.name()).name.partition('_')[2] == 'add_second_interface.png':
             break
         match = document.find('\ufffc', match)
     else:
@@ -335,9 +340,9 @@ def migration_help(journey: 'PreparedUsersJourney') -> None:
     help_popover = tx._help_popover
     if help_popover is None:
         raise AssertionError('Migration did not open Help')
-    check_help_page(help_popover, '11_profile_migration_1_migrate_contacts.md')
+    check_help_page(help_popover, 'migration/profile_migration.md')
     check_help_images(help_popover)
-    choose_article(help_popover, '11_profile_migration_2_change_address.md')
+    choose_article(help_popover, 'migration/changing_contact_address.md')
     check_help_images(help_popover)
     close_help(help_popover)
     if (view.profile_choice != choice or view.selected_contacts != selected or not view.ok_button.isEnabled()
@@ -394,12 +399,13 @@ def psk_help(journey: 'PreparedUsersJourney') -> None:
         help_popover = tx._help_popover
         if help_popover is None:
             raise AssertionError('The unfinished contact form did not open Help')
-        check_help_page(help_popover, '5_contacts_1_add_contact.md')
-        choose_article(help_popover, '7_psk_4_exchange.md')
-        follow_article_link(help_popover, 'PSK overview', '7_psk_1_overview.md', 'Fetching The PSK Can Be Dangerous')
-        choose_article(help_popover, '7_psk_5_import_printouts.md')
+        check_help_page(help_popover, 'key_exchanges/add_new_contact.md')
+        choose_article(help_popover, 'key_exchanges/psk_exchange.md')
+        follow_article_link(help_popover, 'PSK overview', 'key_exchanges/psk_disclaimer.md',
+                            'Fetching The PSK Can Be Dangerous')
+        choose_article(help_popover, 'key_exchanges/psk_import_printout.md')
         check_help_images(help_popover)
-        choose_article(help_popover, '7_psk_6_import_thumbdrive.md')
+        choose_article(help_popover, 'key_exchanges/psk_import_thumb_drive.md')
         check_help_images(help_popover)
         close_help(help_popover)
         if (tx._add_contact_dialog is not form or form._nick.text() != 'Friend using paper keys'
@@ -443,10 +449,10 @@ def local_key_help(journey: 'PreparedUsersJourney') -> None:
         help_popover = page._help_popover
         if help_popover is None:
             raise AssertionError('Local-key setup did not open its Help overlay')
-        check_help_page(help_popover, '2_local_key_1_setup.md')
+        check_help_page(help_popover, 'key_exchanges/local_key_setup.md')
         check_help_images(help_popover)
-        choose_article(help_popover, 'Help.md')
-        choose_article(help_popover, '2_local_key_1_setup.md')
+        choose_article(help_popover, 'overview.md')
+        choose_article(help_popover, 'key_exchanges/local_key_setup.md')
         close_help(help_popover)
         if (tx._stack.currentWidget() is not page or page._contrast_slider.value() != contrast
                 or tuple(label.text() for label in page._key_display._chunk_labels) != labels
@@ -478,10 +484,10 @@ def declassification_help(journey: 'PreparedUsersJourney') -> None:
     help_popover = tx._help_popover
     if help_popover is None:
         raise AssertionError('The file warning did not open Help')
-    check_help_page(help_popover, '12_data_transport_1_declassify.md')
+    check_help_page(help_popover, 'usage/declassifying_files.md')
     check_help_images(help_popover)
-    choose_article(help_popover, 'Help.md')
-    follow_article_link(help_popover, 'Declassify feature', '12_data_transport_1_declassify.md')
+    choose_article(help_popover, 'overview.md')
+    follow_article_link(help_popover, 'Declassify feature', 'usage/declassifying_files.md')
     close_help(help_popover)
     if (tx._action_confirmation_popover is not warning or not warning.isVisible()
             or tx.message_input.toPlainText() != draft or not warning.confirm_button.isEnabled()):

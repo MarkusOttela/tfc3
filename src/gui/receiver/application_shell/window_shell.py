@@ -94,6 +94,7 @@ class ReceiverRefreshBatch:
 
 class ReceiverStartupSignals(QObject):
     """Deliver Receiver backend creation results to the GUI thread."""
+
     started = Signal(object)
     failed  = Signal(object)
 
@@ -326,7 +327,7 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
             backend.start_processes()
             self._conversation_page.set_backend(backend)
             self._packet_tracking_page.load_persisted_rows(backend.settings.program_id)
-            self._refresh_packet_warning()
+            self._sync_packet_tracking_require_resends()
         except BaseException as error:  # GUI startup boundary
             self._backend_start_failed(error)
             return
@@ -359,7 +360,7 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
 
     def _create_polling_timers(self) -> None:
         """Create timers that poll Receiver workers and animate shell state."""
-        # Poll worker health separately from authenticated conversation state.
+        # Track worker lifecycle and authenticated state on separate polling cadences.
         self._process_monitor_timer = QTimer(self)
         self._process_monitor_timer.setInterval(100)
         self._process_monitor_timer.timeout.connect(self._poll_process_monitor)
@@ -434,7 +435,7 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
         self._stack.setCurrentWidget(self._data_diode_page)
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
-    # │                          Receiver Polling Timers                          │
+    # │                          Receiver Timer Lifecycle                         │
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def _stop_receiver_timers(self) -> None:
@@ -536,7 +537,7 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
             self._backend    = backend
             self._master_key = master_key
             self._conversation_page.set_backend(backend)
-            self._refresh_packet_warning()
+            self._sync_packet_tracking_require_resends()
             if self._locked_widget is not None:
                 self._login_page.lock(master_key)
                 self._login_page.setEnabled(True)
@@ -730,8 +731,8 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
         if refresh_batch.packet_tracking_cleared:
             self._packet_tracking_page.clear_history()
 
-        # Refresh the warning after applying events and clearing history.
-        self._refresh_packet_warning()
+        # Recalculate blocked resend warnings after packet history and policy are current.
+        self._sync_packet_tracking_require_resends()
 
     def _apply_receiver_conversation_events(self,
                                            refresh_batch : ReceiverRefreshBatch,
@@ -822,8 +823,11 @@ class ReceiverWindowShell(ReceiverLocalKeySetupFlow,
         self._conversation_page.set_accent_color(self._accent_color)
         self._packet_tracking_page.set_accent_color(self._accent_color)
 
-    def _refresh_packet_warning(self) -> None:
-        """Warn about packet errors the user has yet to acknowledge."""
+    def _sync_packet_tracking_require_resends(self) -> None:
+        """Refresh Receiver packet warnings without enabling resend blocking."""
+        # Receiver never blocks later packets while waiting for manual resends.
+        self._packet_tracking_page.set_require_resends_enabled(False)
+
         # Warn once for each current blocker that has not been acknowledged.
         blocking_keys = self._packet_tracking_page.blocking_packet_keys()
         self._acknowledged_packet_warning_keys.intersection_update(blocking_keys)

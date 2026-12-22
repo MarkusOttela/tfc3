@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
 class ReceiverConversationCatalog:
     """Contact/group conversation list loading."""
+
     contact_list : 'ContactList'
     group_list   : 'GroupList'
     key_store    : 'KeyStore'

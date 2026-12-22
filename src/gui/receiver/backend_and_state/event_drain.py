@@ -76,6 +76,7 @@ def _drain_queue(queue: Queue[_QueueValue]) -> list[_QueueValue]:
 
 class ReceiverEventDrain:
     """Queue-drain adapter methods for Receiver GUI polling."""
+
     queues       : 'RxQueue'
     settings     : 'Settings'
     contact_list : 'ContactList'
@@ -95,7 +96,7 @@ class ReceiverEventDrain:
         self.queues.receiver_ratchet_decisions.put((request_id, accepted))
 
     def drain_process_monitor_signal(self) -> O[MonitorQueueSignal]:
-        """Return the next Receiver process monitor signal, when available."""
+        """Return the next Receiver process-lifecycle signal, when available."""
         try:
             return self.queues.to_process_monitor.get_nowait()
         except Empty:
@@ -368,7 +369,7 @@ class ReceiverEventDrain:
                 for datagram in _drain_queue(self.queues.datagram_contact_online_statuses)]
 
     def drain_profile_status_events(self) -> list[ReceiverProfileStatusEvent]:
-        """Apply online and offline profile reports from Relay."""
+        """Validate and apply Relay-observed profile lifecycle events."""
         events: list[ReceiverProfileStatusEvent] = []
 
         for datagram in _drain_queue(self.queues.datagram_profile_online_statuses):
@@ -381,7 +382,7 @@ class ReceiverEventDrain:
             if not accepted:
                 continue
             events.append(ReceiverProfileStatusEvent(timestamp   = datagram.ts,
-                                                     address     = datagram.profile_pub_key.onion_address,
+                                                     address= datagram.profile_pub_key.onion_address,
                                                      is_online   = datagram.is_online,
                                                      generation  = datagram.generation,
                                                      reason_code = datagram.reason_code))
@@ -400,7 +401,7 @@ class ReceiverEventDrain:
                 continue
 
             events.append(ReceiverWhoisGroupMemberEvent(timestamp = datagram.ts,
-                                                        address   = datagram.onion_address,
+                                                        address= datagram.onion_address,
                                                         nick      = contact.nick.value))
 
         return events

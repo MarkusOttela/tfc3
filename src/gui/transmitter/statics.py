@@ -120,11 +120,11 @@ GUI_SETTING_ACCENT_COLOR                   = '__gui_accent_color__'
 # Dedicated controls still use GUI sentinel keys, but each value is owned by
 # the corresponding encrypted Settings field after authentication.
 GUI_SETTING_BACKEND_KEYS = {
-    GUI_SETTING_ACCENT_COLOR                   : TFCSettingKey.ACCENT_COLOR,
-    GUI_SETTING_SHOW_TRUNCATED_PROFILE_ACCOUNT : TFCSettingKey.SHOW_TRUNCATED_PROFILE_ACCOUNT_IN,
-    GUI_SETTING_SHOW_TRUNCATED_ACCOUNTS        : TFCSettingKey.SHOW_TRUNCATED_ACCOUNT_IN,
-    GUI_SETTING_SHOW_GROUP_ID                  : TFCSettingKey.SHOW_GROUP_ID_IN,
-    GUI_SETTING_DOUBLE_SPACE_ACTION            : TFCSettingKey.DOUBLE_SPACE_ACTION,
+    GUI_SETTING_ACCENT_COLOR:                    TFCSettingKey.ACCENT_COLOR,
+    GUI_SETTING_SHOW_TRUNCATED_PROFILE_ACCOUNT:  TFCSettingKey.SHOW_TRUNCATED_PROFILE_ACCOUNT_IN,
+    GUI_SETTING_SHOW_TRUNCATED_ACCOUNTS:         TFCSettingKey.SHOW_TRUNCATED_ACCOUNT_IN,
+    GUI_SETTING_SHOW_GROUP_ID:                   TFCSettingKey.SHOW_GROUP_ID_IN,
+    GUI_SETTING_DOUBLE_SPACE_ACTION:             TFCSettingKey.DOUBLE_SPACE_ACTION,
 }
 
 DATABASE_PADDING_GROUP   = 'Database padding'

@@ -376,16 +376,16 @@ def profile_database_update(profiles     : 'ProfileDirectory',
     try:
         try:
             migration = contact_list.begin_key_exchange()
-            key_store .begin_key_exchange(migration)
-            profiles  .begin_profile_update(migration)
+            key_store.begin_key_exchange(migration)
+            profiles.begin_profile_update(migration)
             group_list.begin_profile_update(migration)
             yield
             migration.commit_profiles()
             migration.complete(key_store.verify_rekeyed_database)
         finally:
             contact_list.end_key_exchange()
-            key_store   .end_key_exchange()
-            profiles    .end_profile_update()
-            group_list  .end_profile_update()
+            key_store.end_key_exchange()
+            profiles.end_profile_update()
+            group_list.end_profile_update()
     except (KeyError, KeyboardInterrupt, SoftError) as error:
         raise RuntimeError('Profile update interrupted; restart Receiver for database recovery.') from error

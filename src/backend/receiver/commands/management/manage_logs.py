@@ -24,8 +24,10 @@ from typing import Optional as O, TYPE_CHECKING
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from src.backend.commands.message_search import MessageSearchCommand
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group_id import GroupID
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import SoftError, ValidationError
@@ -34,6 +36,7 @@ from src.common.types_custom import BoolExportLog, IntMsgToLoad
 from src.common.utils.encoding import bytes_to_int
 from src.common.utils.strings import separate_header
 from src.database.db_logs import MessageLog
+from src.datagrams.tx_rx.message_search import MessageSearchCommand
 
 if TYPE_CHECKING:
     from src.common.entities.serialized_command import SerializedCommand
@@ -55,7 +58,7 @@ def remove_message_log(ser_cmd      : 'SerializedCommand',
                        ) -> None:
     """Remove persistent and ephemeral log entries for contact or group."""
     message_log = MessageLog(master_key, settings)
-    selector, is_contact = message_log.parse_log_selector(ser_cmd.command_bytes)
+    selector, is_contact = message_log.normalize_log_selector(ser_cmd.command_bytes)
     if is_contact and len(selector) == 64:
         profile_bytes, contact_bytes = separate_header(selector, CryptoVarLength.ONION_SERVICE_PUBLIC_KEY)
         window_uid = WindowUID.for_profile_contact(OnionPublicKeyProfile(Ed25519PublicKey.from_public_bytes(profile_bytes)),

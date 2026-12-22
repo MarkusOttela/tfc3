@@ -63,6 +63,7 @@ DIODE_ANIMATION_DURATION_SECONDS = DIODE_ANIMATION_TICKS * DIODE_ANIMATION_INTER
 @dataclass(slots=True)
 class DataDiodeSimulatorSettings:
     """Persistent fault-injection settings for one GUI data diode simulator."""
+
     packet_drop_rate      : float = 0.0
     error_rate            : float = 0.0
     min_error_bytes       : int   = 1
@@ -604,6 +605,7 @@ class DataDiodeSettingsDialog(QDialog):
 
 class DataDiodeDiagram(QWidget):
     """Vector-rendered DIP8 optocoupler-style data diode diagram."""
+
     VIEWBOX_WIDTH  = 180.0
     VIEWBOX_HEIGHT = 240.0
 
@@ -914,9 +916,9 @@ class DataDiodePanel(QFrame):
 
     def _connect_local_bridge(self, device: str, bridge: DataDiodeBridge) -> None:
         """Route a bridge's signals only to its own selected diagram."""
-        bridge.packet_flow   .connect(partial(self._local_packet_flow, device))
-        bridge.armed_changed .connect(partial(self._local_armed_state, device))
-        bridge.status_changed.connect(partial(self._local_status,      device))
+        bridge.packet_flow.connect(partial(self._local_packet_flow, device))
+        bridge.armed_changed.connect(partial(self._local_armed_state, device))
+        bridge.status_changed.connect(partial(self._local_status, device))
 
     def _local_packet_flow(self, device: str, action: str) -> None:
         """Animate a packet only when its diode is selected."""

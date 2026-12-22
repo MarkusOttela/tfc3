@@ -579,7 +579,7 @@ class TestMessageLog(unittest.TestCase):
         contacts = Mock(spec=ContactList)
 
         def destination_contact(address: OnionPublicKeyContact, owner_profile: OnionPublicKeyProfile) -> Contact:
-            """Resolve the stored contact after its profile has migrated."""
+            """Resolve only the canonical contact after its profile has migrated."""
             if address == peer.onion_pub_key and owner_profile == peer.profile_pub_key:
                 return peer
             raise KeyError((owner_profile, address))
@@ -714,24 +714,24 @@ class TestMessageLog(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_log_selection_helpers_preserve_profile_scope_and_message_limits(self) -> None:
-        """Parse log selectors and retain only the newest requested messages."""
+        """Normalize selectors and retain only the newest requested messages."""
         owner, remote = profile(4), contact(5)
         group = GroupID(b'g' * FieldLength.GROUP_ID)
-        self.assertEqual(MessageLog.parse_log_selector(owner.public_bytes_raw + remote.public_bytes_raw),
+        self.assertEqual(MessageLog.normalize_log_selector(owner.public_bytes_raw + remote.public_bytes_raw),
                          (owner.public_bytes_raw + remote.public_bytes_raw, True))
-        self.assertEqual(MessageLog.parse_log_selector(owner.public_bytes_raw + group.raw_bytes),
+        self.assertEqual(MessageLog.normalize_log_selector(owner.public_bytes_raw + group.raw_bytes),
                          (owner.public_bytes_raw + group.raw_bytes, False))
-        self.assertEqual(MessageLog.parse_log_selector(remote.public_bytes_raw), (remote.public_bytes_raw, True))
-        self.assertEqual(MessageLog.parse_log_selector(group.raw_bytes), (group.raw_bytes, False))
-        self.assertEqual(MessageLog.parse_log_selector(remote.onion_address.encode()),
+        self.assertEqual(MessageLog.normalize_log_selector(remote.public_bytes_raw), (remote.public_bytes_raw, True))
+        self.assertEqual(MessageLog.normalize_log_selector(group.raw_bytes), (group.raw_bytes, False))
+        self.assertEqual(MessageLog.normalize_log_selector(remote.onion_address.encode()),
                          (remote.public_bytes_raw, True))
         with self.assertRaisesRegex(SoftError, 'Invalid log selector'):
-            MessageLog.parse_log_selector(b'bad')
+            MessageLog.normalize_log_selector(b'bad')
 
         invalid_address = b'x' * FieldLength.ONION_ADDRESS
         with patch.object(OnionPublicKeyContact, 'from_onion_address_bytes', side_effect=ValidationError('bad')):
             with self.assertRaisesRegex(SoftError, 'Invalid address selector'):
-                MessageLog.parse_log_selector(invalid_address)
+                MessageLog.normalize_log_selector(invalid_address)
 
         first = datetime(2026, 1, 1)
         messages = unchecked({first + timedelta(seconds=index): object() for index in range(3)})

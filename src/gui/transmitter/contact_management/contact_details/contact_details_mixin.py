@@ -97,8 +97,8 @@ class ContactDetailsMixin:
                 arrow_edge       = 'top',
                 arrow_alignment  = 'left',
                 changes          = (SettingChangePreview(name     = 'Block contact',
-                                                         previous = 'On' if contact.is_blocked else 'Off',
-                                                         new      = 'On' if is_blocked else 'Off'),),
+                                                        previous = 'On' if contact.is_blocked else 'Off',
+                                                        new      = 'On' if is_blocked else 'Off'),),
                 on_rejected      = partial(window.set_status, 'Contact blocking authentication canceled.'))
             return
 
@@ -178,14 +178,18 @@ class ContactDetailsMixin:
 
         popover = ContactSettingsCard(window, contact, window.accent_color)
         self._contact_settings_card = popover
-        popover.start_new_key_exchange_requested.connect(partial(window.start_new_key_exchange_from_contact_settings, popover))
-        popover.export_logs_requested           .connect(partial(window.export_logs_from_contact_settings,            popover))
-        popover.remove_logs_requested           .connect(partial(window.remove_logs_from_contact_settings,            popover))
-        popover.remove_contact_requested        .connect(partial(window.remove_contact_from_contact_settings,         popover))
-        popover.change_address_requested        .connect(partial(self.change_address_from_contact_settings,           popover))
-        popover.copy_address_requested          .connect(partial(self.copy_address_from_contact_settings,             popover))
-        popover.save_requested                  .connect(partial(self._save_contact_settings,                         popover, contact.address))
-        popover.finished                        .connect(partial(self._clear_contact_settings_card,                   popover))
+        popover.start_new_key_exchange_requested.connect(
+            partial(window.start_new_key_exchange_from_contact_settings, popover))
+        popover.export_logs_requested.connect(
+            partial(window.export_logs_from_contact_settings, popover))
+        popover.remove_logs_requested.connect(
+            partial(window.remove_logs_from_contact_settings, popover))
+        popover.remove_contact_requested.connect(
+            partial(window.remove_contact_from_contact_settings, popover))
+        popover.change_address_requested.connect(partial(self.change_address_from_contact_settings, popover))
+        popover.copy_address_requested.connect(partial(self.copy_address_from_contact_settings, popover))
+        popover.save_requested.connect(partial(self._save_contact_settings, popover, contact.address))
+        popover.finished.connect(partial(self._clear_contact_settings_card, popover))
 
         self._show_contact_settings_card()
         QTimer.singleShot(0, popover, popover.focus_nick)
@@ -296,15 +300,17 @@ class ContactDetailsMixin:
         window            = _as_transmitter_window(self)
         protected_changes = popover.protected_setting_changes()
         if self._contact_changes_require_authentication(protected_changes):
-            window.open_action_authentication(owner            = window,
-                                              anchor           = popover.save_button,
-                                              on_authenticated = partial(self._apply_contact_settings, popover, address),
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'right',
-                                              changes          = protected_changes,
-                                              background       = popover.AUTHENTICATION_BACKGROUND,
-                                              blocked_widget   = popover,
-                                              on_rejected      = partial(popover.set_status, 'Authentication canceled.'),)
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = popover.save_button,
+                on_authenticated = partial(self._apply_contact_settings, popover, address),
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                changes          = protected_changes,
+                background       = popover.AUTHENTICATION_BACKGROUND,
+                blocked_widget   = popover,
+                on_rejected      = partial(popover.set_status, 'Authentication canceled.'),
+            )
             return
 
         self._apply_contact_settings(popover, address)
@@ -320,26 +326,20 @@ class ContactDetailsMixin:
         if backend is None:
             return True
 
-        settings = backend.settings
-        for change in changes:
-            match change.name:
-                case ('Message logging'
-                      | 'Respect whisper messages'
-                      | 'Respect self-destructing messages'
-                      | 'Respect message-deletion requests'):
-                    policy = settings.auth_contact_message_logging
-                case 'Self-destructing messages': policy = settings.auth_self_destruct_msg_timer
-                case 'File reception':            policy = settings.auth_contact_file_reception
-                case 'Unread messages counter':   policy = settings.auth_contact_notifications
-                case 'Message preview':           policy = settings.auth_contact_message_preview
-                case 'Nickname':                  policy = settings.auth_contact_nickname
-                case 'Block contact':             policy = settings.auth_block_contact
-                case _:                           continue
+        settings     = backend.settings
+        change_names = {change.name for change in changes}
 
-            if policy:
-                return True
-
-        return False
+        return (
+            (bool({'Message logging', 'Respect whisper messages', 'Respect self-destructing messages',
+                   'Respect message-deletion requests'} & change_names)
+             and bool(settings.auth_contact_message_logging))
+            or ('Self-destructing messages'        in change_names and bool(settings.auth_self_destruct_msg_timer))
+            or ('File reception'          in change_names and bool(settings.auth_contact_file_reception))
+            or ('Unread messages counter' in change_names and bool(settings.auth_contact_notifications))
+            or ('Message preview'         in change_names and bool(settings.auth_contact_message_preview))
+            or ('Nickname'                in change_names and bool(settings.auth_contact_nickname))
+            or ('Block contact'           in change_names and bool(settings.auth_block_contact))
+        )
 
     def _apply_contact_settings(self, popover: ContactSettingsCard, address: str) -> None:
         """Save contact settings and close the card only on success."""
@@ -358,12 +358,18 @@ class ContactDetailsMixin:
             return True
 
         settings = backend.settings
-        if action == 'change_address':         return bool(settings.auth_contact_address)
-        if action == 'copy_address':           return bool(settings.auth_copy_contact_address)
-        if action == 'block_contact':          return bool(settings.auth_block_contact)
-        if action == 'start_new_key_exchange': return bool(settings.auth_start_key_exchange)
-        if action == 'export_logs':            return bool(settings.ask_password_for_log_access)
-        if action == 'remove_logs':            return bool(settings.auth_remove_logs)
+        if action == 'change_address':
+            return bool(settings.auth_contact_address)
+        if action == 'copy_address':
+            return bool(settings.auth_copy_contact_address)
+        if action == 'block_contact':
+            return bool(settings.auth_block_contact)
+        if action == 'start_new_key_exchange':
+            return bool(settings.auth_start_key_exchange)
+        if action == 'export_logs':
+            return bool(settings.ask_password_for_log_access)
+        if action == 'remove_logs':
+            return bool(settings.auth_remove_logs)
         return bool(settings.auth_remove_contact)
 
     def copy_address_from_contact_settings(self,
@@ -498,11 +504,12 @@ class ContactDetailsMixin:
         change_names = {change.name for change in changes}
 
         return (
-              ('Group name'               in change_names                 and bool(settings.auth_group_name))
-            or (bool({'Members added', 'Members removed'} & change_names) and bool(settings.auth_group_members))
-            or ('Message logging'         in change_names                 and bool(settings.auth_contact_message_logging))
-            or ('Unread messages counter' in change_names                 and bool(settings.auth_contact_notifications))
-            or ('Message preview'         in change_names                 and bool(settings.auth_contact_message_preview))
+            ('Group name' in change_names and bool(settings.auth_group_name))
+            or (bool({'Members added', 'Members removed'} & change_names)
+                and bool(settings.auth_group_members))
+            or ('Message logging' in change_names and bool(settings.auth_contact_message_logging))
+            or ('Unread messages counter' in change_names and bool(settings.auth_contact_notifications))
+            or ('Message preview' in change_names and bool(settings.auth_contact_message_preview))
         )
 
     @staticmethod
@@ -537,29 +544,32 @@ class ContactDetailsMixin:
                                confirm      = False)
 
         if self.group_action_requires_authentication('remove_group'):
-            window.open_action_authentication(owner            = dialog,
-                                              anchor           = dialog.remove_button,
-                                              on_authenticated = remove_group,
-                                              description      = f"Delete group '{target}'.",
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'right',
-                                              background       = dialog.AUTHENTICATION_BACKGROUND,
-                                              blocked_widget   = dialog.content,
-                                              on_rejected      = partial(dialog.set_status, 'Group deletion canceled.'))
+            window.open_action_authentication(
+                owner            = dialog,
+                anchor           = dialog.remove_button,
+                on_authenticated = remove_group,
+                description      = f"Delete group '{target}'.",
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                background       = dialog.AUTHENTICATION_BACKGROUND,
+                blocked_widget   = dialog.content,
+                on_rejected      = partial(dialog.set_status, 'Group deletion canceled.'),
+            )
             return
 
-        confirmation = window.open_action_confirmation(owner           = dialog,
-                                                       anchor          = dialog.remove_button,
-                                                       on_confirmed    = remove_group,
-                                                       title           = 'Delete group?',
-                                                       confirm_text    = 'Delete group',
-                                                       description     = f"Delete group '{target}'.",
-                                                       arrow_edge      = 'top',
-                                                       arrow_alignment = 'right',
-                                                       background      = dialog.AUTHENTICATION_BACKGROUND,
-                                                       blocked_widget  = dialog.content,
-                                                       on_rejected     = partial(dialog.set_status, 'Group deletion canceled.'))
-
+        confirmation = window.open_action_confirmation(
+            owner           = dialog,
+            anchor          = dialog.remove_button,
+            on_confirmed    = remove_group,
+            title           = 'Delete group?',
+            confirm_text    = 'Delete group',
+            description     = f"Delete group '{target}'.",
+            arrow_edge      = 'top',
+            arrow_alignment = 'right',
+            background      = dialog.AUTHENTICATION_BACKGROUND,
+            blocked_widget  = dialog.content,
+            on_rejected     = partial(dialog.set_status, 'Group deletion canceled.'),
+        )
         confirmation.confirm_button.setProperty('role', 'neutralAction')
         confirmation.confirm_button.setProperty('variant', 'danger')
         confirmation.confirm_button.style().unpolish(confirmation.confirm_button)

@@ -33,7 +33,10 @@ from src.backend.relay.entities import RelayMigrationRequest, RelayPartialTFCAdd
 from src.common.entities.confirm_code import ConfirmationCode
 from src.gui.common.theme.colors import STATUS_ONLINE
 from src.gui.common.widgets.confirmation import ConfirmationCodeLabel
-from src.gui.relay.main_window.tabs.contact_requests_tab import ContactRequestDeletePopover, ContactRequestListArea
+from src.gui.relay.main_window.tabs.contact_requests_tab import (
+    ContactRequestDeletePopover,
+    ContactRequestListArea,
+)
 from src.gui.relay.main_window.tabs.migration_requests_tab import MigrationRequestsPage
 from tests.factories import nick_to_contact_pub_key, nick_to_profile_pub_key
 
@@ -49,7 +52,7 @@ class TestMigrationRequestsPage(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Create a page with distinct profile and contact addresses."""
+        """Create a real page and distinct canonical profile and contact accounts."""
         self.page = MigrationRequestsPage(show_copy_button=True)
         self.page.resize(1000, 700)
         self.page.show()
@@ -77,7 +80,7 @@ class TestMigrationRequestsPage(unittest.TestCase):
                new     : O[str]              = None,
                code    : O[ConfirmationCode] = None,
                ) -> RelayMigrationRequest:
-        """Build a backend notice with optional overrides for the identities."""
+        """Build a canonical backend notice with explicit optional identity overrides."""
         return RelayMigrationRequest(self.timestamp,
                                      self.old if old is None else old,
                                      self.new if new is None else new,
@@ -295,7 +298,7 @@ class TestMigrationRequestsPage(unittest.TestCase):
         self.page.remove_request(identity)
         self.assertNotIn(identity, self.page._cards)
 
-    def test_removal_clears_selection_and_repeated_removal_emits_no_signal(self) -> None:
+    def test_removal_clears_selected_card_feedback_and_is_idempotent(self) -> None:
         """Retire a selected card without touching another request or emitting a close intent."""
         identity = (self.profile, self.old)
         self.page.set_profile(self.profile)

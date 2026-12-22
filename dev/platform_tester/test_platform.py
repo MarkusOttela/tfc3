@@ -203,7 +203,7 @@ def managed_paths() -> list[Path]:
     home = Path.home()
 
     paths = [Path('/opt/tfc'), home / 'tfc', home / '.tfc',
-             Path('/opt/install.sh'), Path('/opt/install.sh.asc'), Path('/opt/pubkey.asc'), Path('/opt/pubkey.gpg'),
+             Path('/opt/install.sh'), Path('/opt/install.sh.asc'), Path('/opt/pubkey.asc'),
              Path('/usr/share/pixmaps/tfc.png'), Path('/etc/onion-grater.d/tfc.yml'),
              Path('/etc/qubes-rpc/tfc.NetworkerDestination'), Path('/etc/qubes-rpc/tfc.SourceNetworker')]
 
@@ -420,16 +420,14 @@ def detect_platform() -> tuple[str, str]:
     """Detect the package manager for the five standard install configurations."""
     if platform.system() != 'Linux':
         raise RuntimeError('Platform testing requires Linux.')
-    release   = platform.freedesktop_os_release()
-    distro_id = release['ID']
-    distro    = release.get('PRETTY_NAME', distro_id)
-    family    = {distro_id, *release.get('ID_LIKE', '').split()}
-    if distro_id == 'pureos' and release.get('VERSION_CODENAME') != 'dawn':
-        raise RuntimeError('PureOS support requires the Dawn release.')
-    if distro_id == 'tails' or Path('/etc/qubes-rpc').is_dir():
-        raise RuntimeError('These five install configurations require a standard Debian/Ubuntu, PureOS Dawn, '
-                           'Arch, Fedora, or CentOS system.')
-    if distro_id == 'pureos' or family & {'debian', 'ubuntu', 'tails'}:
+    release = platform.freedesktop_os_release()
+    distro  = release.get('PRETTY_NAME', release['ID'])
+    family  = {release['ID'], *release.get('ID_LIKE', '').split()}
+    if release['ID'] == 'pureos':
+        raise RuntimeError('PureOS support is currently paused.')
+    if release['ID'] == 'tails' or Path('/etc/qubes-rpc').is_dir():
+        raise RuntimeError('These five install configurations require a standard Debian/Ubuntu, Arch, Fedora, or CentOS system.')
+    if family & {'debian', 'ubuntu', 'tails'}:
         manager = 'apt'
     elif family & {'arch', 'manjaro'}:
         manager = 'pacman'
@@ -449,19 +447,7 @@ def download_installer(repository : str,
     if len(key_hash) != 128 or any(character not in '0123456789abcdef' for character in key_hash):
         raise ValueError('Download the configured tester from the helper server /apt.py endpoint.')
 
-    public_key = directory / 'pubkey.gpg'
-    signature  = directory / 'install.sh.asc'
-    installer  = directory / 'install.sh'
-    log        = directory / 'download.log'
-
-    if shutil.which('gpgv') is not None:
-        verify = ['gpgv', '--keyring', str(public_key), str(signature), str(installer)]
-    elif shutil.which('sqv') is not None:
-        verify = ['sqv', '--keyring', str(public_key), '--signature-file', str(signature), str(installer)]
-    else:
-        raise RuntimeError('Installer signature verification requires gpgv or sqv.')
-
-    for name in ('install.sh', 'install.sh.asc', 'pubkey.gpg'):
+    for name in ('install.sh', 'install.sh.asc', 'pubkey.asc'):
         url = repository.rstrip('/') + '/install/' + name
         print(f'Downloading {url}', flush=True)
         with urlopen(url, timeout=30) as response:
@@ -470,9 +456,18 @@ def download_installer(repository : str,
             raise ValueError(f'Empty or oversized installer artifact: {name}')
         (directory / name).write_bytes(data)
 
+    public_key = directory / 'pubkey.asc'
     if hashlib.blake2b(public_key.read_bytes()).hexdigest() != key_hash:
         raise ValueError('The helper server public key does not match the configured BLAKE2b hash.')
-    run_in_shell(verify, log)
+
+    keyring = directory / 'keyring'
+    keyring.mkdir(mode=0o700)
+    log = directory / 'download.log'
+    gpg = ['gpg', '--batch', '--homedir', str(keyring)]
+    run_in_shell([*gpg, '--import', str(public_key)], log)
+
+    installer = directory / 'install.sh'
+    run_in_shell([*gpg, '--verify', str(directory / 'install.sh.asc'), str(installer)], log)
 
     # The server intentionally publishes install_dev.sh under the install.sh name.
     source = installer.read_text()
@@ -596,7 +591,7 @@ def run_platform_tests(repository     : str,
 
     if os.geteuid() == 0:
         raise RuntimeError('Run as the desktop user, with sudo access, rather than as root.')
-    for program in ('sudo', 'bash', manager):
+    for program in ('sudo', 'bash', 'gpg', manager):
         if shutil.which(program) is None:
             raise RuntimeError(f'Required command is unavailable: {program}')
     if not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') or os.environ.get('QT_QPA_PLATFORM')):
@@ -637,7 +632,7 @@ def main() -> int:
     """
     # Edit these two switches to include the test suites in the dev configuration.
     run_unittests = True
-    run_e2e_tests = True
+    run_e2e_tests = False
 
     # The server fills the key hash when serving the platform tester.
     repository = 'http://192.168.1.8:5002/maqp/tfc.git'

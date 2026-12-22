@@ -35,7 +35,7 @@ from tests.factories import create_contact, nick_to_profile_pub_key
 
 
 class TestGroupDisplay(unittest.TestCase):
-    """Test immutable presentation snapshots derived from stored groups."""
+    """Test immutable presentation snapshots derived from canonical groups."""
 
     def test_group_snapshot_preserves_order_identity_and_settings(self) -> None:
         """Project real members in group order without retaining mutable contact objects."""

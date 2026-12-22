@@ -72,7 +72,7 @@ def pause_receiver_contact_traffic(pause_messages: Path, pause_files: Path) -> I
 
 # noinspection PyProtectedMember
 class ContactBlockingSteps(PinningSteps):
-    """Use the blocking controls and verify both stored copies and fresh Relay acknowledgements."""
+    """Drive real blocking controls and require canonical replicas plus fresh Relay acknowledgements."""
 
     def reject_blocked_group_delivery(self, members: list[str]) -> None:
         """Refuse group sends, edits, and picked attachments without removing the blocked member."""
@@ -218,7 +218,7 @@ class ContactBlockingSteps(PinningSteps):
         eligible = self.required_record(self.expected_target or User.Charlie, 'address')['address']
         blocked  = bool(tx.backend.contact_list.get_contact_by_window_uid(self.blocking_contact_uid()).is_blocked)
         if blocked != self.expected_enabled:
-            raise AssertionError('Sharing test did not start with the requested blocking state in storage')
+            raise AssertionError('Sharing test did not start with the requested canonical blocking state')
         if self.expected_method == 'backend':
             if not blocked:
                 raise AssertionError('The stale-recipient probe requires a blocked destination')
@@ -377,7 +377,7 @@ class ContactBlockingSteps(PinningSteps):
         self.finish_command()
 
     def check_unrelated_blocking(self) -> None:
-        """Keep the blocked peer's restrictions independent of the other contact's settings."""
+        """Keep the original blocked peer and an unrelated contact's canonical restrictions independent."""
         tx = self.window.transmitter._conversation_page
         rx = self.window.receiver._conversation_page
 
@@ -403,7 +403,7 @@ class ContactBlockingSteps(PinningSteps):
         self.finish_command()
 
     def check_restored_blocking(self) -> None:
-        """Reselect the blocked contact and check that its saved restrictions still apply."""
+        """Select the original blocked contact after lifecycle changes and require saved restrictions."""
         tx      = self.window.transmitter._conversation_page
         contact = tx.backend.contact_list.get_contact_by_window_uid(self.blocking_contact_uid())
 
@@ -421,7 +421,7 @@ class ContactBlockingSteps(PinningSteps):
         def confirmed() -> None:
             """Reopen the real settings and inverse menu after all three programs confirm blocking."""
             if tx.file_button.isEnabled() or tx.message_input.toPlainText() or tx.is_editing_message:
-                raise AssertionError('The blocked contact became writable again')
+                raise AssertionError('Lifecycle restored writable state for a blocked contact')
             popover = self.open_blocking_settings()
             self.close_blocking_settings(popover)
             menu = self.open_blocking_menu()
@@ -640,7 +640,7 @@ class ContactBlockingSteps(PinningSteps):
             raise AssertionError('Blocking authentication requires an enabled policy and an inverse transition')
 
         def unchanged() -> None:
-            """Check the stored blocking settings and the Relay scheduler before authorization."""
+            """Inspect canonical replicas and the actual Relay scheduler before authorization."""
             if not self.contact_blocking_matches(before) or self.blocking_relay_events() != events:
                 raise AssertionError('Blocking or unblocking changed delivery policy before authorization')
             if before:
@@ -709,7 +709,7 @@ class ContactBlockingSteps(PinningSteps):
         expected = before.is_blocked if cancel else self.expected_enabled
 
         def confirmed() -> None:
-            """Preserve unrelated preferences and verify both UI entry points show the stored settings."""
+            """Preserve every unrelated preference and verify both UI entry points reflect canonical state."""
             current: ContactDisplay = tx.contacts_by_address[address]
 
             current_conversations: list[ConversationDisplay] = rx._backend.list_conversations()

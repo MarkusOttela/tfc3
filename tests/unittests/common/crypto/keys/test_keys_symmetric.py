@@ -309,7 +309,7 @@ class TestLocalKeyProtectionKey(unittest.TestCase):
                 self.assertEqual(LocalKeyProtectionKey.from_base10(encoded).raw_bytes, key_bytes)
 
     def test_decimal_decoding_rejects_wrong_length_nonascii_and_nondigits(self) -> None:
-        """Require the complete ASCII decimal representation as entered."""
+        """Require the complete ASCII decimal representation without silently normalizing input."""
         for encoded in ('', '1' * 86, '1' * 88, 'a' * 87, ' ' + '1' * 86, '\uff11' * 87, '\u0661' * 87):
             with self.subTest(encoded=encoded):
                 with self.assertRaisesRegex(ValueError, '^Enter all 87 decimal digits\\.$'):

@@ -38,7 +38,11 @@ from src.gui.transmitter.backend_and_state.transmitter_backend import Transmitte
 from src.gui.transmitter.help.help_files import TRANSMITTER_HELP_LOCAL_KEY_PAGE
 from src.gui.transmitter.help.transmitter_help_popover import TransmitterHelpPopover
 from src.gui.transmitter.local_key_setup.local_key_page import LocalKeyChunkDisplay, LocalKeyPage
-from src.gui.transmitter.statics import LOCAL_KEY_CHUNK_LETTERS, LOCAL_KEY_DISPLAY_BACKGROUND_GRAY, LOCAL_KEY_PLACEHOLDER
+from src.gui.transmitter.statics import (
+    LOCAL_KEY_CHUNK_LETTERS,
+    LOCAL_KEY_DISPLAY_BACKGROUND_GRAY,
+    LOCAL_KEY_PLACEHOLDER,
+)
 
 
 class TestLocalKeyPage(unittest.TestCase):

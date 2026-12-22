@@ -80,7 +80,7 @@ class TestCreateGroupFlow(unittest.TestCase):
     # └───────────────────────────────────────────────────────────────────────────┘
 
     def test_success_status_names_the_backend_returned_group(self) -> None:
-        """Use the group returned by completion even when a draft or previous group exists."""
+        """Completion identifies the supplied canonical group rather than a retained draft or prior group."""
         first = GroupDisplay("Alice's <b>team</b>", 'GROUP123', (self.alice.address,), False, True)
         second = GroupDisplay('Bób team', 'OTHER123', (self.bob.address,), True, False)
         self.assertEqual(self.flow.success_status(first), "Created group 'Alice's <b>team</b>'")

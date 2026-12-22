@@ -23,7 +23,10 @@ import os
 
 from typing import cast, Optional as O, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.crypto.keys.pending_key import MIN_PENDING_KEY_RECORD_LENGTH, PendingKey
 from src.common.entities.window_uid import WindowUID
@@ -61,7 +64,7 @@ class PendingKeys:
                  database        : O[TFCBufferKeyDatabase | TFCEncryptedDatabase] = None,
                  profile_pub_key : O[OnionPublicKeyProfile]                       = None,
                  *,
-                 settings        : O['Settings']                                  = None,
+                 settings        : O['Settings']                                 = None,
                  ) -> None:
         """Load the pending-key database or create an empty one."""
         if profile_pub_key is not None and not isinstance(profile_pub_key, OnionPublicKeyProfile):
@@ -184,7 +187,7 @@ class PendingKeys:
                                encoding        : bytes,
                                profile_pub_key : O[OnionPublicKeyProfile] = None,
                                *,
-                               persist         : bool                     = True,
+                               persist         : bool = True,
                                ) -> None:
         """Replace a manual public-key draft, optionally deferring its disk write."""
         owner   = self._resolve_profile_id(profile_pub_key)
@@ -238,10 +241,7 @@ class PendingKeys:
             del self.__pending_keys[self._key_for_pending(pending)]
             self.store_keys()
 
-    def get(self,
-            address         : str,
-            profile_pub_key : O[OnionPublicKeyProfile
-            ] = None) -> O[PendingKey]:
+    def get(self, address: str, profile_pub_key: O[OnionPublicKeyProfile] = None) -> O[PendingKey]:
         """Return pending key material for a TFC address."""
         return self._get(address, profile_pub_key)
 

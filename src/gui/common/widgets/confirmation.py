@@ -41,14 +41,14 @@ class ConfirmationCodeInput(QLineEdit):
 
     def __init__(self,
                  *,
-                 width            : int        = 72,
-                 minimum_height   : O[int]     = None,
-                 object_name      : O[str]     = None,
-                 role             : O[str]     = None,
-                 placeholder_text : str        = 'ff',
-                 code_length      : int        = 2,
-                 emit_on_return   : bool       = True,
-                 emit_on_complete : bool       = True,
+                 width            : int = 72,
+                 minimum_height   : O[int] = None,
+                 object_name      : O[str] = None,
+                 role             : O[str] = None,
+                 placeholder_text : str = 'ff',
+                 code_length      : int = 2,
+                 emit_on_return   : bool = True,
+                 emit_on_complete : bool = True,
                  parent           : O[QWidget] = None,
                  ) -> None:
         """Create a centered hexadecimal confirmation-code field."""

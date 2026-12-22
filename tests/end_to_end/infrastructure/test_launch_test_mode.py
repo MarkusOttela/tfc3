@@ -88,13 +88,6 @@ class TestLaunchTestMode(unittest.TestCase):
         """Open the standalone Relay while rejecting every attempted child-process launch."""
         self.check_launch_test('relay')
 
-    def test_relay_desktop_launch_test_displays_reciprocal_contact_requests(self) -> None:
-        """Publish both test profiles and render each received request on its owning tab."""
-        router = LocalTorRouter()
-        self.addCleanup(router.close)
-        output = self.run_launcher('relay-contact-requests', str(router.port))
-        self.assertIn('Both Relay profiles displayed the contact request from their peer', output)
-
     def test_local_testing_shows_all_three_program_panes_then_exits_without_login_or_tor(self) -> None:
         """Paint the complete local workspace without starting either endpoint or Relay."""
         self.check_launch_test('local-test')

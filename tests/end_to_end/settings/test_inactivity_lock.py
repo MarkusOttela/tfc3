@@ -64,7 +64,7 @@ class TestInactivityLock(unittest.TestCase):
                 run_action(self.session, side, 'check_saved_message', text=text)
 
     def save_timeout(self, seconds: int) -> None:
-        """Save Alice's timeout through Settings and wait for Receiver to use it."""
+        """Save Alice's timeout through Settings and wait for Receiver propagation."""
         session = self.session
         run_action(session, User.Alice, 'open_settings_dialog')
         run_action(session, User.Alice, 'edit_numeric_setting', setting='auto_lock_timeout', value=seconds)

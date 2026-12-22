@@ -32,7 +32,10 @@ from shiboken6 import isValid
 from src.backend.relay.entities import RelayMigrationResponse
 from src.common.entities.confirm_code import ConfirmationCodeMigration
 from src.gui.relay.main_window.tabs.contact_requests_tab import ContactRequestDeletePopover
-from src.gui.relay.main_window.tabs.migration_responses_tab import MigrationResponseCard, MigrationResponsesPage
+from src.gui.relay.main_window.tabs.migration_responses_tab import (
+    MigrationResponseCard,
+    MigrationResponsesPage,
+)
 from tests.factories import nick_to_contact_pub_key, nick_to_profile_pub_key
 
 
@@ -47,7 +50,7 @@ class TestMigrationResponsesPage(unittest.TestCase):
         cls.app = cast(QApplication, QApplication.instance() or QApplication([]))
 
     def setUp(self) -> None:
-        """Create a page with distinct receiving profiles and contacts."""
+        """Create a real page with distinct canonical receiving profiles and contacts."""
         self.page = MigrationResponsesPage()
         self.page.resize(1000, 700)
         self.page.show()
@@ -75,7 +78,7 @@ class TestMigrationResponsesPage(unittest.TestCase):
                new     : O[str]              = None,
                code    : O[ConfirmationCodeMigration] = None,
                ) -> RelayMigrationResponse:
-        """Build a backend response with optional overrides for the identities."""
+        """Build a canonical backend response with explicit optional identity overrides."""
         return RelayMigrationResponse(self.timestamp,
                                       self.contact if contact is None else contact,
                                       self.new if new is None else new,
@@ -276,7 +279,7 @@ class TestMigrationResponsesPage(unittest.TestCase):
                 self.page.remove_response(identity)
                 self.assertNotIn(identity, self.page._cards)
 
-    def test_response_removal_keeps_other_popovers_and_skips_duplicate_signals(self) -> None:
+    def test_removal_is_idempotent_and_only_closes_the_removed_cards_popover(self) -> None:
         """Keep another card's confirmation open and emit no close intent during backend removal."""
         identity = (self.profile, self.contact)
         other_id = (self.profile, self.second)

@@ -474,7 +474,7 @@ class OSIdentifier(StrEnum):
 class DummyID(StrEnum):
     """Dummy identifiers.
 
-    Placeholder addresses for databases need to be valid v3 Onion Addresses.
+    Placeholder addresses for databases need to be valid v3 Onion addresses.
     """
     DUMMY_CONTACT = 'dummycontactdummycontactdummycontactdummycontactdumhsiid'
     DUMMY_MEMBER  = 'dummymemberdummymemberdummymemberdummymemberdummymedakad'
@@ -1171,7 +1171,7 @@ class OnionLiterals(bytes, Enum):
 
 
 class OnionAddress(StrEnum):
-    """Onion Address chars (base-32)"""
+    """Onion address chars (base-32)"""
     CHARSET = 'abcdefghijklmnopqrstuvwxyz234567'
 
 

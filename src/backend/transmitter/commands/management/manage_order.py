@@ -79,7 +79,7 @@ class OrderManagementBackend:
 
         self.contact_list.store_contacts()
         self.group_list.store_groups()
-        # Use the conversation's stored owner even if another profile is selected.
+        # Resolve the owner from canonical state rather than the currently selected profile.
         try:
             owner = self.contact_list.get_contact_by_window_uid(window_uid).profile_pub_key
         except KeyError:
@@ -109,10 +109,10 @@ class OrderManagementBackend:
                                 pinned          : bool = False,
                                 ) -> None:
         """Queue a profile's normal order or its pinned subset as unique ID prefixes."""
-        order   = self.contact_list.conversation_order
-        uids    = order.ordered_window_uids(profile_pub_key)
-        encoded = serialize_order([uid.raw_bytes for uid in uids])
+        order = self.contact_list.conversation_order
+        uids  = order.ordered_window_uids(profile_pub_key)
 
+        encoded = serialize_order([uid.raw_bytes for uid in uids])
         if pinned:
             # Pinned prefixes must remain unique among unpinned conversations too.
             prefix_length = encoded[0]
@@ -166,9 +166,10 @@ class OrderManagementBackend:
                          key=lambda profile: profile.order_no_pinned)
 
         ids = [profile.profile_pub_key for profile in ordered]
-        if       pinned and profile_pub_key not in ids: ids.append(profile_pub_key)
-        elif not pinned and profile_pub_key in     ids: ids.remove(profile_pub_key)
-
+        if pinned and profile_pub_key not in ids:
+            ids.append(profile_pub_key)
+        elif not pinned and profile_pub_key in ids:
+            ids.remove(profile_pub_key)
         profiles.reassign_order_numbers(ids, pinned=True)
         self.sync_profile_order(pinned=True)
 

@@ -75,7 +75,7 @@ class TestPlaintext(unittest.TestCase):
         mock_padding.assert_called_once_with(PLAINTEXT)
 
     def test_assembly_header_is_prepended_to_plaintext(self) -> None:
-        """Prefix a one-byte assembly packet header."""
+        """Prefix a canonical one-byte assembly packet header."""
         framed = Plaintext(PLAINTEXT).prepend_asm_header(AsmPacket.M_S_HEADER)
 
         self.assertEqual(framed.pt_bytes, bytes(AsmPacket.M_S_HEADER) + PLAINTEXT)
@@ -115,7 +115,7 @@ class TestCiphertext(unittest.TestCase):
         mock_padding.assert_called_once_with(CIPHERTEXT)
 
     def test_multicast_ciphertext_hash_covers_exact_ciphertext(self) -> None:
-        """Return the BLAKE2b digest used for file-key lookup."""
+        """Return the canonical BLAKE2b digest used for file-key lookup."""
         ciphertext = MulticastFileCT(CIPHERTEXT)
 
         self.assertEqual(ciphertext.ct_hash, blake2b(CIPHERTEXT))

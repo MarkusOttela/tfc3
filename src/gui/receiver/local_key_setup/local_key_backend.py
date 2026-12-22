@@ -163,6 +163,7 @@ class LocalKeyDatagramCache:
 
 class ReceiverLocalKeyBackend:
     """GUI-facing local-key datagram cache and import operations."""
+
     queues                   : 'RxQueue'
     local_key_db             : 'LocalKeyDB'
     local_key_datagram_cache : LocalKeyDatagramCache
@@ -197,12 +198,12 @@ class ReceiverLocalKeyBackend:
         if not self.local_key_datagram_cache.has_pending_datagram():
             raise ValueError('Waiting for local key data from Transmitter.')
 
-        key_digits = ''.join(encoded_local_key_protection_key.split())
-        if len(key_digits) != CryptoVarLength.ENCODED_B10_LKPK:
+        normalized_local_key_protection_key = ''.join(encoded_local_key_protection_key.split())
+        if len(normalized_local_key_protection_key) != CryptoVarLength.ENCODED_B10_LKPK:
             raise ValueError('Enter all 87 decimal digits.')
 
         try:
-            local_key_protection_key = LocalKeyProtectionKey.from_base10(key_digits)
+            local_key_protection_key = LocalKeyProtectionKey.from_base10(normalized_local_key_protection_key)
         except (ValueError, ValidationError) as exc:
             raise ValueError('Checksum error - Check that the entered key is correct.') from exc
 

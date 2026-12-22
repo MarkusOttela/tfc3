@@ -53,7 +53,7 @@ def keys() -> tuple[OnionPublicKeyProfile, OnionPublicKeyContact]:
 class TestMessageLogSelection(unittest.TestCase):
     """Test system, contact, and group log-selection domain boundaries."""
 
-    def test_factories_create_expected_targets_and_window_metadata(self) -> None:
+    def test_factories_create_canonical_targets_and_window_metadata(self) -> None:
         """Derive target type and UID from profile-owned contact and group objects."""
         profile, contact_key = keys()
         contact = MagicMock(spec=Contact, profile_pub_key=profile, onion_pub_key=contact_key)
@@ -92,19 +92,17 @@ class TestMessageLogSelection(unittest.TestCase):
                          (None, None, None, WindowType.SYSTEM_MESSAGES.capitalize(),
                           WindowType.SYSTEM_MESSAGES, WindowUID.system_messages()))
 
-    def test_constructor_rejects_invalid_contact_group_and_system_targets(self) -> None:
-        """Require one typed profile-scoped target or the fixed system target."""
+    def test_constructor_rejects_invalid_and_noncanonical_target_combinations(self) -> None:
+        """Require one typed profile-scoped target or the canonical system target."""
         profile, contact_key = keys()
         group_id = GroupID(b'\x01\x02\x03\x04')
-
-        system_target_error = 'The system message log requires the system window name and no profile.'
         cases = (
             ((None,       None,        None,     'System messages'),             'Message log selection had an invalid window name.'),
             ((b'profile', contact_key, None,     WindowName('Bob')),             'Message log selection had an invalid profile key.'),
             ((profile,    b'contact',  None,     WindowName('Bob')),             'Message log selection had an invalid contact key.'),
             ((profile,    None,        b'group', WindowName('Friends')),         'Message log selection had an invalid group ID.'),
-            ((None,       None,        None,     WindowName('Other')),           system_target_error),
-            ((profile,    None,        None,     WindowName('System messages')), system_target_error),
+            ((None,       None,        None,     WindowName('Other')),           'System message log selection was not canonical.'),
+            ((profile,    None,        None,     WindowName('System messages')), 'System message log selection was not canonical.'),
             ((None,       contact_key, None,     WindowName('Bob')),             'Message log selection must identify exactly one profile-scoped target.'),
             ((profile,    contact_key, group_id, WindowName('Both')),            'Message log selection must identify exactly one profile-scoped target.'),
         )

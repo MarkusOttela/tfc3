@@ -23,7 +23,10 @@ from enum import IntEnum
 
 from src.common.crypto.keys.keys_asymmetric_hybrid_mlkem import MLKEMPrivateKey
 from src.common.crypto.keys.keys_asymmetric_hybrid_x448 import X448PrivKey, X448PubKey
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.crypto.keys.keys_symmetric import MLKEMSharedKey
 from src.common.entities.window_uid import WindowUID
 from src.common.exceptions import ValidationError
@@ -288,7 +291,7 @@ class PendingKey:
                                 is_new_key_exchange            : bool  = True,
                                 ) -> 'PendingKey':
         """Create pending state containing an unfinished local hybrid exchange."""
-        return cls(address                        = address,
+        return cls(address= address,
                    record_state                   = PendingKeyState.LOCAL_EXCHANGE,
                    x448_public_key                = '',
                    public_key_input               = public_key_text,
@@ -305,7 +308,7 @@ class PendingKey:
         """Return local hybrid state with updated manual public-key input."""
         if self.record_state is not PendingKeyState.LOCAL_EXCHANGE:
             raise ValidationError('Only local hybrid state can retain private keys while updating public input.')
-        return type(self)(address                        = self.address,
+        return type(self)(address= self.address,
                           record_state                   = self.record_state,
                           x448_public_key                = '',
                           public_key_input               = public_key_text,
@@ -412,7 +415,7 @@ class PendingKey:
             return cls._deserialize_partial_key(profile_pub_key, address, payload, is_new_key_exchange)
 
         x448_bytes, ml_kem_key_material = separate_headers(payload, [CryptoVarLength.ENCODED_B58_PUB_KEY])
-        return cls(address             = address,
+        return cls(address= address,
                    record_state        = record_state,
                    x448_public_key     = cls._decode_x448_public_key(x448_bytes),
                    profile_pub_key     = profile_pub_key,
@@ -452,7 +455,7 @@ class PendingKey:
                                                             CryptoVarLength.ML_KEM_KEY_MATERIAL])
 
         return cls.from_local_hybrid_state(
-            address                        = address,
+            address= address,
             public_key_text                = cls._decode_partial_public_key(public_key_bytes, encoding),
             encoding                       = encoding,
             x448_private_key               = x448_private_key,
@@ -497,7 +500,7 @@ class PendingKey:
 
     @staticmethod
     def _decode_x448_public_key(x448_public_key: bytes) -> str:
-        """Decode Base58 X448 text from its fixed-width storage field."""
+        """Decode canonical X448 text from its fixed-width storage field."""
         validate_bytes(x448_public_key, is_length=CryptoVarLength.ENCODED_B58_PUB_KEY)
         key_text = PendingKey._decode_space_padded_ascii(x448_public_key, 'pending X448 public key')
         PendingKey._validate_x448_public_key(key_text)
@@ -505,7 +508,7 @@ class PendingKey:
 
     @staticmethod
     def _decode_partial_public_key(public_key_text: bytes, encoding: bytes) -> str:
-        """Decode partial hybrid key text from its fixed-width storage field."""
+        """Decode canonical partial hybrid input from its fixed-width field."""
         validate_bytes(public_key_text, is_length=CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
         key_text = PendingKey._decode_space_padded_ascii(public_key_text, 'pending hybrid public key')
         PendingKey._validate_partial_public_key(key_text, encoding)
@@ -542,7 +545,7 @@ class PendingKey:
 
     @staticmethod
     def validate_address(address: str) -> None:
-        """Check the length and alphabet of a lowercase 56-character TFC address."""
+        """Validate a canonical lowercase 56-character TFC address."""
         if not isinstance(address, str):
             raise ValidationError('Pending-key address must be text.')
         if len(address) != FieldLength.ONION_ADDRESS:
@@ -561,7 +564,7 @@ class PendingKey:
 
     @staticmethod
     def _validate_x448_public_key(x448_public_key: str) -> None:
-        """Check Base58 X448 public-key text for valid characters, spacing, and key data."""
+        """Validate canonical Base58 X448 public-key text."""
         if not isinstance(x448_public_key, str):
             raise ValidationError('Pending X448 public key must be text.')
 
@@ -582,7 +585,7 @@ class PendingKey:
 
     @staticmethod
     def _validate_partial_public_key(public_key_text: str, encoding: bytes) -> None:
-        """Check the length, characters, and spacing of partial hybrid public-key text."""
+        """Validate canonical partial manual hybrid public-key input."""
         if not isinstance(public_key_text, str):
             raise ValidationError('Pending hybrid public key must be text.')
 

@@ -46,12 +46,16 @@ from src.gui.transmitter.group_management.create_group_dialog import CreateGroup
 from src.gui.transmitter.main_window.conversation_pane.conversation_header import ConversationHeader
 from src.gui.transmitter.main_window.conversation_pane.scheduled_messages import ScheduledMessagesUI
 from src.gui.transmitter.main_window.transmitter_main_window import TransmitterMainWindow
-from src.gui.transmitter.statics import ADD_CONTACT_PLACEHOLDER_ACCOUNT, ADD_CONTACT_PLACEHOLDER_TITLE, SYSTEM_LOG_ACCOUNT
+from src.gui.transmitter.statics import (
+    ADD_CONTACT_PLACEHOLDER_ACCOUNT,
+    ADD_CONTACT_PLACEHOLDER_TITLE,
+    SYSTEM_LOG_ACCOUNT,
+)
 from tests.factories import create_contact, nick_to_profile_pub_key
 
 
 class TestConversationHeader(unittest.TestCase):
-    """Render recipient and trust data from the backend and exercise every header action."""
+    """Render canonical recipient/trust snapshots and exercise every native header action."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -84,7 +88,7 @@ class TestConversationHeader(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def record_request(self, name: str) -> Callable[[], None]:
-        """Create a callback that records each invocation by action name."""
+        """Create a zero-argument owner callback to expose accidental cross-wiring or duplicate delivery."""
         def request() -> None:
             """Record the exact requested header action."""
             self.requests.append(name)
@@ -227,8 +231,8 @@ class TestConversationHeader(unittest.TestCase):
         self.window.render_key_exchange_header(self.bob)
         self.assertEqual(self.window.conversation_title.text(), 'Key Exchange with Bob')
 
-    def test_draft_headers_clean_input_and_preserve_backend_snapshots(self) -> None:
-        """Render each workflow header using the draft placeholder and active screen."""
+    def test_address_profile_and_psk_drafts_use_normalized_input_without_repairing_snapshots(self) -> None:
+        """Render each workflow header from the existing normalized placeholder and active screen."""
         self.window.show_add_contact_placeholder('  Bob draft  ', self.bob.address.upper())
         self.window._add_contact_dialog = AddContactDialog(self.window)
         self.window.render_add_contact_header()

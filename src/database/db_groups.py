@@ -24,7 +24,10 @@ import os
 
 from typing import Iterable, Iterator, Optional as O, Sized, TYPE_CHECKING
 
-from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+from src.common.crypto.keys.keys_asymmetric_onion_service import (
+    OnionPublicKeyContact,
+    OnionPublicKeyProfile,
+)
 from src.common.entities.group import Group
 from src.common.entities.group_id import GroupID
 from src.common.entities.group_name import GroupName
@@ -373,12 +376,12 @@ class GroupList(Iterable[Group], Sized):
         A profile-scoped group record with the default limit of 300
         members contains:
 
-              56 bytes  local profile Onion Address
+              56 bytes  local profile Onion address
             + 1024 bytes padded group name
             +    4 bytes group ID
             +    3 bytes group settings
             +   16 bytes normal and pinned conversation positions
-            + 300 * 56 bytes member Onion Addresses
+            + 300 * 56 bytes member Onion addresses
             = 17,903 bytes
 
         Each profile has 300 group records, so its partition occupies

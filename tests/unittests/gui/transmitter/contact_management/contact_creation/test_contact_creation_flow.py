@@ -80,7 +80,7 @@ class TestContactCreationFlow(unittest.TestCase):
     def test_public_key_exchange_passes_the_exact_remote_address_nick_and_type_once(self) -> None:
         """Public-key setup uses the form's selected remote identity and retains the exact trusted backend result."""
         dialog = ContactCreationFlow(self.address, 'Bob').create_dialog(self.owner, self.backend)
-        result = MLKEM1024X448PublicKeyDisplay('Saved Bob', self.own_address, self.address, 'backend public key')
+        result = MLKEM1024X448PublicKeyDisplay('Canonical Bob', self.own_address, self.address, 'backend public key')
         self.backend.begin_mlkem1024x448_contact_add.return_value = result
         returned = ContactCreationFlow.begin_public_key_exchange(self.backend, dialog)
         self.backend.begin_mlkem1024x448_contact_add.assert_called_once_with(self.address, 'Bob', KexMethod.MLKEM1024_X448)
@@ -98,7 +98,7 @@ class TestContactCreationFlow(unittest.TestCase):
         self.assertEqual(other.address, other_address)
         self.assertTrue(ContactCreationFlow.uses_psk(other))
 
-    def test_backend_rejection_raises_an_error_and_leaves_the_form_open(self) -> None:
+    def test_backend_rejection_propagates_without_a_false_result_or_accepting_the_form(self) -> None:
         """The owning workflow receives backend failure so it can retain and correct the same draft."""
         dialog = ContactCreationFlow(self.address, 'Bob').create_dialog(self.owner, self.backend)
         error = SoftError('Traffic Masking enabled', output=False)

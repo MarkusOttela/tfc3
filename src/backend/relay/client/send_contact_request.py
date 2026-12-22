@@ -31,7 +31,10 @@ from src.backend.relay.gui_events import queue_relay_gui_log
 from src.common.statics import Delay
 
 if TYPE_CHECKING:
-    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+    from src.common.crypto.keys.keys_asymmetric_onion_service import (
+        OnionPublicKeyContact,
+        OnionPublicKeyProfile,
+    )
     from src.common.queues import RelayQueue
 
 

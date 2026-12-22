@@ -165,7 +165,7 @@ class OnionPublicKeyProfile(OnionServicePublicKey):
 
     @classmethod
     def from_onion_address(cls, onion_address: str) -> 'OnionPublicKeyProfile':
-        """Parse a local profile's v3 Onion Address."""
+        """Parse a local profile's canonical v3 Onion address."""
         validate_onion_addr(onion_address)
         checksum_len = FieldLength.ONION_ADDRESS_CHECKSUM
         version_len  = FieldLength.ONION_SERVICE_VERSION

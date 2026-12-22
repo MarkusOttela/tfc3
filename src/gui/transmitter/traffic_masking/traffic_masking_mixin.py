@@ -158,7 +158,7 @@ class TrafficMaskingMixin:
 
         # Clamp the bubble to the page, then recompute its arrow against the
         # unclamped anchor point so the pointer still lands on the button.
-        x = max(8, min(x, window.width()  - overlay_width  - 8))
+        x = max(8, min(x, window.width() - overlay_width - 8))
         y = max(8, min(y, window.height() - overlay_height - 8))
 
         popover.set_arrow_tip_x(anchor_tip.x() - x)
@@ -265,13 +265,15 @@ class TrafficMaskingMixin:
             accepted()
 
         if backend.settings.auth_traffic_masking:
-            window.open_action_authentication(owner            = window,
-                                              anchor           = window.conversation_pane.traffic_masking_button,
-                                              on_authenticated = change_masking,
-                                              arrow_edge       = 'top',
-                                              arrow_alignment  = 'right',
-                                              description      = f'{title}. {body}',
-                                              on_rejected      = rejected)
+            window.open_action_authentication(
+                owner            = window,
+                anchor           = window.conversation_pane.traffic_masking_button,
+                on_authenticated = change_masking,
+                arrow_edge       = 'top',
+                arrow_alignment  = 'right',
+                description      = f'{title}. {body}',
+                on_rejected      = rejected,
+            )
             return
 
         popover = self._traffic_masking_popover.open_confirmation(window,

@@ -28,6 +28,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True, slots=True)
 class SerialInterfaceSettings:
     """Retain one device's selection; baud rate and RS settings are shared globally."""
+
     serial_interface : str
     name             : str
     enabled          : bool

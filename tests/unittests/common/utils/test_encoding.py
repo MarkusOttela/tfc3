@@ -59,7 +59,7 @@ class TestBaseEncodings(TFCTestCase):
                 self.assertEqual(encoding.decode_base26(token), index)
 
     def test_base26_rejects_negative_and_non_lowercase_tokens(self) -> None:
-        """Accept only non-negative Base26 numbers in their required text format."""
+        """Accept only canonical, non-negative base26 representations."""
         with self.assertRaisesRegex(ValueError, 'non-negative'):
             encoding.encode_base26(-1)
         for token in ('', 'A', 'a1'):
@@ -142,16 +142,16 @@ class TestBoundPublicKeys(TFCTestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported'):
             encoding.decode_bound_public_key('key', b'bad', OWNER, RECIPIENT)
 
-    def test_manual_input_filtering_lengths_and_empty_conversion(self) -> None:
+    def test_manual_input_normalization_lengths_and_empty_conversion(self) -> None:
         """Keep only symbols available in the selected input alphabet."""
-        self.assertEqual(encoding.filter_bound_public_key_text('AB!2z', PublicKeyEncoding.BASE32), 'ab2z')
-        self.assertEqual(encoding.filter_bound_public_key_text('1O0l!', PublicKeyEncoding.BASE58), '1')
+        self.assertEqual(encoding.normalize_bound_public_key_text('AB!2z', PublicKeyEncoding.BASE32), 'ab2z')
+        self.assertEqual(encoding.normalize_bound_public_key_text('1O0l!', PublicKeyEncoding.BASE58), '1')
 
         self.assertEqual(encoding.bound_public_key_encoded_length(PublicKeyEncoding.BASE32), CryptoVarLength.ENCODED_B32_HYBRID_PUB_KEY)
         self.assertEqual(encoding.bound_public_key_encoded_length(PublicKeyEncoding.BASE58), CryptoVarLength.ENCODED_B58_HYBRID_PUB_KEY)
         self.assertEqual(encoding.convert_bound_public_key_text('!!!', PublicKeyEncoding.BASE32, PublicKeyEncoding.BASE58, OWNER, RECIPIENT), '')
         with self.assertRaisesRegex(ValueError, 'Unsupported'):
-            encoding.filter_bound_public_key_text('key', b'bad')
+            encoding.normalize_bound_public_key_text('key', b'bad')
         with self.assertRaisesRegex(ValueError, 'Unsupported'):
             encoding.bound_public_key_encoded_length(b'bad')
 
@@ -197,7 +197,7 @@ class TestBasicSerialization(TFCTestCase):
     """Test primitive wire values, padded text, timestamps, and decompression."""
 
     def test_boolean_conversions_preserve_wire_values(self) -> None:
-        """Encode and decode the two allowed boolean values."""
+        """Encode and decode both canonical Boolean values."""
         self.assertEqual(encoding.bool_to_bytes(False), b'\x00')
         self.assertEqual(encoding.bool_to_bytes(True), b'\x01')
         self.assertFalse(encoding.bytes_to_bool(b'\x00'))

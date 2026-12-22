@@ -435,18 +435,18 @@ class AppearanceMixin:
                 if str(backend.settings.get_setting_value(key)) != value:
                     backend.change_system_setting(key, value)
 
-        # Save the display settings before updating the widgets that use them.
+        # Commit one normalized snapshot before notifying dependent surfaces.
         self._display_settings = display_settings
 
-        self._apply_display_setting_changes(changes, display_settings)
+        self._propagate_display_setting_changes(changes, display_settings)
         self._refresh_recipient_row_displays()
         self._refresh_selected_recipient_display()
 
-    def _apply_display_setting_changes(self,
-                                       changes          : DisplaySettingChanges,
-                                       display_settings : GuiDisplaySettings,
-                                       ) -> None:
-        """Apply new visibility settings and accent color to the backend and widgets."""
+    def _propagate_display_setting_changes(self,
+                                           changes         : DisplaySettingChanges,
+                                           display_settings: GuiDisplaySettings,
+                                           ) -> None:
+        """Apply changed scopes and accent to their backend and widget consumers."""
         window  = _as_transmitter_window(self)
         backend = window.backend
         # Profile visibility has a separate navigation model that must be rebuilt immediately.
@@ -461,11 +461,11 @@ class AppearanceMixin:
         if changes.group_identifier_scope and backend is not None:
             backend.set_group_id_scope(display_settings.show_group_id_in)
 
-        # Apply the new accent to the window and any open overlays.
+        # Accent propagation reaches live overlays as well as the root widget tree.
         if changes.accent:
-            self._apply_accent_color(display_settings.accent_color)
+            self._propagate_accent_color(display_settings.accent_color)
 
-    def _apply_accent_color(self, accent_color: str) -> None:
+    def _propagate_accent_color(self, accent_color: str) -> None:
         """Apply one accepted accent color to all live accent-aware surfaces."""
         window  = _as_transmitter_window(self)
         backend = window.backend

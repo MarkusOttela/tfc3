@@ -29,6 +29,7 @@ from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLabel, QLineEdit, QTabW
 
 from src.common.crypto.keys.keys_symmetric import BufferKey
 from src.common.packet_tracking import PacketDirection, PacketTrackingEvent
+from src.gui.common.packet_tracking.models import mock_packet_rows, PacketTrackingRow
 from src.gui.common.packet_tracking.persistence import load_persisted_packet_tracking_rows
 from src.gui.common.packet_tracking.table import PacketTrackingTable
 from src.gui.common.theme.colors import ACCENT, BG_DIALOG_INPUT, TEXT_DISABLED, TEXT_NORMAL
@@ -212,11 +213,17 @@ class PacketHistoryDeletePopover(PopoverBase):
 class PacketTrackingView:
     """Display and event-stream configuration for one packet table."""
 
-    label           : str
-    show_resend     : bool
-    show_nick       : bool
-    src_dst_header  : str
-    event_direction : PacketDirection
+    label                          : str
+    start_packet_id                : int
+    show_resend                    : bool
+    show_nick                      : bool
+    force_direction                : O[str]
+    command_targets                : tuple[str, ...]
+    command_direction              : str
+    src_dst_header                 : str
+    status_profile                 : str
+    event_direction                : PacketDirection
+    require_resends_status_profile : O[str] = None
 
 
 class PacketTrackingPage(Page):
@@ -239,6 +246,7 @@ class PacketTrackingPage(Page):
         self._tables                  : list[PacketTrackingTable]   = []
         self._views                   : list[PacketTrackingView]    = views
         self._tab_widget              : O[QTabWidget]               = None
+        self._require_resends_enabled : bool                        = False
         self._resend_handler          : O[PacketResendHandler]      = resend_handler
         self._resend_selected_button  : O[ActionButton]             = None
         self._clear_histories_button  : O[ActionButton]             = None
@@ -308,11 +316,16 @@ class PacketTrackingPage(Page):
                         ) -> 'PacketTrackingPage':
         """Return the Transmitter packet tracking page."""
         outgoing_view = PacketTrackingView(
-            label           = 'Outgoing',
-            show_resend     = True,
-            show_nick       = True,
-            src_dst_header  = 'Receiver',
-            event_direction = PacketDirection.TX_TO_RELAY)
+            label             = 'Outgoing',
+            start_packet_id   = 1,
+            show_resend       = True,
+            show_nick         = True,
+            force_direction   = 'To',
+            command_targets   = ('Receiver', 'Relay'),
+            command_direction = 'To',
+            src_dst_header    = 'Receiver',
+            status_profile    = 'transmitter',
+            event_direction   = PacketDirection.TX_TO_RELAY)
 
         return cls(TRANSMITTER_PACKETS_TITLE,
                    [outgoing_view],
@@ -321,32 +334,55 @@ class PacketTrackingPage(Page):
                    resend_range_handler    = resend_range_handler)
 
     @classmethod
-    def for_relay(cls) -> 'PacketTrackingPage':
+    def for_relay(cls, require_resends_enabled: bool = False) -> 'PacketTrackingPage':
         """Return the Relay packet tracking page."""
         source_view = PacketTrackingView(
-            label           = 'From Source',
-            show_resend     = False,
-            show_nick       = False,
-            src_dst_header  = 'Receiver',
-            event_direction = PacketDirection.RELAY_FROM_SOURCE)
+            label                          = 'From Source',
+            start_packet_id                = 123,
+            show_resend                    = False,
+            show_nick                      = False,
+            force_direction                = 'To',
+            command_targets                = ('Receiver', 'Relay'),
+            command_direction              = 'To',
+            src_dst_header                 = 'Receiver',
+            status_profile                 = 'receive',
+            event_direction                = PacketDirection.RELAY_FROM_SOURCE,
+            require_resends_status_profile = 'relay_source_blocked')
         destination_view = PacketTrackingView(
-            label           = 'To Destination',
-            show_resend     = False,
-            show_nick       = False,
-            src_dst_header  = 'Sender',
-            event_direction = PacketDirection.RELAY_TO_DESTINATION)
-        return cls(RELAY_PACKETS_TITLE, [source_view, destination_view])
+            label             = 'To Destination',
+            start_packet_id   = 2001,
+            show_resend       = False,
+            show_nick         = False,
+            force_direction   = None,
+            command_targets   = ('Receiver',),
+            command_direction = 'To',
+            src_dst_header    = 'Sender',
+            status_profile    = 'relay_destination',
+            event_direction   = PacketDirection.RELAY_TO_DESTINATION)
+        page = cls(RELAY_PACKETS_TITLE, [source_view, destination_view])
+
+        page.set_require_resends_enabled(require_resends_enabled)
+        return page
 
     @classmethod
-    def for_receiver(cls) -> 'PacketTrackingPage':
+    def for_receiver(cls, require_resends_enabled: bool = False) -> 'PacketTrackingPage':
         """Return the Receiver packet tracking page."""
         incoming_view = PacketTrackingView(
-            label           = 'Incoming',
-            show_resend     = False,
-            show_nick       = True,
-            src_dst_header  = 'Sender',
-            event_direction = PacketDirection.RECEIVER_FROM_RELAY)
-        return cls(RECEIVER_PACKETS_TITLE, [incoming_view])
+            label                          = 'Incoming',
+            start_packet_id                = 3001,
+            show_resend                    = False,
+            show_nick                      = True,
+            force_direction                = 'From',
+            command_targets                = ('Source', 'Relay'),
+            command_direction              = 'From',
+            src_dst_header                 = 'Sender',
+            status_profile                 = 'receive',
+            event_direction                = PacketDirection.RECEIVER_FROM_RELAY,
+            require_resends_status_profile = 'receiver_blocked')
+        page = cls(RECEIVER_PACKETS_TITLE, [incoming_view])
+
+        page.set_require_resends_enabled(require_resends_enabled)
+        return page
 
     @property
     def clear_histories_button(self) -> O[ActionButton]:
@@ -417,6 +453,17 @@ class PacketTrackingPage(Page):
         if not enabled:
             self._resend_range_popover.close()
 
+    def set_require_resends_enabled(self, enabled: bool) -> None:
+        """Switch packet rows that are only meaningful when resend tracking is enabled."""
+        if self._require_resends_enabled == enabled:
+            return
+
+        self._require_resends_enabled = enabled
+        for view, table in zip(self._views, self._tables):
+            if table.has_live_events():
+                continue
+            table.set_rows(self._rows_for_view(view))
+
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                             Backend connection                            │
     # └───────────────────────────────────────────────────────────────────────────┘
@@ -435,7 +482,7 @@ class PacketTrackingPage(Page):
                             namespace  : str,
                             buffer_key : O[BufferKey] = None,
                             ) -> None:
-        """Restore packet history for each direction with saved rows."""
+        """Replace mock rows with persisted packet-tracking history for the namespace."""
         for view, table in zip(self._views, self._tables):
             rows = load_persisted_packet_tracking_rows(namespace, view.event_direction, buffer_key=buffer_key)
             if rows:
@@ -454,7 +501,7 @@ class PacketTrackingPage(Page):
         return keys
 
     def has_live_events(self) -> bool:
-        """Return True if any table has received events or restored history."""
+        """Return True once any table has switched from mocks to live events."""
         return any(table.has_live_events() for table in self._tables)
 
     def focus_first_blocking_packet(self) -> bool:
@@ -529,8 +576,8 @@ class PacketTrackingPage(Page):
                    view           : PacketTrackingView,
                    resend_handler : O[PacketResendHandler],
                    ) -> PacketTrackingTable:
-        """Create an empty table for the view."""
-        table = PacketTrackingTable([],
+        """Create one table with mock rows."""
+        table = PacketTrackingTable(self._rows_for_view(view),
                                     show_resend    = view.show_resend,
                                     show_nick      = view.show_nick,
                                     src_dst_header = view.src_dst_header,
@@ -539,3 +586,15 @@ class PacketTrackingPage(Page):
             table.selected_resend_packet_ids_changed.connect(self._sync_resend_selected_button)
         self._tables.append(table)
         return table
+
+    def _rows_for_view(self, view: PacketTrackingView) -> list[PacketTrackingRow]:
+        """Return mock rows for the current resend-tracking setting."""
+        status_profile = view.status_profile
+        if self._require_resends_enabled and view.require_resends_status_profile is not None:
+            status_profile = view.require_resends_status_profile
+
+        return mock_packet_rows(view.start_packet_id,
+                                force_direction   = view.force_direction,
+                                command_targets   = view.command_targets,
+                                command_direction = view.command_direction,
+                                status_profile    = status_profile)

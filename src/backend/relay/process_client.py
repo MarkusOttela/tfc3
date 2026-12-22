@@ -46,7 +46,10 @@ from src.common.types_custom import BoolIsOnline, BoolUnitTesting, FloatCheckDel
 if TYPE_CHECKING:
     from multiprocessing import Queue
 
-    from src.common.crypto.keys.keys_asymmetric_onion_service import OnionPublicKeyContact, OnionPublicKeyProfile
+    from src.common.crypto.keys.keys_asymmetric_onion_service import (
+        OnionPublicKeyContact,
+        OnionPublicKeyProfile,
+    )
     from src.common.crypto.keys.keys_symmetric import BufferKey
     from src.common.gateway.gateway import Gateway
     from src.common.queues import RelayQueue
@@ -102,7 +105,7 @@ def process_client(queues                         : 'RelayQueue',
     queue_relay_gui_log(queues, message)
 
     # When Transmitter Program sends contact under UNENCRYPTED_ADD_EXISTING_CONTACT, this function
-    # receives user's own Onion Address: That way it knows to request the contact to add them:
+    # receives user's own Onion address: That way it knows to request the contact to add them:
     if onion_pub_key_user is not None:
         send_contact_request(session, onion_pub_key_user, onion_pub_key_contact, queues)
 
@@ -121,6 +124,7 @@ def process_client(queues                         : 'RelayQueue',
             with ignored(EOFError, KeyboardInterrupt, SoftError):
                 time.sleep(check_delay)
                 if shutdown_requested:
+                    # noinspection unreachable-code
                     break
 
                 url_token_public_key = load_url_token_public_key(session, onion_pub_key_contact)
@@ -160,6 +164,7 @@ def process_client(queues                         : 'RelayQueue',
                         """Announce online before processing the first authenticated response record."""
                         nonlocal is_online, check_delay, url_token_authenticated
                         if url_token_authenticated:
+                            # noinspection unreachable-code
                             return
                         url_token_authenticated = True
                         is_online, check_delay  = show_contact_status(onion_pub_key_contact,
@@ -182,6 +187,7 @@ def process_client(queues                         : 'RelayQueue',
                                        migration_only = migration_only,
                                        delete_tokens  = delete_tokens)
                     if shutdown_requested:
+                        # noinspection unreachable-code
                         break
 
                     if not url_token_authenticated:
@@ -195,6 +201,7 @@ def process_client(queues                         : 'RelayQueue',
                                                                      local_profile_id)
                         continue
 
+                    # noinspection unreachable-code
                     if not migration_only:
                         process_group_member_requests(queues,
                                                       session,
@@ -204,11 +211,17 @@ def process_client(queues                         : 'RelayQueue',
                                                       local_profile_id)
 
                     # Normal-distributed random wait
-                    min_delay  = Delay.RELAY_CLIENT_MIN_RANDOM_DELAY.value
-                    max_delay  = Delay.RELAY_CLIENT_MAX_RANDOM_DELAY.value
-                    mean       = (min_delay + max_delay) / 2
-                    std_dev    = (max_delay - min_delay) / 6
+                    # noinspection unreachable-code
+                    min_delay = Delay.RELAY_CLIENT_MIN_RANDOM_DELAY.value
+                    # noinspection unreachable-code
+                    max_delay = Delay.RELAY_CLIENT_MAX_RANDOM_DELAY.value
+                    # noinspection unreachable-code
+                    mean = (min_delay + max_delay) / 2
+                    # noinspection unreachable-code
+                    std_dev = (max_delay - min_delay) / 6
+                    # noinspection unreachable-code
                     delay_time = max(0, min(max_delay, round(rng.normalvariate(mean, std_dev))))
+                    # noinspection unreachable-code
                     time.sleep(delay_time)
 
                 except SoftError:
@@ -223,6 +236,7 @@ def process_client(queues                         : 'RelayQueue',
                                                                      local_profile_id)
                     continue
 
+                # noinspection unreachable-code
                 if unit_test:
                     break
 

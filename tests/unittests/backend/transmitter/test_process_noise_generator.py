@@ -25,7 +25,10 @@ from queue import Queue
 from typing import Any
 from unittest.mock import patch
 
-from src.backend.transmitter.process_noise_generator import process_noise_command_generator, process_noise_message_generator
+from src.backend.transmitter.process_noise_generator import (
+    process_noise_command_generator,
+    process_noise_message_generator,
+)
 from src.backend.transmitter.queue_packet.queue_packet import TM_NOISE_BATCH_ID
 from src.common.entities.assembly_packet import CommandAssemblyPacket, MessageAssemblyPacket
 from src.common.queues import TxQueue
@@ -67,7 +70,7 @@ class TestProcessNoiseGenerator(unittest.TestCase):
         sleep.assert_called_once_with(0.1)
 
     def test_command_generator_fills_exact_buffer_with_typed_noise_packets(self) -> None:
-        """Create command noise packets with the noise header."""
+        """Create command noise packets with the canonical noise header."""
         queues = NoiseQueues()
 
         with patch('src.backend.transmitter.process_noise_generator.time.sleep') as sleep:

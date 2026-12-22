@@ -160,7 +160,7 @@ class RelaySettings:
         self._load_from_database(self.__databases[0])
 
     def _load_from_database(self, database: TFCBufferKeyDatabase) -> None:
-        """Validate and load one saved replica without writing to it."""
+        """Load one canonical replica without writing it during validation."""
         try:
             record = json.loads(database.load_database().decode())
         except (UnicodeError, json.JSONDecodeError) as exc:

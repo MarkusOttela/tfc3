@@ -61,8 +61,7 @@ class X448PubKey:
         except ValidationError as exc:
             raise ValidationError(f'The X448 public key failed validation: {exc.args[0]}') from exc
 
-        # Reduce the u-coordinate modulo p to detect all encodings of
-        # low-order points that would produce an all-zero shared secret.
+        # Reduce the little-endian coordinate to also reject non-canonical low-order encodings.
         p = 2**448 - 2**224 - 1
         u = int.from_bytes(public_key_bytes, byteorder='little')
         if u % p in (0, 1, p - 1):

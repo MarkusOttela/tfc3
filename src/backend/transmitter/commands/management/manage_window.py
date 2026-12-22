@@ -76,7 +76,7 @@ class TransmitterWindow(Protocol):
         ...
 
     def update_window(self, group_list: 'GroupList') -> None:
-        """Refresh selected contacts and groups from their databases."""
+        """Refresh selected objects from canonical databases."""
         ...
 
 

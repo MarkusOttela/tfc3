@@ -25,7 +25,10 @@ from typing import TYPE_CHECKING
 
 from src.backend.relay.gui_events import queue_relay_gui_log
 from src.common.statics import Delay, MonitorQueueSignal
-from src.common.utils.io_replay import clear_cached_receive_data, clear_cached_send_data
+from src.common.utils.io_replay import (
+    clear_cached_receive_data,
+    clear_cached_send_data,
+)
 
 if TYPE_CHECKING:
     from src.common.gateway.gateway import Gateway

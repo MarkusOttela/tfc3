@@ -302,8 +302,8 @@ def collect_serial_copies(copies_queue       : 'Queue[SerialPacketCopy]',
     Wait for the first completed copy when none is pending, then allow one
     grouping window for more records to reach the queue. Use a fixed deadline
     so continuing traffic cannot extend this wait indefinitely. Missing readers
-    do not prevent returning a partial group. Empty ends a queue wait.
-    Other transport and queue errors reach the caller as exceptions.
+    do not prevent returning a partial group. Only Empty ends a queue wait;
+    transport and queue failures propagate to the caller.
 
     Group by reader start timestamps, never queue receipt times. Preserve later
     groups in pending_copies and return all records in the earliest candidate.

@@ -36,7 +36,10 @@ from src.gui.common.theme.colors import (
 )
 from src.gui.common.theme.qss import scrollbar_qss
 from src.gui.common.widgets.popover import PopoverArrowEdge, PopoverBase
-from src.gui.transmitter.help.help_files import HelpFiles, TRANSMITTER_HELP_GENERAL_PAGE
+from src.gui.transmitter.help.help_files import (
+    HelpFiles,
+    TRANSMITTER_HELP_GENERAL_PAGE,
+)
 from src.gui.transmitter.help.table_of_contents import ToCPane
 from src.gui.transmitter.help.text_pane import TextPane
 
@@ -60,9 +63,11 @@ class TransmitterHelpPopover(PopoverBase):
                  initial_page : str = TRANSMITTER_HELP_GENERAL_PAGE,
                  ) -> None:
         """Create the help popover."""
-        super().__init__(parent, title='TFC Help', object_name='transmitterHelpPopover')
+        super().__init__(parent,
+                         title='TFC Help',
+                         object_name='transmitterHelpPopover')
         self._help_files   : type[HelpFiles] = HelpFiles
-        self._current_page : str             = self._help_files.relative_page_path(initial_page)
+        self._current_page : str             = self._help_files.normalized_page(initial_page)
 
         self._window_title : QLabel
         self._toc          : ToCPane
@@ -148,7 +153,7 @@ class TransmitterHelpPopover(PopoverBase):
     def open_page(self, relative_path: str) -> None:
         """Open a help page by its GUI-relative Markdown path."""
         # Preserve the viewport only when the user reloads the visible article.
-        requested_page  = self._help_files.relative_page_path(relative_path)
+        requested_page  = self._help_files.normalized_page(relative_path)
         preserve_scroll = requested_page == self._current_page
 
         page = self._help_text.open_page(requested_page, preserve_scroll=preserve_scroll)

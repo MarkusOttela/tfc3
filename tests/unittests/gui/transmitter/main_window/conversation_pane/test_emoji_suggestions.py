@@ -110,7 +110,7 @@ class TestEmojiSuggestions(unittest.TestCase):
         self.field.setEnabled(False)
         self.assertIsNone(self.suggestions._active_query())
 
-    def test_matching_prefers_main_names_ignores_case_and_limits_broad_queries(self) -> None:
+    def test_matching_prefers_main_names_normalizes_case_and_limits_broad_queries(self) -> None:
         """Keep descriptive names visible and prefer them over incidental keywords."""
         self.query(':HE')
         self.assertEqual([button.text() for button in self.suggestions._buttons], ['😍', '😘', '😀'])

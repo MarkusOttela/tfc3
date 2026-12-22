@@ -111,7 +111,7 @@ class TestMasterKeyManagement(unittest.TestCase):
         self.assertEqual([self.queues.receiver_output_ack.get_nowait() for _ in range(2)],
                          [ReceiverOutputMgmt.WAIT_FOR_SYNC, ReceiverOutputMgmt.UPDATE_MASTER_KEY])
 
-    def test_updates_master_key_without_a_pause_request(self) -> None:
+    def test_direct_update_is_idempotently_accepted(self) -> None:
         """Install a valid update without requiring a preceding pause request."""
         self.queues.receiver_output_mgmt.put((ReceiverOutputMgmt.UPDATE_MASTER_KEY, self.replacement))
 

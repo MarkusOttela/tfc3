@@ -51,31 +51,33 @@ class AddContactProfileOrGroupMenu(RoundedMenu):
                  ) -> None:
         """Create the add-contact/profile/group menu."""
         super().__init__(parent)
-
-        self.add_contact_button = add_menu_button_action(menu              = self,
-                                                         button_text       = 'Add New Contact',
-                                                         callback          = lambda: add_contact_callback(self.add_contact_button),
-                                                         button_class      = AddMenuActionButton,
-                                                         close_parent_menu = False)
-
-        self.create_profile_button = add_menu_button_action(menu         = self,
-                                                            button_text  = 'Create Profile',
-                                                            callback     = create_profile_callback,
-                                                            button_class = AddMenuActionButton)
+        self.add_contact_button = add_menu_button_action(
+            menu              = self,
+            button_text       = 'Add New Contact',
+            callback          = lambda: add_contact_callback(self.add_contact_button),
+            button_class      = AddMenuActionButton,
+            close_parent_menu = False,
+        )
+        self.create_profile_button = add_menu_button_action(
+            menu         = self,
+            button_text  = 'Create Profile',
+            callback     = create_profile_callback,
+            button_class = AddMenuActionButton)
         self.addSeparator()
-
-        self.create_group_button = add_menu_button_action(menu              = self,
-                                                          button_text       = 'Create New Group',
-                                                          callback          = lambda: create_group_callback(self.create_group_button),
-                                                          button_class      = AddMenuActionButton,
-                                                          close_parent_menu = False,
-                                                          )
-
-        self.join_group_button = add_menu_button_action(menu              = self,
-                                                        button_text       = 'Join Existing Group',
-                                                        callback          = lambda: join_group_callback(self.join_group_button),
-                                                        button_class      = AddMenuActionButton,
-                                                        close_parent_menu = False)
+        self.create_group_button = add_menu_button_action(
+            menu              = self,
+            button_text       = 'Create New Group',
+            callback          = lambda: create_group_callback(self.create_group_button),
+            button_class      = AddMenuActionButton,
+            close_parent_menu = False,
+        )
+        self.join_group_button = add_menu_button_action(
+            menu              = self,
+            button_text       = 'Join Existing Group',
+            callback          = lambda: join_group_callback(self.join_group_button),
+            button_class      = AddMenuActionButton,
+            close_parent_menu = False,
+        )
 
     # ┌───────────────────────────────────────────────────────────────────────────┐
     # │                  GUI interaction / state transitions                      │
