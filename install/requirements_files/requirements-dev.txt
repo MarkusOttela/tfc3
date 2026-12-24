@@ -42,7 +42,7 @@ PyNaCl>=1.6.2
 
 # pySerial (Connects the Source/Destination Computer to the Networked Computer)
 pyserial>=3.5
-types-pyserial>=3.5.0.20261216
+types-pyserial>=3.5.0.20261223
 
 # PySocks (Routes Requests library through SOCKS5 proxy making Onion Service connections possible)
 PySocks>=1.7.1
